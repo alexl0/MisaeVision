@@ -34,3 +34,16 @@
 ### Tooling priorities
 - Understand each tool before adopting
 - Prefer minimal toolchain, no unnecessary dependencies
+
+### AI provider strategy (FINAL 2026-05-23)
+- **OpenRouter + DeepSeek V4 Pro** via XMR→USDC bridge = ruta final confirmada.
+- OpenRouter acepta USDC via Coinbase Commerce (ETH/Polygon/Base). Solo necesitas wallet (MetaMask/Rabby).
+- **USDC en Polygon** es la red recomendada: gas ~$0.002/tx vs Ethereum $5-50/tx.
+- **USDC** (Circle, auditado Big Four) preferido sobre USDT (Tether, menos transparente).
+- Puente XMR→USDC confirmado: Trocador (agregador), SwapGate (directo XMR→USDCPOLYGON), ChangeNOW.
+- OpenCode Go descartado (requiere tarjeta de crédito).
+- DeepSeek direct API descartada (no crypto, datos a China).
+- AIMLAPI.com: no verificado. No es necesario investigar más — la ruta OpenRouter está confirmada.
+- DeepSeek V4 Pro sweet spot: calidad ~Claude Sonnet 4 por ~7x menos precio (~$67/mes 8h/día).
+- Big Pickle = temporal para testing.
+- opencode permite switchear entre providers via config (no mid-conversación, sí entre sesiones).

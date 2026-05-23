@@ -4,13 +4,19 @@
 
 MisaeVision is in planning phase. No code written yet. Toolchain is set up.
 
+## Environment requirements
+
+- **Must have** `OPENAI_API_BASE` and `OPENAI_API_KEY` in shell env (set in `~/.bashrc`)
+- **Must use** `model: "deepseek/deepseek-v4-flash:free"` in opencode.jsonc
+- OpenRouter key is required for model access
+
 ## Toolchain
 
 - **opencode** (AUR package) — main AI agent, run in terminal
 - **GStack 53 skills** at ~/.config/opencode/skills/gstack-*/ — for planning, review, QA, etc.
 - **bun 1.3.14** at ~/.bun/bin/bun — JS runtime (for GStack scripts, Playwright)
 - **Playwright Chromium** — for GStack browser skills
-- **Model**: Big Pickle (free tier, temporary)
+- **Model**: Big Pickle (free tier, temporary) → OpenRouter + DeepSeek V4 Pro via crypto (XMR→USDC bridge via Trocador)
 - **opencode.jsonc** at repo root: instructions = CONTEXT.md, ARCHITECTURE.md, DECISIONS.md
 
 ## GStack skills usage
@@ -33,10 +39,20 @@ Key skills for planning:
 ## Key constraints & preferences
 
 - User dislikes JS/Node ecosystem; prefers minimal dependencies
-- Privacy-minded: no data-retaining models. Likely to use OpenCode Go ($10/mo) or Zen later
+- Privacy-minded: no data-retaining models. OpenCode Go descartado (requiere tarjeta).
+- AI provider: OpenRouter + DeepSeek V4 Pro via XMR→USDC bridge (Trocador, no-KYC)
+- USDC en Polygon recomendado (gas ~$0.002) sobre Ethereum (~$5-50)
 - Wants to understand every step before adopting tools
 - Prefers compact documentation (no AI slop)
 - Uses Spanish primarily for communication
+
+## Crypto payment flow (verified)
+
+XMR → Trocador (agregador, mejores rates) o directo SwapGate/ChangeNOW
+    → USDC en Polygon → wallet MetaMask/Rabby
+    → OpenRouter (Coinbase Commerce) → DeepSeek V4 Pro
+
+Todo sin KYC, non-custodial. Fees totales: ~0.2% swap + gas Polygon ~$0.002.
 
 ## Workflow
 
