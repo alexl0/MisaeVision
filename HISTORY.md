@@ -15,5 +15,5 @@
 - Clarified how GStack skills work in opencode: agent discovers skills automatically, no user slash commands needed
 - Discussed project documentation strategy: keep compact summaries in AGENTS.md for agent handoff
 - Discussed GStack vs OpenClaw confusion (GStack supports many hosts; OpenClaw is a separate mobile gateway project)
-- Reviewed Caveman skill (65% token savings) — pending install
+- Attempted Caveman install via git clone. The opencode plugin format was incompatible: agent files caused `ConfigInvalidError` (wrong frontmatter format). Uninstalled. Installer also had a minor bug (references nonexistent file).
 - Reviewed GStack skill docs (docs/skills.md) to understand office-hours, plan-ceo-review, plan-eng-review, etc.

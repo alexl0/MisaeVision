@@ -25,7 +25,11 @@
 - GStack skills are loaded by agent on-demand, not as user slash commands
 - No slash command skill loader exists in opencode (unlike Claude Code `/` commands)
 - GStack supports multiple hosts (Claude Code, OpenCode, OpenClaw, Codex, etc.) as host targets; OpenClaw is a separate project, not part of GStack
-- Caveman (token compression) pending install
+
+### Caveman (REJECTED)
+- Tried installing Caveman via git clone + manual copy. The repo's opencode plugin format is incompatible: its agent files caused `ConfigInvalidError` in opencode (wrong frontmatter format).
+- Uninstalled. Revisit if Caveman publishes a working opencode installer, but not worth manual patching.
+- Installer also had a bug (references nonexistent file caveman-compress.md).
 
 ### Tooling priorities
 - Understand each tool before adopting
