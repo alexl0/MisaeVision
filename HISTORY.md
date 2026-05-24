@@ -41,3 +41,14 @@
 - USDC en Polygon: gas ~$0.002/tx, settlement ~2 segundos (vs Ethereum $5-50/tx)
 - USDC (Circle, auditado Big Four) vs USDT (Tether, menos transparente) — OpenRouter prefiere USDC
 - DeepSeek V4 Pro via OpenRouter es sweet spot calidad/precio confirmado
+
+## 2026-05-24: OpenRouter setup + first crypto payment
+
+- Created OpenRouter account and API key
+- Configured opencode to use OpenRouter (OPENAI_API_BASE, OPENAI_API_KEY en ~/.bashrc)
+- Updated opencode.jsonc model to `deepseek/deepseek-v4-flash:free`
+- Later changed to `deepseek/deepseek-v4-flash` (pago, zero-retention)
+- Swapped XMR → USDC (Polygon) via Trocador ($20, ~2.4% fee)
+- Paid OpenRouter via Coinbase Commerce ($5, ~4.8% fee = $4.76 crédito)
+- Updated README.md with full setup instructions
+- Documented model switching: Big Pickle / DS V4 Flash free / DS V4 Flash pago

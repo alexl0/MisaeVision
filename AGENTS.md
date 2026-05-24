@@ -7,7 +7,9 @@ MisaeVision is in planning phase. No code written yet. Toolchain is set up.
 ## Environment requirements
 
 - **Must have** `OPENAI_API_BASE` and `OPENAI_API_KEY` in shell env (set in `~/.bashrc`)
-- **Must use** `model: "deepseek/deepseek-v4-flash:free"` in opencode.jsonc
+- **Must use** `model: "deepseek/deepseek-v4-flash"` in opencode.jsonc
+  - Switch back to free: `"model": "deepseek/deepseek-v4-flash:free"`
+  - Switch back to Big Pickle: `"model": "opencode/big-pickle"`
 - OpenRouter key is required for model access
 
 ## Toolchain

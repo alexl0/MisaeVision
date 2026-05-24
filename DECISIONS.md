@@ -46,4 +46,7 @@
 - AIMLAPI.com: no verificado. No es necesario investigar más — la ruta OpenRouter está confirmada.
 - DeepSeek V4 Pro sweet spot: calidad ~Claude Sonnet 4 por ~7x menos precio (~$67/mes 8h/día).
 - Big Pickle = temporal para testing.
-- opencode permite switchear entre providers via config (no mid-conversación, sí entre sesiones).
+- opencode permite switchear entre modelos via `model` en opencode.jsonc (no mid-conversación, sí entre sesiones).
+- DeepSeek V4 Flash (free) = misma política que Big Pickle (datos pueden usarse para entrenar).
+- DeepSeek V4 Flash (pago) = zero-retention vía OpenRouter. Recomendado si importa la privacidad.
+- USDC en Polygon con Coinbase Commerce: ~4.8% fee de procesamiento. No escala con monto (% fijo).
