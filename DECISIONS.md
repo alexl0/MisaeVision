@@ -1,52 +1,60 @@
 # Project Decisions
 
 ## 2026-05-22
-
-### Creation
-- Documentation structure: CONTEXT.md defines AI-planning methodology (interview → initialization → persistent docs)
-- Uses opencode as primary AI agent (open source, terminal)
-- GStack for planning/review skills
-- Model: Big Pickle (free, temporary) → migrate to Go ($10/mo, zero-retention) or Zen (pay-per-token)
-- opencode.jsonc instructions load CONTEXT.md, ARCHITECTURE.md, DECISIONS.md
-
-### Privacy
-- No models that retain data. Big Pickle is temporary for testing.
-- OpenCode Go preferred long-term (zero-retention policy)
-- OpenCode open source, no code storage
+- Documentation structure: CONTEXT.md defines AI-planning methodology
+- Uses opencode as primary AI agent + GStack for planning/review
+- Model: OpenRouter + DeepSeek V4 Pro via XMR→USDC bridge
 
 ## 2026-05-23
-
 ### Documentation strategy
-- AGENTS.md = compact handoff summary for future agent onboarding (NOT empty boilerplate)
+- AGENTS.md = compact handoff summary for future agent onboarding
 - Keep all .md files very compact, no AI slop
-- Update files continuously as context evolves
-
 ### Skills
-- GStack skills are loaded by agent on-demand, not as user slash commands
-- No slash command skill loader exists in opencode (unlike Claude Code `/` commands)
-- GStack supports multiple hosts (Claude Code, OpenCode, OpenClaw, Codex, etc.) as host targets; OpenClaw is a separate project, not part of GStack
+- GStack skills loaded by agent on-demand via skill tool
+- No slash command skill loader exists in opencode
+### Caveman REJECTED
+- Incompatible opencode plugin format (ConfigInvalidError)
+- Installer bug (references nonexistent file)
+### AI provider strategy (FINAL)
+- OpenRouter + DeepSeek V4 Pro via XMR→USDC bridge = ruta final
+- DeepSeek V4 Flash = free tier (data may train), paid = zero-retention
+### Privacy
+- No models that retain data. DeepSeek V4 Flash (paid) via OpenRouter = zero-retention
 
-### Caveman (REJECTED)
-- Tried installing Caveman via git clone + manual copy. The repo's opencode plugin format is incompatible: its agent files caused `ConfigInvalidError` in opencode (wrong frontmatter format).
-- Uninstalled. Revisit if Caveman publishes a working opencode installer, but not worth manual patching.
-- Installer also had a bug (references nonexistent file caveman-compress.md).
+## 2026-05-24: Architecture decisions
+### Project scope: Global, community-driven, open source
+- NOT a startup. No monetization, no ads. Pure open source.
+- Android-first (F-Droid compatible). iOS later.
+- Architecture must support any country — pluggable scraper adapters
+- Community maintains scrapers for their local supermarkets
 
-### Tooling priorities
-- Understand each tool before adopting
-- Prefer minimal toolchain, no unnecessary dependencies
+### Data sourcing strategy
+- PRIMARY: Supermarket internal APIs (Mercadona's public API, Alimerka's Demandware API, Carrefour's VTEX API)
+- SECONDARY: HTML scraping where no API exists
+- TERTIARY: User-contributed data (with reputation/anti-abuse systems)
+- NOT depending on commercial APIs (Pepesto) or individual-maintained APIs (RapidAPI)
 
-### AI provider strategy (FINAL 2026-05-23)
-- **OpenRouter + DeepSeek V4 Pro** via XMR→USDC bridge = ruta final confirmada.
-- OpenRouter acepta USDC via Coinbase Commerce (ETH/Polygon/Base). Solo necesitas wallet (MetaMask/Rabby).
-- **USDC en Polygon** es la red recomendada: gas ~$0.002/tx vs Ethereum $5-50/tx.
-- **USDC** (Circle, auditado Big Four) preferido sobre USDT (Tether, menos transparente).
-- Puente XMR→USDC confirmado: Trocador (agregador), SwapGate (directo XMR→USDCPOLYGON), ChangeNOW.
-- OpenCode Go descartado (requiere tarjeta de crédito).
-- DeepSeek direct API descartada (no crypto, datos a China).
-- AIMLAPI.com: no verificado. No es necesario investigar más — la ruta OpenRouter está confirmada.
-- DeepSeek V4 Pro sweet spot: calidad ~Claude Sonnet 4 por ~7x menos precio (~$67/mes 8h/día).
-- Big Pickle = temporal para testing.
-- opencode permite switchear entre modelos via `model` en opencode.jsonc (no mid-conversación, sí entre sesiones).
-- DeepSeek V4 Flash (free) = misma política que Big Pickle (datos pueden usarse para entrenar).
-- DeepSeek V4 Flash (pago) = zero-retention vía OpenRouter. Recomendado si importa la privacidad.
-- USDC en Polygon con Coinbase Commerce: ~4.8% fee de procesamiento. No escala con monto (% fijo).
+### Existing projects: None to fork or build upon
+- soysuper.com (private, ~2014) — closest concept but closed source
+- pepesto.com (paid API) — commercial, not OS
+- preciazo (⭐25) — Argentina-only, Rust+Svelte. Architecture reference only
+- ratoneando-go (⭐51) — Argentina-only, Go. Architecture reference only
+- mercapy (⭐7) — Mercadona-only Python lib. MIT license, useful as dependency
+- cooko — Netherlands, very early stage (0 stars). Reference only
+
+### Technical architecture approach
+- Scraper adapters follow a common interface (one per supermarket per country)
+- Backend: undecided (Go, Rust, or Python candidate — each has precedent in similar projects)
+- Frontend: undecided (Android native / Flutter / PWA candidate)
+- Database: undecided (SQLite plausible for self-hosted, PostgreSQL for server)
+- Prices stored per-product per-store per-date (historical tracking)
+- Privacy-first: hash-based user identity, no phone/email required
+- Reputation system to be designed (prevents data poisoning without KYC)
+
+### Open questions for next phase
+- Adapter interface specification (what does a scraper plugin look like?)
+- Data model for product matching across supermarkets (same product, different names)
+- Handling price variations by region/store within same chain
+- User reputation without phone/email
+- Infrastructure: self-hosted? cloud? user's PC 24/7?
+- iOS App Store compatibility with open-source + no-ads model
