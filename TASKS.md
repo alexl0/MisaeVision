@@ -1,50 +1,32 @@
 # Tasks
 
-## MVP: Backend pipeline
+## Active
 
-- [ ] Set up PostgreSQL on local PC
-- [ ] Create database schema (products, prices, stores, categories)
-- [ ] Write ingest script: pull from RapidAPI → normalize → insert into DB
+- [x] Database schema designed (schema.sql) — 5 tables (stores, categories, products, prices, users)
+- [ ] Set up PostgreSQL on local PC and apply schema
+- [ ] Write Python ingest script (RapidAPI → PostgreSQL, paginated, rate-limited)
+- [ ] Seed database with first product batch
+- [ ] Build FastAPI endpoint: GET /search?q=leche
 - [ ] Set up daily cron for price updates
-- [ ] Build FastAPI REST endpoints (search, compare, price history)
-- [ ] Test API with curl/browser
-- [ ] Set up Cloudflare Tunnel for public HTTPS access
-- [ ] Monitor API usage (20 req/hr limit on BASIC plan)
+- [ ] Cloudflare Tunnel for public HTTPS access
 
-## MVP: Frontend (PWA)
+## In progress
 
-- [ ] Design minimal PWA UI (search, product list, price comparison)
-- [ ] Build search interface
-- [ ] Build price comparison page (per-store, per-date)
-- [ ] Build shopping list with basket optimizer
-- [ ] Add offline caching
+- Source data evaluation complete. Decision: RapidAPI primary, Mercadona direct API fallback, OpenFoodFacts Open Prices for user-contributed data.
 
-## Infrastructure
+## Backlog
 
-- [ ] Install & configure Cloudflare Tunnel
-- [ ] Set up systemd services (FastAPI, cron)
-- [ ] Create backup strategy for Postgres (5TB HDD available)
-- [ ] Monitor disk usage for price history growth
-
-## Future
-
-- [ ] Build own scrapers for supermarkets not in RapidAPI (Alimerka, local shops)
-- [ ] Scraper adapter interface (pluggable modules for community)
-- [ ] Flutter mobile app (F-Droid + Play Store)
-- [ ] User-contributed prices with trust scores
-- [ ] iOS App Store deployment (research requirements)
-- [ ] i18n support
-- [ ] Reproducible builds
-- [ ] Migration plan from PC to VPS when scaling
+- Alimerka scraper (Asturias)
+- Flutter mobile app (after PWA proves concept)
+- Product matching via Open Food Facts barcode API
+- i18n support
+- F-Droid publishing
+- iOS App Store research
 
 ## Done
 
-- Initial repo setup with doc structure
-- OpenCode + GStack + Playwright installed
-- bun installed
-- Provider research + crypto payment verified
-- Full research phase: all OS projects, commercial alternatives, APIs documented
-- REFERENCE.md created
-- Stack decisions made (Python, FastAPI, PostgreSQL, PWA, Cloudflare Tunnel)
-- Architecture documented
-- Documentation consolidated (no duplicates)
+- Full research: OS projects, commercial alternatives, APIs (REFERENCE.md)
+- Stack decisions (Python, FastAPI, PostgreSQL, Cloudflare Tunnel, PWA)
+- No user images decision (EU DSA liability)
+- OpenFoodFacts ecosystem evaluated (Open Prices for contributions, barcode DB for matching)
+- Schema designed with source tracking + conflict resolution

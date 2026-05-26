@@ -1,30 +1,23 @@
 # Project History
 
 ## 2026-05-22: Bootstrap
-- Created MisaeVision repo with documentation skeleton (CONTEXT.md, ARCHITECTURE.md, AGENTS.md, DECISIONS.md, HISTORY.md, README.md, TASKS.md)
-- Installed opencode, bun, GStack (53 skills), Playwright Chromium
+- Created repo with doc skeleton. Installed opencode, bun, GStack, Playwright.
 
 ## 2026-05-23: Tooling + provider
-- Configured GStack skills in opencode
-- Tried Caveman install → REJECTED (incompatible format)
-- Researched AI providers + crypto payment: XMR → Trocador → USDC Polygon → OpenRouter
+- Configured GStack. Caveman REJECTED (incompatible). Crypto payment flow verified (XMR→USDC→OpenRouter).
 
-## 2026-05-24: Research phase (day 1)
-- Investigated all open-source supermarket price projects (mercapy, mercaapi, ratoneando-go, preciazo, cooko, supermarketComparator, etc.)
+## 2026-05-24: Research phase
+- Surveyed all OS supermarket projects (mercapy, mercaapi, ratoneando-go, preciazo, etc.)
 - Found Mercadona's public API (tienda.mercadona.es, Algolia, per-warehouse pricing)
-- Identified commercial alternatives (soysuper, pepesto, mariodi84 RapidAPI)
-- Decisions: global pluggable-scraper architecture, community-driven, privacy-first
-- Created REFERENCE.md as comprehensive catalog
-
-## 2026-05-24 (evening): API testing
-- Tested mariodi84 RapidAPI live — all endpoints working
-- Discovered 12 Mercadona regional warehouses
-- Investigated Actowiz Solutions → enterprise-only, not useful
-- Documented API data formats in REFERENCE.md
+- Commercial alternatives: soysuper, pepesto
+- Tested mariodi84 RapidAPI: 5 supers, 32k products, all endpoints working
+- Created REFERENCE.md catalog
 
 ## 2026-05-26: Pre-implementation decisions
-- Finalized stack: Python + FastAPI + PostgreSQL + Cloudflare Tunnel
-- MVP scope: RapidAPI → our DB → our API → PWA frontend
-- Deferred: scraper adapter interface, community features, user-uploaded images
-- Decision: no user images (EU DSA liability). Ship first, generalize later.
-- Consolidated .md files: removed duplicates, each file has single purpose
+- Stack: Python + FastAPI + PostgreSQL + Cloudflare Tunnel
+- MVP: RapidAPI → our DB → our API → PWA frontend
+- No user images (EU DSA liability)
+- Source priority system (direct API > RapidAPI > scrapers > user)
+- OpenFoodFacts Open Prices discovered: handles user price contributions, moderation, legal. We consume their API instead of building our own.
+- Open Food Facts product database (4.5M products, barcodes) useful for product matching
+- Decision: stop researching, start building
