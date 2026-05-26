@@ -2,46 +2,46 @@
 
 ## Active
 
-- **Research phase complete** — documented in HISTORY.md, DECISIONS.md, ARCHITECTURE.md
+- **Research complete** — REFERENCE.md created with full inventory
+- **Next: Run `plan-eng-review`** to lock in architecture decisions
 
-## Next phase: Architecture design
+## Research done
 
-- [ ] Define scraper adapter interface (what does a plugin look like?)
-- [ ] Design data model: products, prices, stores, categories, history
-- [ ] Choose backend tech stack (Go / Rust / Python)
-- [ ] Choose frontend tech stack (Android native / Flutter / PWA)
-- [ ] Choose database (SQLite / PostgreSQL / hybrid)
-- [ ] Plan infrastructure (self-hosted vs cloud vs hybrid)
+- [x] Surveyed all open-source supermarket price projects on GitHub
+- [x] Identified commercial alternatives (soysuper, pepesto)
+- [x] Documented mariodi84's RapidAPI (5 supers, 32k products, $0 BASIC)
+- [x] Found Mercadona's public API (tienda.mercadona.es + Algolia)
+- [x] Identified supermarket platform types (VTEX, Demandware, Custom)
+- [x] Discovered mercaapi self-hosted API (⭐10, MIT)
+- [x] Found supermarketComparator (JS+Python, Dia/Lidl/Mercadona)
+- [x] Created REFERENCE.md with all findings
 
-## Next phase: Investigation
+## Next phase: Architecture design (plan-eng-review)
 
-- [ ] Deep-dive Carrefour VTEX API (try to access API endpoints)
-- [ ] Deep-dive Dia online store API
-- [ ] Deep-dive Alcampo compraonline API
-- [ ] Investigate Alimerka Demandware API pattern
-- [ ] Try mariodi84's RapidAPI to evaluate data quality
-- [ ] Research F-Droid publishing requirements
-- [ ] Research iOS App Store compatibility with no-ads OS model
-
-## Next phase: Anti-abuse & privacy
-
-- [ ] Design user reputation system without phone/email
-- [ ] Design data poisoning prevention
-- [ ] Design rate limiting / abuse detection
+- [ ] Define scraper adapter interface (plugin spec)
+- [ ] Design data model with conflict resolution
+- [ ] Design user reputation / anti-abuse system
+- [ ] Choose backend tech stack
+- [ ] Choose frontend tech stack
+- [ ] Choose database
+- [ ] Plan infrastructure
 
 ## Backlog
 
-- Set up CI/CD (GitHub Actions)
-- Define contribution guidelines for scraper adapters
-- Evaluate if self-hosting on user's PC is viable (24/7)
-- Research reproducible build tooling (Guix? Nix?)
-- Plan internationalization (i18n) from day one
+- Investigate Carrefour VTEX API endpoints in depth
+- Investigate Dia online store API structure
+- Investigate Alimerka Demandware API
+- Research F-Droid publishing requirements
+- Research iOS App Store compatibility with no-ads model
+- Research reproducible build tooling
+- Plan i18n from day one
 
 ## Done
 
-- Initial repo setup with doc structure (2026-05-22)
+- Initial repo setup with doc structure
 - OpenCode + GStack + Playwright installed
 - bun installed
-- Provider research: OpenRouter + crypto payment verified
-- Research phase completed: surveyed all existing OS projects, commercial alternatives, API availability
+- Provider research + crypto payment verified
+- Research phase: all OS projects, commercial alternatives, APIs documented
 - Architecture decision: global pluggable-scraper design
+- REFERENCE.md created with full ecosystem inventory
