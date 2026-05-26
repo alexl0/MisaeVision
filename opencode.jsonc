@@ -4,6 +4,9 @@
   "instructions": [
     "CONTEXT.md",
     "ARCHITECTURE.md",
-    "DECISIONS.md"
+    "DECISIONS.md",
+    "AGENTS.md",
+    "REFERENCE.md",
+    "TASKS.md"
   ]
 }

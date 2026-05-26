@@ -1,40 +1,41 @@
 # Tasks
 
-## Active
+## MVP: Backend pipeline
 
-- **Research complete** — REFERENCE.md created with full inventory
-- **Next: Run `plan-eng-review`** to lock in architecture decisions
+- [ ] Set up PostgreSQL on local PC
+- [ ] Create database schema (products, prices, stores, categories)
+- [ ] Write ingest script: pull from RapidAPI → normalize → insert into DB
+- [ ] Set up daily cron for price updates
+- [ ] Build FastAPI REST endpoints (search, compare, price history)
+- [ ] Test API with curl/browser
+- [ ] Set up Cloudflare Tunnel for public HTTPS access
+- [ ] Monitor API usage (20 req/hr limit on BASIC plan)
 
-## Research done
+## MVP: Frontend (PWA)
 
-- [x] Surveyed all open-source supermarket price projects on GitHub
-- [x] Identified commercial alternatives (soysuper, pepesto)
-- [x] Documented mariodi84's RapidAPI (5 supers, 32k products, $0 BASIC)
-- [x] Found Mercadona's public API (tienda.mercadona.es + Algolia)
-- [x] Identified supermarket platform types (VTEX, Demandware, Custom)
-- [x] Discovered mercaapi self-hosted API (⭐10, MIT)
-- [x] Found supermarketComparator (JS+Python, Dia/Lidl/Mercadona)
-- [x] Created REFERENCE.md with all findings
+- [ ] Design minimal PWA UI (search, product list, price comparison)
+- [ ] Build search interface
+- [ ] Build price comparison page (per-store, per-date)
+- [ ] Build shopping list with basket optimizer
+- [ ] Add offline caching
 
-## Next phase: Architecture design (plan-eng-review)
+## Infrastructure
 
-- [ ] Define scraper adapter interface (plugin spec)
-- [ ] Design data model with conflict resolution
-- [ ] Design user reputation / anti-abuse system
-- [ ] Choose backend tech stack
-- [ ] Choose frontend tech stack
-- [ ] Choose database
-- [ ] Plan infrastructure
+- [ ] Install & configure Cloudflare Tunnel
+- [ ] Set up systemd services (FastAPI, cron)
+- [ ] Create backup strategy for Postgres (5TB HDD available)
+- [ ] Monitor disk usage for price history growth
 
-## Backlog
+## Future
 
-- Investigate Carrefour VTEX API endpoints in depth
-- Investigate Dia online store API structure
-- Investigate Alimerka Demandware API
-- Research F-Droid publishing requirements
-- Research iOS App Store compatibility with no-ads model
-- Research reproducible build tooling
-- Plan i18n from day one
+- [ ] Build own scrapers for supermarkets not in RapidAPI (Alimerka, local shops)
+- [ ] Scraper adapter interface (pluggable modules for community)
+- [ ] Flutter mobile app (F-Droid + Play Store)
+- [ ] User-contributed prices with trust scores
+- [ ] iOS App Store deployment (research requirements)
+- [ ] i18n support
+- [ ] Reproducible builds
+- [ ] Migration plan from PC to VPS when scaling
 
 ## Done
 
@@ -42,6 +43,8 @@
 - OpenCode + GStack + Playwright installed
 - bun installed
 - Provider research + crypto payment verified
-- Research phase: all OS projects, commercial alternatives, APIs documented
-- Architecture decision: global pluggable-scraper design
-- REFERENCE.md created with full ecosystem inventory
+- Full research phase: all OS projects, commercial alternatives, APIs documented
+- REFERENCE.md created
+- Stack decisions made (Python, FastAPI, PostgreSQL, PWA, Cloudflare Tunnel)
+- Architecture documented
+- Documentation consolidated (no duplicates)

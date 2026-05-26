@@ -1,51 +1,26 @@
 # MisaeVision
 
-Vision AI project (details TBD — in planning phase).
+Comparador de precios de supermercados open source. El usuario introduce una lista de la compra y la app encuentra la combinación más barata entre supermercados, considerando ofertas y promociones.
 
-## Status
+## Estado actual
 
-**Planning** — toolchain setup, project definition pending.
+**Planificación** — investigación completada. Próximo paso: construir el pipeline de datos backend (FastAPI + PostgreSQL) que consuma la API de mariodi84 para poblar nuestra propia base de datos.
 
-## Stack
+## Stack previsto
 
-- OpenCode (primary AI agent)
-- GStack (planning/review skills)
-- OpenRouter + DeepSeek V4 Flash (default model)
-
-## Setup
-
-### Prerequisites
-
-- opencode (AUR: `opencode`)
-- bun >= 1.3.14 (`curl -fsSL https://bun.sh/install | bash`)
-- GStack skills: `git clone https://github.com/anomalyco/gstack ~/projects/gstack && cd ~/projects/gstack && ./setup --host opencode`
-- Playwright Chromium: `~/.bun/bin/bun x playwright install chromium`
-
-### OpenRouter
-
-1. Create account at [openrouter.ai](https://openrouter.ai)
-2. Generate an API key at [openrouter.ai/settings/keys](https://openrouter.ai/settings/keys) (NOT a management key)
-3. Add to `~/.bashrc`:
-   ```bash
-   export OPENAI_API_BASE=https://openrouter.ai/api/v1
-   export OPENAI_API_KEY=sk-or-v1-your-key-here
-   ```
-4. `source ~/.bashrc`
-
-### First run
-
-```bash
-cd /home/al/Projects/MisaeVision
-opencode
-```
+- **Backend:** Python + FastAPI + PostgreSQL
+- **Frontend:** PWA primero, luego Flutter si hay tracción
+- **Infra:** PC local (Core Ultra 7, 32GB RAM, 5TB HDD) + Cloudflare Tunnel
+- **Fuente de datos:** mariodi84 RapidAPI (seed) + scrapers propios después
 
 ## Docs
 
-| File | Purpose |
-|------|---------|
-| CONTEXT.md | AI planning methodology |
-| ARCHITECTURE.md | System design (empty) |
-| AGENTS.md | Agent handoff instructions |
-| DECISIONS.md | Engineering decisions |
-| HISTORY.md | Project narrative |
-| TASKS.md | Backlog & tasks |
+| Archivo | Propósito |
+|---------|-----------|
+| CONTEXT.md | Metodología de planificación con IA |
+| ARCHITECTURE.md | Diseño del sistema |
+| AGENTS.md | Instrucciones para agentes de IA |
+| DECISIONS.md | Decisiones de ingeniería |
+| HISTORY.md | Narrativa del proyecto |
+| TASKS.md | Tareas y backlog |
+| REFERENCE.md | Inventario de proyectos, APIs y herramientas existentes |
