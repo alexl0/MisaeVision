@@ -40,8 +40,14 @@
 ## 2026-05-27 (late): Full Alimerka categories + promos + FASTAPI test
 - **scraper rewrite**: captures promo types (2x1, 2ª UD 50%, 3x2, etc.) via `tile-promotions` HTML + price discounts
 - **promo normalization**: maps raw promo text to normalized keys (e.g. "2ª UD 50%" → "2nd_unit_50") for cross-supermarket search
-- **all 14 categories scraped**: 7,051 Alimerka products with prices and promotions
-- **DB total**: 11,406 products (4,355 Mercadona + 7,051 Alimerka)
-- **3,011 real promos** detected after cleaning false positives (products with old_price = price)
-- **FastAPI tested** with uvicorn: /search, /products/{id}, /supermarkets, /health all working
-- **opencode.jsonc**: added `"lsp": true`
+- **all 14 categories scraped**: 7,345 Alimerka products with prices and promotions
+- **DB total**: 11,700 products (4,355 Mercadona + 7,345 Alimerka)
+- **6,511 real promos** detected
+- FastAPI tested with uvicorn: /search, /products/{id}, /supermarkets, /health all working
+- opencode.jsonc: added `"lsp": true`
+
+## 2026-05-28: Automated login + daily cron
+- **Auto-login**: scraper now calls `Stores-FindByZipcode` directly — no Chromium needed. Login is fully automated.
+- **CLI flags**: `--daily` (clean + all cats), `--all`, `--category`, `--clean`
+- **Systemd timer**: `misaevision-alimerka.timer` runs daily at 6:00 AM
+- **Scraper complete**: all 27 subcategories + offers, auto-login, cron-ready
