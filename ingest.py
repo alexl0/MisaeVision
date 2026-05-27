@@ -86,11 +86,11 @@ class Ingest:
             with self.conn.cursor() as cur:
                 for p in items:
                     cur.execute(
-                        """INSERT INTO products (external_id, name, category_name, unit, thumbnail_url, source, source_trust)
-                           VALUES (%s, %s, %s, %s, %s, 'rapidapi', 0.9)
+                        """INSERT INTO products (external_id, name, category_name, unit, thumbnail_url, source, source_trust, supermarket)
+                           VALUES (%s, %s, %s, %s, %s, 'rapidapi', 0.9, %s)
                            ON CONFLICT (source, external_id) DO UPDATE
                            SET name = EXCLUDED.name, category_name = EXCLUDED.category_name, unit = EXCLUDED.unit, thumbnail_url = EXCLUDED.thumbnail_url""",
-                        (p["id"], p["name"], p.get("category_name"), p.get("unit_size"), p.get("thumbnail_url")),
+                        (p["id"], p["name"], p.get("category_name"), p.get("unit_size"), p.get("thumbnail_url"), supermarket),
                     )
             self.conn.commit()
             total_inserted += len(items)

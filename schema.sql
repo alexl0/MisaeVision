@@ -26,6 +26,7 @@ CREATE TABLE products (
     brand VARCHAR(255),
     category_id UUID REFERENCES categories(id),
     category_name VARCHAR(500),
+    supermarket VARCHAR(100),
     unit VARCHAR(20),
     thumbnail_url VARCHAR(1000),
     source VARCHAR(50) NOT NULL,

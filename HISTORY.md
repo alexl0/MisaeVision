@@ -18,6 +18,15 @@
 - MVP: RapidAPI → our DB → our API → PWA frontend
 - No user images (EU DSA liability)
 - Source priority system (direct API > RapidAPI > scrapers > user)
-- OpenFoodFacts Open Prices discovered: handles user price contributions, moderation, legal. We consume their API instead of building our own.
-- Open Food Facts product database (4.5M products, barcodes) useful for product matching
+- OpenFoodFacts Open Prices discovered: handles user price contributions, moderation, legal
 - Decision: stop researching, start building
+
+## 2026-05-27: Implementation start
+- schema.sql created and applied (5 tables, source tracking, unique constraints)
+- ingest.py written: pulls 32k products from mariodi84 RapidAPI into DB (73 requests, ~3.5h)
+- fetch_prices.py written but `/compare` endpoint returns null prices for non-Mercadona products
+- Mercadona free API client (sources/mercadona.py): connects to tienda.mercadona.es public API
+- Mercadona API verified: categories (151), subcategories with products, product details with price/barcode/thumbnail/promotion info
+- FastAPI backend (main.py): /search, /products/{id}, /supermarkets, /health endpoints
+- SETUP.md created for new developers
+- Decision: build own scrapers for Carrefour/Dia/Alcampo instead of depending on paid RapidAPI

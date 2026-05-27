@@ -3,23 +3,22 @@
 ## Active
 
 - [x] Database schema designed (schema.sql) — 5 tables (stores, categories, products, prices, users)
-- [ ] Set up PostgreSQL on local PC and apply schema
-- [ ] Write Python ingest script (RapidAPI → PostgreSQL, paginated, rate-limited)
-- [ ] Seed database with first product batch
-- [ ] Build FastAPI endpoint: GET /search?q=leche
+- [x] PostgreSQL installed and configured
+- [x] Schema applied to DB
+- [x] Mercadona API data source written (sources/mercadona.py) — free, unlimited, 0 dependencies
+- [x] FastAPI backend written (main.py) — search, product detail, supermarkets endpoints
+- [ ] Run Mercadona source to seed data (~25 min)
+- [ ] Install uvicorn, test FastAPI
+- [ ] Write Alimerka scraper (Asturias)
 - [ ] Set up daily cron for price updates
 - [ ] Cloudflare Tunnel for public HTTPS access
 
-## In progress
-
-- Source data evaluation complete. Decision: RapidAPI primary, Mercadona direct API fallback, OpenFoodFacts Open Prices for user-contributed data.
-
 ## Backlog
 
-- Alimerka scraper (Asturias)
-- Flutter mobile app (after PWA proves concept)
+- Carrefour/Dia/Alcampo scrapers
+- PWA frontend
+- Flutter mobile app
 - Product matching via Open Food Facts barcode API
-- i18n support
 - F-Droid publishing
 - iOS App Store research
 
@@ -28,5 +27,8 @@
 - Full research: OS projects, commercial alternatives, APIs (REFERENCE.md)
 - Stack decisions (Python, FastAPI, PostgreSQL, Cloudflare Tunnel, PWA)
 - No user images decision (EU DSA liability)
-- OpenFoodFacts ecosystem evaluated (Open Prices for contributions, barcode DB for matching)
-- Schema designed with source tracking + conflict resolution
+- OpenFoodFacts ecosystem evaluated
+- Schema with source tracking + conflict resolution
+- Mercadona free API client working (product detail, categories, prices, barcodes, promotions)
+- FastAPI backend with search + product detail + supermarket listing
+- SETUP.md created
