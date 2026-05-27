@@ -50,21 +50,22 @@ def search(q: str = Query(min_length=1), supermarket: str = None, limit: int = 2
 @app.get("/products/{product_id}")
 def product_detail(product_id: str):
     conn = db()
-    cur = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
-    cur.execute("SELECT * FROM products WHERE id = %s OR external_id = %s", (product_id, product_id))
-    p = cur.fetchone()
-    if not p:
+    try:
+        cur = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+        cur.execute("SELECT * FROM products WHERE id::text = %s OR external_id = %s", (product_id, product_id))
+        p = cur.fetchone()
+        if not p:
+            return {"error": "not found"}
+        cur.execute(
+            """SELECT pr.price, pr.unit_price, pr.is_promotion, pr.captured_at, pr.source, s.chain
+               FROM prices pr JOIN stores s ON pr.store_id = s.id
+               WHERE pr.product_id = %s ORDER BY pr.captured_at DESC""",
+            (p["id"],),
+        )
+        prices = cur.fetchall()
+        return {"product": p, "prices": prices}
+    finally:
         conn.close()
-        return {"error": "not found"}
-    cur.execute(
-        """SELECT pr.price, pr.unit_price, pr.is_promotion, pr.captured_at, pr.source, s.chain, s.name as store_name
-           FROM prices pr JOIN stores s ON pr.store_id = s.id
-           WHERE pr.product_id = %s ORDER BY pr.captured_at DESC""",
-        (p["id"],),
-    )
-    prices = cur.fetchall()
-    conn.close()
-    return {"product": p, "prices": prices}
 
 
 @app.get("/supermarkets")
