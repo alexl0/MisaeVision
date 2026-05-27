@@ -30,3 +30,18 @@
 - FastAPI backend (main.py): /search, /products/{id}, /supermarkets, /health endpoints
 - SETUP.md created for new developers
 - Decision: build own scrapers for Carrefour/Dia/Alcampo instead of depending on paid RapidAPI
+
+## 2026-05-27: Alimerka scraper + DB seeded
+- Alimerka scraper (sources/alimerka.py) using `browse` (gstack Chromium) for guest login (CP 33400)
+- Session cookies extracted from browse, reused via Python `requests` for AJAX `Search-UpdateGrid` calls
+- 1320 Alimerka offers scraped (55 of 63 pages, 24 products/page)
+- DB had 5673 products (4355 Mercadona + 1318 Alimerka)
+
+## 2026-05-27 (late): Full Alimerka categories + promos + FASTAPI test
+- **scraper rewrite**: captures promo types (2x1, 2ª UD 50%, 3x2, etc.) via `tile-promotions` HTML + price discounts
+- **promo normalization**: maps raw promo text to normalized keys (e.g. "2ª UD 50%" → "2nd_unit_50") for cross-supermarket search
+- **all 14 categories scraped**: 7,051 Alimerka products with prices and promotions
+- **DB total**: 11,406 products (4,355 Mercadona + 7,051 Alimerka)
+- **3,011 real promos** detected after cleaning false positives (products with old_price = price)
+- **FastAPI tested** with uvicorn: /search, /products/{id}, /supermarkets, /health all working
+- **opencode.jsonc**: added `"lsp": true`
