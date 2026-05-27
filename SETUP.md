@@ -20,7 +20,19 @@ PGPASSWORD=misae psql -h localhost -U misae -d misaevision -f schema.sql
 
 ```bash
 python3 -m venv venv
-venv/bin/pip install psycopg2-binary requests
+venv/bin/pip install psycopg2-binary requests uvicorn fastapi
+```
+
+## Run Mercadona data source
+
+```bash
+venv/bin/python3 sources/mercadona.py
+```
+
+## Run FastAPI backend
+
+```bash
+venv/bin/uvicorn main:app --host 0.0.0.0 --port 8000
 ```
 
 ## API key

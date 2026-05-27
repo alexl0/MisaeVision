@@ -20,21 +20,25 @@ def search(q: str = Query(min_length=1), supermarket: str = None, limit: int = 2
     like = f"%{q}%"
     if supermarket:
         cur.execute(
-            """SELECT p.id, p.name, p.brand, p.category_name, p.unit, p.thumbnail_url, p.supermarket, p.source, pr.price, pr.unit_price, s.chain
+            """SELECT DISTINCT ON (p.id) p.id, p.name, p.brand, p.category_name, p.unit, p.thumbnail_url,
+                      p.supermarket, p.source, pr.price, pr.unit_price, s.chain
                FROM products p
                LEFT JOIN prices pr ON pr.product_id = p.id
                LEFT JOIN stores s ON pr.store_id = s.id
                WHERE p.name ILIKE %s AND p.supermarket = %s
+               ORDER BY p.id, pr.captured_at DESC
                LIMIT %s""",
             (like, supermarket, limit),
         )
     else:
         cur.execute(
-            """SELECT p.id, p.name, p.brand, p.category_name, p.unit, p.thumbnail_url, p.supermarket, p.source, pr.price, pr.unit_price, s.chain
+            """SELECT DISTINCT ON (p.id) p.id, p.name, p.brand, p.category_name, p.unit, p.thumbnail_url,
+                      p.supermarket, p.source, pr.price, pr.unit_price, s.chain
                FROM products p
                LEFT JOIN prices pr ON pr.product_id = p.id
                LEFT JOIN stores s ON pr.store_id = s.id
                WHERE p.name ILIKE %s
+               ORDER BY p.id, pr.captured_at DESC
                LIMIT %s""",
             (like, limit),
         )
