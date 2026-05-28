@@ -79,3 +79,34 @@
   - 50 products per page with name, brand, price, unit price, image, category path
   - Uses 27 top-level categories from homepage state
   - API at compraonline.alcampo.es blocks requests (403) — SSR is the only working method
+
+## 2026-05-28: Technical difficulties and workarounds
+
+### Dia: Akamai Bot Manager (BLOCKED)
+- We tried three approaches, all failed:
+  1. **curl with session cookies**: Akamai returns 404 for all `/api/v1/*` and `/api/v2/*` endpoints.
+  2. **headless Chromium via browse**: also 403. Akamai detects Playwright/Chromium headless fingerprints.
+  3. **cookie-import from real browser**: no Chromium installation found on this PC to import cookies from.
+- **Conclusion**: Dia requires headed Chromium with a real user session, or a residential proxy. Too complex for now. Deferred.
+
+### Lidl homepage scraper: only 9 products
+- The SSR HTML of `lidl.es` only contains ~9 Deal of the Day products embedded as HTML-escaped JSON.
+- Category pages (e.g., `/c/alimentacion/s10068374`) are 800KB+ but products load via Vue 3 JS — not in SSR.
+- The product API endpoint is not exposed. **Scraper limited to homepage deals only**.
+
+### Lidl flyers: many failed attempts
+- **Attempt 1**: Download images via curl → 403. imgproxy.leaflets.schwarz blocks direct access.
+- **Attempt 2**: `$B download --navigate` → times out, no files saved.
+- **Attempt 3**: `$B scrape images` → works but only gets 1200x1200px (1x), and only loads ~3 pages at a time.
+- **Attempt 4**: Navigate to the 2x image URL directly → no cookie/session → 5KB placeholder.
+- **Attempt 5**: Click "Página siguiente" 46 times → refs invalidated after first click, all 46 screenshots identical.
+- **Solution**: `viewport --scale 2` forces the browser to request 2x images from srcset. Then navigate to each `/view/flyer/page/N` URL and screenshot the `.img` element. This gives sharp 2400x2400px images.
+- **Final approach**: Playwright script navigating page by page with retina viewport. Works reliably.
+
+### Alcampo: SSR with protection
+- `compraonline.alcampo.es/api/*` all return 403 (CloudFront protection).
+- But the SSR HTML at `/categories/{slug}/{id}` has full product data in `window.__INITIAL_STATE__`:
+  - `productEntities` dict with 50 products: name, brand, price (current+unit), image, category path.
+  - 655 subcategories mapped in the homepage state, organized by UUID references.
+- **Challenge**: slugs must match the URL exactly (with accent-free ASCII). Subcategory slug generation needs fixing.
+- **Scraper built but not yet DB-tested** due to slug matching edge cases.
