@@ -1,0 +1,7 @@
+[Unit]
+Description=MisaeVision Mercadona daily scrape
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/al/Projects/MisaeVision
+ExecStart=/home/al/Projects/MisaeVision/venv/bin/python3 sources/mercadona.py
