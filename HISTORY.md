@@ -58,3 +58,24 @@
 - Carrefour scraper deferred until Cloudflare bypass solution is found (API key or session persistence)
 - **Product matching strategy** documented in DECISIONS.md: a `matchings` table updated weekly by server-side LLM, grouping equivalent products across supermarkets with €/kg normalization
 - DB final: 11,672 products (4,323 Mercadona + 7,349 Alimerka), 8,050 real promos
+
+## 2026-05-28 (late): Dia investigation + Lidl scraper + scrapeability map
+- **Dia**: full Akamai Bot Manager protection (`_abck` + `bm_sz`). Same as Carrefour — **inviable without headed Chromium**. Internal API: Vike SPA with microservices (`/api/v1/search-back`, `/api/v1/common-aggregator`, `/api/v2/home-back`), all blocked.
+- **Lidl scraper** (sources/lidl.py): MyraCloud CDN, Vue 3 SPA, homepage SSR has ~9 Deal of the Day products embedded as HTML-escaped JSON. Extracts erpNumber, name, price, oldPrice via regex.
+  - Limitation: only homepage products (~9). Full category catalogue loads via JS — API endpoint unknown.
+  - Systemd timer created: misaevision-lidl @ 06:15
+- **Alcampo**: AWS CloudFront, React SPA with full SSR (`window.__INITIAL_STATE__` = 414KB of Redux state). 348 categories with UUID refs. Product data available in SSR. Backend at `compraonline.alcampo.es`. **Viable** but complex extraction.
+- **REFERENCE.md** updated with per-supermarket scrapeability classification (BLOCKED/VIABLE/LIMITED)
+- DB: 11,681 products (4,323 Mercadona + 7,349 Alimerka + 9 Lidl), 47,364 prices, 11,505 promos
+
+## 2026-05-28 (late II): Lidl flyers + Alcampo scraper init
+- **Lidl flyers** (sources/lidl_flyers.py): full Playwright-based scraper for weekly flyers
+  - Detects active flyers from overview page, downloads each page at 2400x2400px via retina viewport
+  - State tracking in `~/.local/share/misaevision/flyers.json` — skips already-downloaded flyers
+  - 4 flyers downloaded: 2 alimentación (48+40 pages) + 2 bazar (36+36 pages) = 160 pages, 503MB
+  - Requires Playwright + Chromium (installed in `venv/bin/python3`)
+  - Systemd: misaevision-lidl.service combines lidl.py + lidl_flyers.py
+- **Alcampo scraper** (sources/alcampo.py): extracts productEntities from `__INITIAL_STATE__` in SSR category pages
+  - 50 products per page with name, brand, price, unit price, image, category path
+  - Uses 27 top-level categories from homepage state
+  - API at compraonline.alcampo.es blocks requests (403) — SSR is the only working method

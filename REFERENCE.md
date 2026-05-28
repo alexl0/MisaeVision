@@ -175,12 +175,12 @@ Understanding which e-commerce platform each supermarket uses determines how we 
 
 | Supermarket | Platform | API Type | Prices vary by? |
 |-------------|----------|----------|-----------------|
-| **Mercadona** | Custom (Algolia) | Public REST API | Warehouse/region (mad1, bcn1, etc.) |
-| **Alimerka** | Salesforce Commerce Cloud (Demandware) | Structured API | Likely by store |
-| **Carrefour** | Custom (EmpathyX search) | EmpathyX SaaS + Cloudflare Turnstile | Unknown (likely national) |
-| **Dia** | Custom (Next.js + REST) | REST API `/api/v2/` | National online |
-| **Alcampo** | Custom | No Cloudflare (200 direct) | National online |
-| **Lidl** | Custom | No Cloudflare (200 direct) | National online |
+| **Mercadona** | Custom (Algolia) | Public REST API (free, unlimited) | Warehouse/region (mad1, bcn1, etc.) |
+| **Alimerka** | Salesforce Commerce Cloud (Demandware) | Structured API, auto-login via Stores-FindByZipcode | Likely by store |
+| **Carrefour** | Custom (EmpathyX search) | EmpathyX SaaS + Cloudflare Turnstile — BLOCKED | Unknown (likely national) |
+| **Dia** | Custom (Next.js + Vike) + Akamai Bot Manager | REST API `/api/v1/` + `/api/v2/` — BLOCKED | National online |
+| **Alcampo** | Custom (React SPA + CloudFront) | SSR with `window.__INITIAL_STATE__` (414KB) | National online |
+| **Lidl** | Custom (Vue SPA + MyraCloud) | Product data in SSR HTML (homepage only, ~9 products) | National online |
 | **Condis** | Unknown | Unknown | Catalonia + national |
 
 ### EmpathyX (Carrefour)
@@ -188,6 +188,29 @@ Understanding which e-commerce platform each supermarket uses determines how we 
 - SPA powered by EmpathyX search SaaS — API pattern: `https://api.{env}.empathy.co/search/v1/query/{instance}`
 - Protected by Cloudflare Turnstile — curl and headless browsers get 403. Only headed Chromium bypasses with user-solved CAPTCHA
 - EmpathyX also used by Alcampo, Eroski, and other Spanish retailers
+
+### Dia — Akamai Bot Manager (BLOCKED)
+- Dia uses **Akamai Bot Manager** (`_abck` + `bm_sz` cookies) — all API calls return 404 from curl
+- SPA built with Vike (Vue SSR framework), microservices architecture
+- Known API endpoints: `/api/v1/search-back`, `/api/v1/common-aggregator`, `/api/v2/home-back`, `/api/v1/cart`
+- All endpoints protected by Akamai — curl and Python requests get 404 even with session cookies
+- **Inviable without headed Chromium + user CAPTCHA resolution**, same as Carrefour
+
+### Alcampo — CloudFront + SSR (VIABLE)
+- Alcampo uses **AWS CloudFront** — no bot protection detected
+- Full SSR with `window.__INITIAL_STATE__` containing 414KB of Redux state
+- Categories: 348 categories in nested tree with UUID references
+- Product catalogue accessible via SSR data (productEntities, catalogue)
+- React SPA at `alcampo.es` with backend API at `compraonline.alcampo.es`
+- **Viable to scrape**: extract categories from SSR, fetch product lists via API or category pages
+
+### Lidl — MyraCloud + Vue SPA (LIMITED VIABILITY)
+- Lidl uses **MyraCloud** CDN — no bot protection, responds 200
+- Vue 3 SPA with SSR homepage containing ~9 Deal of the Day products
+- Products embedded in HTML as escaped JSON in `data-grid-data` attributes
+- Category pages (e.g., `/c/alimentacion/s10068374`) are 800KB+ but products load via JS
+- Product API unknown — search endpoint not exposed, no public REST API found
+- **Viable for homepage deals only** (~9 products). Full catalogue requires JS rendering
 
 ### VTEX platform
 - Used by Carrefour LATAM (not Spain) and many Latin American retailers

@@ -67,3 +67,22 @@
 - OpenRouter model `deepseek/deepseek-v4-flash:DeepInfra` to force DeepInfra provider (USA, zero-retention, $0.10/M input)
 - Local config (`proyecto/opencode.jsonc`) overrides global (`~/.config/opencode/opencode.jsonc`)
 - Two configs: global for user preferences, local for project settings
+
+### Dia scraper deferred (Akamai Bot Manager)
+- Dia uses Akamai Bot Manager (`_abck` + `bm_sz` cookies) blocking all API access
+- Internal API: Vike SPA with microservices (`/api/v1/search-back`, `/api/v1/common-aggregator`, `/api/v2/home-back`)
+- All endpoints protected — curl and Python requests get 404 even with session cookies
+- Same situation as Carrefour (EmpathyX + Cloudflare Turnstile)
+- **Decision**: defer until headed Chromium scraper strategy is developed, or B2B API key obtained
+
+### Lidl scraper (limited)
+- MyraCloud CDN — no bot protection, responds 200
+- Vue 3 SPA, homepage SSR has ~9 Deal of the Day products embedded as HTML-escaped JSON
+- Category pages (800KB+) load products via JS — API endpoint unknown
+- **Decision**: scraper for homepage deals only (~9 products/day). Full catalogue requires further investigation
+
+### Alcampo scraper (viable, deferred)
+- AWS CloudFront — no bot protection detected
+- Full SSR with `window.__INITIAL_STATE__` (414KB) containing Redux state with 348 categories
+- React SPA, backend at `compraonline.alcampo.es`
+- **Decision**: viable but extraction is complex. Defer until Mercadona + Alimerka + Lidl scrapers are stable

@@ -1,0 +1,9 @@
+[Unit]
+Description=MisaeVision Lidl flyer download and price scrape
+
+[Service]
+Type=oneshot
+ExecStart=/home/al/Projects/MisaeVision/venv/bin/python3 /home/al/Projects/MisaeVision/sources/lidl.py --daily
+ExecStart=/home/al/Projects/MisaeVision/venv/bin/python3 /home/al/Projects/MisaeVision/sources/lidl_flyers.py --daily
+WorkingDirectory=/home/al/Projects/MisaeVision/sources
+User=al
