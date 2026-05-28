@@ -51,3 +51,10 @@
 - **CLI flags**: `--daily` (clean + all cats), `--all`, `--category`, `--clean`
 - **Systemd timer**: `misaevision-alimerka.timer` runs daily at 6:00 AM
 - **Scraper complete**: all 27 subcategories + offers, auto-login, cron-ready
+
+## 2026-05-28 (late): Carrefour investigation + product matching strategy
+- **Carrefour platform identified**: NOT VTEX — uses **EmpathyX** search SaaS with Cloudflare Turnstile protection
+- Cloudflare blocks all non-browser access (curl 403, headless browser 403, only headed Chromium bypasses CAPTCHA)
+- Carrefour scraper deferred until Cloudflare bypass solution is found (API key or session persistence)
+- **Product matching strategy** documented in DECISIONS.md: a `matchings` table updated weekly by server-side LLM, grouping equivalent products across supermarkets with €/kg normalization
+- DB final: 11,672 products (4,323 Mercadona + 7,349 Alimerka), 8,050 real promos

@@ -177,13 +177,19 @@ Understanding which e-commerce platform each supermarket uses determines how we 
 |-------------|----------|----------|-----------------|
 | **Mercadona** | Custom (Algolia) | Public REST API | Warehouse/region (mad1, bcn1, etc.) |
 | **Alimerka** | Salesforce Commerce Cloud (Demandware) | Structured API | Likely by store |
-| **Carrefour** | VTEX (likely) | Platform API | National online? |
+| **Carrefour** | Custom (EmpathyX search) | EmpathyX SaaS + Cloudflare Turnstile | Unknown (likely national) |
 | **Dia** | Unknown (likely custom) | Unknown | National online? |
 | **Alcampo** | Custom (compraonline.alcampo.es) | Unknown | National online? |
 | **Condis** | Unknown | Unknown | Catalonia + national |
 
+### EmpathyX (Carrefour)
+- Carrefour Spain uses **EmpathyX** (empathy.co) as its search platform, NOT VTEX
+- SPA powered by EmpathyX search SaaS — API pattern: `https://api.{env}.empathy.co/search/v1/query/{instance}`
+- Protected by Cloudflare Turnstile — curl and headless browsers get 403. Only headed Chromium bypasses with user-solved CAPTCHA
+- EmpathyX also used by Alcampo, Eroski, and other Spanish retailers
+
 ### VTEX platform
-- Used by Carrefour and many Latin American retailers
+- Used by Carrefour LATAM (not Spain) and many Latin American retailers
 - Predictable API patterns (ratoneando-go has decode/verify tools for VTEX hashes)
 - Requires extracting API hash from the website (rotates periodically)
 

@@ -51,3 +51,14 @@
 - Agent responses in English (~30-40% token savings)
 - User writes in Spanish
 - Documentation stays in Spanish
+
+## 2026-05-28
+
+### Product matching strategy
+- **NOT real-time LLM on client** (privacy concerns, latency, cost)
+- Instead: a `matchings` table maintained periodically (weekly/monthly) by a server-side LLM
+- Logic: group equivalent products across supermarkets, considering brand and unit size
+- Price comparison: always show €/kg (or €/L, €/unit) as primary metric. Size-normalized prices are what matter for savings
+- User flow: search "leche" → see multiple options (yogur de leche, chocolate con leche, brick 1L) → user selects their product → app shows cheapest match across all supermarkets
+- The matchings table is maintained asynchronously: an LLM job runs once a week, reads all products, groups by similarity using embeddings or direct LLM classification
+- No real-time dependencies. If matchings table is stale, fall back to keyword search
