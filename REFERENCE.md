@@ -178,8 +178,9 @@ Understanding which e-commerce platform each supermarket uses determines how we 
 | **Mercadona** | Custom (Algolia) | Public REST API | Warehouse/region (mad1, bcn1, etc.) |
 | **Alimerka** | Salesforce Commerce Cloud (Demandware) | Structured API | Likely by store |
 | **Carrefour** | Custom (EmpathyX search) | EmpathyX SaaS + Cloudflare Turnstile | Unknown (likely national) |
-| **Dia** | Unknown (likely custom) | Unknown | National online? |
-| **Alcampo** | Custom (compraonline.alcampo.es) | Unknown | National online? |
+| **Dia** | Custom (Next.js + REST) | REST API `/api/v2/` | National online |
+| **Alcampo** | Custom | No Cloudflare (200 direct) | National online |
+| **Lidl** | Custom | No Cloudflare (200 direct) | National online |
 | **Condis** | Unknown | Unknown | Catalonia + national |
 
 ### EmpathyX (Carrefour)

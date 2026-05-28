@@ -1,2 +1,24 @@
-[2026-05-27T19:10:16.501Z] [warning] Google Maps JavaScript API has been loaded directly without loading=async. This can result in suboptimal performance. For best-practice loading patterns please see https://goo.gle/js-api-loading
-[2026-05-27T19:10:16.510Z] [warning] As of March 1st, 2025, google.maps.places.Autocomplete is not available to new customers. Please use google.maps.places.PlaceAutocompleteElement instead. At this time, google.maps.places.Autocomplete is not scheduled to be discontinued, but google.maps.places.PlaceAutocompleteElement is recommended over google.maps.places.Autocomplete. While google.maps.places.Autocomplete will continue to receive bug fixes for any major regressions, existing bugs in google.maps.places.Autocomplete will not be addressed. At least 12 months notice will be given before support is discontinued. Please see https://developers.google.com/maps/legacy for additional details and https://developers.google.com/maps/documentation/javascript/places-migration-overview for the migration guide.
+[2026-05-28T07:27:33.625Z] [error] Failed to load resource: the server responded with a status of 401 (Unauthorized)
+[2026-05-28T07:28:13.295Z] [error] Failed to load resource: the server responded with a status of 403 ()
+[2026-05-28T07:28:13.295Z] [error] Manifest fetch from https://www.carrefour.es/dist/rendering/home-front/manifest.json failed, code 403
+[2026-05-28T07:28:13.509Z] [error] Failed to load resource: the server responded with a status of 403 ()
+[2026-05-28T07:28:14.249Z] [error] Blocked script execution in 'about:blank' because the document's frame is sandboxed and the 'allow-scripts' permission is not set.
+[2026-05-28T07:28:14.254Z] [error] Blocked script execution in 'about:blank' because the document's frame is sandboxed and the 'allow-scripts' permission is not set.
+[2026-05-28T07:28:14.267Z] [error] Failed to load resource: the server responded with a status of 403 ()
+[2026-05-28T07:28:14.268Z] [error] Manifest fetch from https://www.carrefour.es/dist/rendering/home-front/manifest.json failed, code 403
+[2026-05-28T07:28:14.268Z] [error] Blocked script execution in 'about:blank' because the document's frame is sandboxed and the 'allow-scripts' permission is not set.
+[2026-05-28T07:29:30.487Z] [error] Failed to load resource: the server responded with a status of 403 ()
+[2026-05-28T07:29:30.487Z] [error] Manifest fetch from https://www.carrefour.es/dist/rendering/home-food-front/manifest.json failed, code 403
+[2026-05-28T07:29:31.118Z] [error] Blocked script execution in 'about:blank' because the document's frame is sandboxed and the 'allow-scripts' permission is not set.
+[2026-05-28T07:29:31.120Z] [error] Blocked script execution in 'about:blank' because the document's frame is sandboxed and the 'allow-scripts' permission is not set.
+[2026-05-28T07:29:31.134Z] [error] Blocked script execution in 'about:blank' because the document's frame is sandboxed and the 'allow-scripts' permission is not set.
+[2026-05-28T07:29:31.952Z] [error] Failed to load resource: the server responded with a status of 403 ()
+[2026-05-28T07:29:31.955Z] [error] {error: Error: Request failed with status code 403
+    at t.exports (https://www.carrefour.es/dist/renderin…} error to receive response from lists papi for sessionID: 3ELKrTk4gSR3kM19MQ8Ly1cW8Eh, error: Request failed with status code 403
+[2026-05-28T07:29:31.956Z] [error] Failed to load resource: the server responded with a status of 400 ()
+[2026-05-28T07:29:31.956Z] [error] {error: Error: Request failed with status code 400
+    at t.exports (https://www.carrefour.es/dist/renderin…} error to receive response from home food analytics, error: Request failed with status code 400
+[2026-05-28T07:29:32.403Z] [error] Failed to load resource: the server responded with a status of 403 ()
+[2026-05-28T07:29:32.403Z] [error] Manifest fetch from https://www.carrefour.es/dist/rendering/home-food-front/manifest.json failed, code 403
+[2026-05-28T07:30:29.245Z] [error] Failed to load resource: the server responded with a status of 503 ()
+[2026-05-28T07:31:08.460Z] [error] Failed to load resource: the server responded with a status of 503 ()

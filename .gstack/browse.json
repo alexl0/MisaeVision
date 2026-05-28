@@ -1,9 +1,9 @@
 {
-  "pid": 220737,
-  "port": 32820,
-  "token": "f9401f2c-4eab-487e-8382-f503d0c8750d",
-  "startedAt": "2026-05-27T19:08:23.754Z",
+  "pid": 308876,
+  "port": 34567,
+  "token": "00601000-27cd-458d-a618-ae2ae7663a1e",
+  "startedAt": "2026-05-28T07:27:33.594Z",
   "serverPath": "/home/al/Projects/gstack/browse/src/server.ts",
-  "mode": "launched",
+  "mode": "headed",
   "configHash": "303a7eeccc03078b"
 }

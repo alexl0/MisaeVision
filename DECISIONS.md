@@ -62,3 +62,8 @@
 - User flow: search "leche" → see multiple options (yogur de leche, chocolate con leche, brick 1L) → user selects their product → app shows cheapest match across all supermarkets
 - The matchings table is maintained asynchronously: an LLM job runs once a week, reads all products, groups by similarity using embeddings or direct LLM classification
 - No real-time dependencies. If matchings table is stale, fall back to keyword search
+
+### Provider routing
+- OpenRouter model `deepseek/deepseek-v4-flash:DeepInfra` to force DeepInfra provider (USA, zero-retention, $0.10/M input)
+- Local config (`proyecto/opencode.jsonc`) overrides global (`~/.config/opencode/opencode.jsonc`)
+- Two configs: global for user preferences, local for project settings
