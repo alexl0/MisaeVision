@@ -146,71 +146,95 @@ curl "http://localhost:8000/search?q=leche&limit=3"
 # → {"query":"leche","results":[...],"count":3}
 ```
 
-## 8. Daily Cron with Systemd Timers
+## 7.1 Playwright + Chromium (for Lidl flyers)
 
-Two files go in `~/.config/systemd/user/`:
+Lidl flyers require headed Chromium to render at 2x resolution. Install:
 
-### `~/.config/systemd/user/misaevision-mercadona.service`
-```
-[Unit]
-Description=MisaeVision Mercadona daily scrape
-
-[Service]
-Type=oneshot
-WorkingDirectory=/home/al/Projects/MisaeVision
-ExecStart=/home/al/Projects/MisaeVision/venv/bin/python3 sources/mercadona.py
-```
-
-### `~/.config/systemd/user/misaevision-mercadona.timer`
-```
-[Unit]
-Description=Daily Mercadona price update at 6AM
-
-[Timer]
-OnCalendar=daily
-FixedRandomDelay=yes
-RandomizedDelaySec=1800
-
-[Install]
-WantedBy=timers.target
-```
-
-### `~/.config/systemd/user/misaevision-alimerka.service`
-```
-[Unit]
-Description=MisaeVision Alimerka daily scrape
-
-[Service]
-Type=oneshot
-WorkingDirectory=/home/al/Projects/MisaeVision
-ExecStart=/home/al/Projects/MisaeVision/venv/bin/python3 sources/alimerka.py --daily
-```
-
-### `~/.config/systemd/user/misaevision-alimerka.timer`
-```
-[Unit]
-Description=Daily Alimerka price update at 6:30AM
-
-[Timer]
-OnCalendar=daily
-FixedRandomDelay=yes
-RandomizedDelaySec=1800
-
-[Install]
-WantedBy=timers.target
-```
-
-Enable and start:
 ```bash
-systemctl --user daemon-reload
-systemctl --user enable --now misaevision-mercadona.timer
-systemctl --user enable --now misaevision-alimerka.timer
+# Install Playwright in the project venv
+venv/bin/pip install playwright
+
+# Install Chromium for Playwright
+venv/bin/python3 -m playwright install chromium
 
 # Verify
+venv/bin/python3 -c "from playwright.sync_api import sync_playwright; print('OK')"
+```
+
+Note: First run of `lidl_flyers.py` downloads ~500MB of flyer images to `~/.local/share/misaevision/flyers/`.
+
+## 7.2 Scraper Maintenance Guide
+
+If any scraper breaks tomorrow, here's what to know to fix it:
+
+### Mercadona (`sources/mercadona.py`)
+- **Method**: Public REST API at `https://tienda.mercadona.es/api/`. No auth needed.
+- **Failure mode**: API endpoint changes. Check browser DevTools → Network tab on `tienda.mercadona.es` for new API URLs.
+- **Recovery**: Visit `tienda.mercadona.es`, open DevTools, search JS bundles for `api/` URLs. Update `BASE_URL` in the script.
+
+### Alimerka (`sources/alimerka.py`)
+- **Method**: Salesforce Demandware Commerce Cloud API. Auto-login via `Stores-FindByZipcode` (guest, zip 33400). Session regenerated every run.
+- **Failure mode 1**: Demandware API version change → `Search-UpdateGrid` endpoint URL changes.
+- **Failure mode 2**: `Stores-FindByZipcode` response format changes → login fails.
+- **Recovery**: Open `compraonline.alimerka.es` in browser → DevTools → Network → search for `Search-UpdateGrid` → update URL pattern in `_fetch_category()`.
+
+### Alcampo (`sources/alcampo.py`)
+- **Method**: **SSR (Server-Side Rendering)**. Not an API. The server renders HTML with all product data embedded in `<script>window.__INITIAL_STATE__ = {...}</script>`. Extracted with `json.JSONDecoder.raw_decode()`.
+- **Why SSR?**: The backend API at `compraonline.alcampo.es/*` returns 403 (CloudFront WAF). API calls don't work — only the SSR HTML has data.
+- **Failure mode 1**: `__INITIAL_STATE__` variable name changes → `parse_state()` returns None. View page source, find the new variable.
+- **Failure mode 2**: They switch to client-side rendering (loading products via JS instead of SSR) → `__INITIAL_STATE__` disappears. Would need Playwright.
+- **Failure mode 3**: `productEntities` key name changes → `_fetch_products()` finds 0. Parse the state JSON and find the new key path.
+- **Recovery**: `curl https://www.compraonline.alcampo.es/categories/aceite/A1001 | grep INITIAL_STATE`. Compare JSON keys with the script.
+
+### Lidl deals (`sources/lidl.py`)
+- **Method**: Regex extraction from SSR homepage HTML. ~9 Deal of the Day products embedded as escaped JSON in `data-grid-data` attributes.
+- **Failure mode**: HTML attribute name or JSON structure changes → regex finds nothing.
+- **Recovery**: View `lidl.es` page source → search for `"erpNumber"` or `"price"` → find the new container → update regex.
+- **Note**: Only ~9 products. Full catalogue loads via Vue 3 JS SPA. API is not publicly exposed.
+
+### Lidl flyers (`sources/lidl_flyers.py`)
+- **Method**: Playwright + headless Chromium. Navigates to `/view/flyer/page/N` at 2x retina viewport (2400x2400px) and screenshots the `.img` element.
+- **Requires**: `venv/bin/python3 -m playwright install chromium`
+- **Failure mode 1**: CSS class names change (`.stepper`, `.page--current-1 .img`) → pagination or screenshot logic breaks.
+- **Failure mode 2**: Schwarz/Lidl adds bot detection → Playwright gets blocked.
+- **Recovery**: Open a flyer URL in headed Chromium → inspect elements → update selectors in the script.
+- **State file**: `~/.local/share/misaevision/flyers.json` tracks downloaded flyers. Delete entries to force re-download.
+
+## 8. Daily Cron with Systemd Timers
+
+All timer files live in `systemd/` in the repo. Install by copying to `~/.config/systemd/user/`:
+
+```bash
+cp systemd/*.service systemd/*.timer ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now misaevision-mercadona.timer misaevision-alimerka.timer misaevision-lidl.timer misaevision-alcampo.timer
 systemctl --user list-timers
 ```
 
-The `RandomizedDelaySec=1800` spreads load so both scrapers don't hit at the exact same second.
+### Schedule
+
+| Timer | Time | What it runs |
+|-------|------|-------------|
+| `misaevision-mercadona.timer` | 06:00 | `sources/mercadona.py` |
+| `misaevision-alimerka.timer` | 06:15 | `sources/alimerka.py --daily` (clean + rescrape all) |
+| `misaevision-lidl.timer` | 06:15 | `sources/lidl.py` + `sources/lidl_flyers.py` (deals + flyers) |
+| `misaevision-alcampo.timer` | 06:30 | `sources/alcampo.py --daily` (clean + rescrape all) |
+
+### File content (for reference)
+
+All `.service` and `.timer` files are in `systemd/`:
+
+```
+systemd/
+├── misaevision-mercadona.service
+├── misaevision-mercadona.timer
+├── misaevision-alimerka.service
+├── misaevision-alimerka.timer
+├── misaevision-lidl.service
+├── misaevision-lidl.timer
+├── misaevision-alcampo.service
+└── misaevision-alcampo.timer
+```
 
 ## 9. Checking the Database
 
@@ -261,8 +285,11 @@ MisaeVision/
 ├── schema.sql            ← PostgreSQL schema (5 tables)
 ├── main.py               ← FastAPI backend (search, detail, supermarkets, health)
 ├── sources/
-│   ├── mercadona.py      ← Mercadona free API scraper (~4,355 products)
-│   └── alimerka.py       ← Alimerka Demandware scraper (~7,345 products)
+│   ├── mercadona.py      ← Mercadona free API scraper (~4,323 products)
+│   ├── alimerka.py       ← Alimerka Demandware scraper (~7,349 products)
+│   ├── alcampo.py        ← Alcampo SSR scraper (~10,859 products)
+│   ├── lidl.py           ← Lidl homepage deal scraper (~9 products)
+│   └── lidl_flyers.py    ← Lidl flyer downloader (Playwright, retina, ~160pp)
 ├── venv/                 ← Python virtual environment (not committed)
 ├── README.md             ← Project overview
 ├── ARCHITECTURE.md       ← System architecture and design decisions

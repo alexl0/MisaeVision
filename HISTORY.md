@@ -110,3 +110,17 @@
   - 655 subcategories mapped in the homepage state, organized by UUID references.
 - **Challenge**: slugs must match the URL exactly (with accent-free ASCII). Subcategory slug generation needs fixing.
 - **Scraper built but not yet DB-tested** due to slug matching edge cases.
+
+## 2026-05-29: Alcampo working + all systemd timers live + docs completed
+- **Alcampo scraper fixed**: `parse_state()` rewritten with `json.JSONDecoder.raw_decode` — instant parsing, no loop.
+- **344 categories flattened** from homepage `__INITIAL_STATE__`, each scraped for up to 50 products.
+- **10,859 Alcampo products** in DB (14,274 prices), 14,224 total products across all supermarkets.
+- **Systemd timer for Alcampo** created: `misaevision-alcampo.timer` @ 06:30 with `--daily` (clean + rescrape).
+- **All 4 timers installed + enabled**: mercadona (06:00), alimerka + lidl (06:15), alcampo (06:30).
+- **SETUP.md** heavily expanded:
+  - Playwright + Chromium install guide added (section 7.1)
+  - Scraper maintenance guide (section 7.2): failure modes + recovery for each scraper, SSR explanation
+  - Systemd section simplified: single copy command + schedule table
+  - File structure updated with all 5 scrapers
+- **HISTORY.md** updated with Alcampo technical difficulties (raw_decode fix, rfind false positives, slow loop).
+- **Git commits**: `f247c1a` (Alcampo working), `fc21c87` (.gitignore).

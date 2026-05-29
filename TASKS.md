@@ -8,25 +8,18 @@
 - [x] Mercadona API data source written (sources/mercadona.py) — free, unlimited, 0 dependencies
 - [x] FastAPI backend written and tested (main.py) — search, product detail, supermarkets, health
 - [x] Mercadona source run — 4355 products in DB
-- [x] Alimerka scraper written (sources/alimerka.py) — 7345 products in DB (27 categories + offers)
+- [x] Alimerka scraper written (sources/alimerka.py) — 7349 products in DB (27 categories + offers)
 - [x] uvicorn installed, FastAPI tested
 - [x] Set up daily cron for price updates (systemd timer @ 6AM)
 - [x] Lidl scraper written (sources/lidl.py) — 9 products from homepage SSR
 - [x] Systemd timer for Lidl @ 06:15
 - [x] Lidl flyer scraper (sources/lidl_flyers.py) — Playwright, 2400px, skips seen flyers
-- [x] Alcampo scraper (sources/alcampo.py) — SSR from __INITIAL_STATE__, 50 products/category
+- [x] Alcampo scraper (sources/alcampo.py) — SSR from __INITIAL_STATE__, 344 categories, 10,859 products
+- [x] Systemd timer for Alcampo @ 06:30
+- [x] SETUP.md updated: Playwright install, scraper maintenance guide, SSR explanation
+- [x] All 4 systemd timers installed and enabled (mercadona, alimerka, lidl, alcampo)
+- [ ] LLM vision pipeline for Lidl flyers (image → product data extraction)
 - [ ] Cloudflare Tunnel for public HTTPS access
-
-## Backlog
-
-- Dia scraper (Akamai Bot Manager — likely headed Chromium needed)
-- Alcampo scraper (SSR with __INITIAL_STATE__, viable but complex)
-- Carrefour scraper (Cloudflare Turnstile — B2B API key needed)
-- Product matching/normalization across supermarkets
-- PWA frontend
-- Flutter mobile app
-- F-Droid publishing
-- iOS App Store research
 
 ## Done
 
