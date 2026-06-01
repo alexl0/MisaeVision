@@ -4,79 +4,95 @@
 
 Open-source supermarket price comparison app. User enters a shopping list, app finds the cheapest combination across supermarkets considering current prices and promotions. Community-driven: anyone can contribute scrapers for their local supermarkets.
 
-## System Overview (MVP)
+## System Overview (MVP, June 2026)
 
 ```
-┌──────────────────────────────────────────────────────┐
-│                   Data Ingest                          │
-│  Daily cron (server or GitHub Actions)                │
-│  ├── mariodi84 RapidAPI → normalize → insert into DB  │
-│  └── (future: community scraper adapters)             │
-└──────────────────────────────────────────────────────┘
-                         │
-                         ▼
-┌──────────────────────────────────────────────────────┐
-│              PostgreSQL Database                        │
-│  Products | Prices (per-store, per-date) | Stores      │
-│  Categories | Users (hash only) | Contributions        │
-│  Images: supermarket API thumbnails (no user uploads)  │
-└──────────────────────────────────────────────────────┘
-                         │
-                    FastAPI REST API
-                         │
-                         ▼
-┌──────────────────────────────────────────────────────┐
-│  Frontend (PWA first, Flutter if traction)             │
-│  - Search products across all supermarkets             │
-│  - Price comparison (per-store, per-date)              │
-│  - Shopping list with basket optimizer                 │
-│  - Price history charts                                │
-│  - Offline cache of last snapshot                      │
-└──────────────────────────────────────────────────────┘
+                         cloudflared tunnel
+                              │
+                       FastAPI :8000
+                       ├── /api/* → REST API
+                       └── /* → frontend/static/ (Svelte SPA)
+                              │
+                        PostgreSQL :5432
+                     23,233 products, 62,363 prices
+                              │
+        ┌─────────────────────┼────────────────────┐
+        │                     │                    │
+   Mercadona API         Alimerka API        Alcampo SSR
+   (free, Algolia)    (Demandware, auto)  (__INITIAL_STATE__)
+        │                     │                    │
+        └─────────────────────┼────────────────────┘
+                              │
+                           Lidl (homepage SSR + flyer vision)
 ```
 
 ## Stack Decisions
 
 | Component | Choice | Rationale |
 |-----------|--------|-----------|
-| Backend | Python + FastAPI | User knows Python. All Spanish scrapers are Python. FastAPI auto-generates Swagger docs. Async. |
-| Database | PostgreSQL | Concurrent writes from scrapers. JSON columns for flexible product data. Serves API directly. Standard, boring, proven. |
-| Frontend | PWA (first) → Flutter | PWA requires zero app store. Test concept fast. Flutter later for F-Droid + native. |
-| Infra | PC local + Cloudflare Tunnel | Core Ultra 7 + 32GB RAM beats any €5 VPS. Tunnel gives HTTPS without fixed IP. Free. |
-| Images | API thumbnails only | No user uploads (legal/moderation liability). Thumbnails ~160MB total — negligible. |
+| Backend | Python + FastAPI | User knows Python. All scrapers are Python. FastAPI auto-generates Swagger docs. Async. |
+| Database | PostgreSQL | Concurrent writes from scrapers. JSON columns flexible. Standard, boring, proven. |
+| Frontend | Svelte 5 + Vite | MIT license. Compiles to vanilla JS (no runtime). No Google/Facebook vendor lock. SPA served as static files. |
+| Infra | PC local + Cloudflare Tunnel | Core Ultra 7 + 32GB RAM beats any €5 VPS. Tunnel gives HTTPS without fixed IP. Free (Apache 2.0 client). |
+| Images | API thumbnails only | No user uploads (legal/moderation liability). Thumbnails negligible size. |
 
-## Data Model (provisional)
+## Data Model (current)
 
-- **Product**: id (UUID), name, category_id, brand, unit, thumbnail_url, source (api/scraper)
-- **Price**: product_id, store_id, price, unit_price, captured_at, is_promotion, promotion_details, source_trust (0-1)
-- **Store**: id, name, chain, country, region, address
-- **Category**: id, name, parent_id (hierarchical)
-- **User**: hash(id), trust_score (0-1), contributions[]
-- **Contribution**: type (price/photo/store), product_id, value, submitted_at, verified
+- **Product**: id (UUID), name, category_id, brand, unit, thumbnail_url, source, external_id
+- **Price**: product_id, store_id, price, unit_price, captured_at, is_promotion, promotion_details, source_trust
+- **Store**: id, name, chain, country, region, source_priority
+- **Category**: id, name, parent_id, supermarket
+- **User**: id, identity_hash, trust_score (not yet used in MVP)
 
 ## Infrastructure
 
 ```
-User's PC (Arch Linux)
-├── FastAPI server (port 8000)
+User's PC (Arch Linux, Core Ultra 7, 32GB)
 ├── PostgreSQL (port 5432)
-├── Daily cron → python ingest.py (pulls RapidAPI → DB)
-└── Cloudflare Tunnel → public HTTPS URL
+├── FastAPI server (port 8000)
+│   ├── /api/search, /api/products, /api/supermarkets, /api/health
+│   └── /* → frontend/static/index.html
+├── Systemd timers (daily scrapers: 06:00-06:30)
+│   ├── mercadona.py @ 06:00
+│   ├── alimerka.py --daily @ 06:15
+│   ├── lidl.py + lidl_flyers.py + lidl_vision.py @ 06:15
+│   └── alcampo.py --daily @ 06:30
+└── cloudflared tunnel (exposes :8000 as public HTTPS URL)
 ```
 
-No Docker for MVP. Direct Python process on Arch. Cloudflare Tunnel (`cloudflared`) provides the public endpoint without port forwarding or fixed IP.
+No Docker for MVP. Direct Python process on Arch.
+
+## Current scrapers
+
+| Supermarket | Method | Products | Blockers |
+|-------------|--------|----------|----------|
+| Mercadona | Free REST API (Algolia) | 4,323 | None |
+| Alimerka | Salesforce Demandware (auto-login) | 7,349 | None |
+| Alcampo | SSR HTML extraction (`__INITIAL_STATE__`) | 10,859 | None |
+| Lidl | Homepage SSR + Playwright flyers + Qwen VL vision | 702 | Full catalogue unknown |
+| Carrefour | EmpathyX + Cloudflare Turnstile | — | BLOCKED (B2B API key needed) |
+| Dia | Akamai Bot Manager | — | BLOCKED (headed Chromium needed) |
+
+## API Endpoints
+
+| Method | Path | Description |
+|--------|------|-------------|
+| GET | `/api/health` | Server status |
+| GET | `/api/supermarkets` | List supermarkets with data |
+| GET | `/api/search?q=leche&limit=20` | Search products (optional `&supermarket=alimerka`) |
+| GET | `/api/products/{id}` | Product detail + price history |
 
 ## Future (post-MVP)
 
-- Pluggable scraper adapter interface (community contributions)
+- Product matching table (LLM groups equivalent products across supermarkets)
+- Shopping list optimizer (cheapest combination across all supermarkets)
 - User-contributed prices with trust scores
-- Conflict resolution between sources
-- F-Droid mobile app (Flutter)
-- Migrate to VPS when traffic requires it
+- Pluggable scraper adapter interface (community contributions)
 
-## Non-goals (MVP)
+## Non-goals
 
-- User-uploaded images (legal liability)
-- Real-time scraping (daily batch is sufficient)
-- Community adapter interface (premature)
-- iOS App Store (deferred until Android/PWA proves concept)
+- No app stores (not Google Play, not Apple, not F-Droid)
+- No user-uploaded images (legal liability)
+- No real-time scraping (daily batch sufficient)
+- No commercial API dependencies
+- No Docker for MVP

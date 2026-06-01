@@ -2,39 +2,42 @@
 
 ## Active
 
-- [x] Database schema designed (schema.sql) — 5 tables (stores, categories, products, prices, users)
+- [x] Database schema designed (schema.sql) — 5 tables
 - [x] PostgreSQL installed and configured
 - [x] Schema applied to DB
-- [x] Mercadona API data source written (sources/mercadona.py) — free, unlimited, 0 dependencies
-- [x] FastAPI backend written and tested (main.py) — search, product detail, supermarkets, health
-- [x] Mercadona source run — 4355 products in DB
-- [x] Alimerka scraper written (sources/alimerka.py) — 7349 products in DB (27 categories + offers)
-- [x] uvicorn installed, FastAPI tested
-- [x] Set up daily cron for price updates (systemd timer @ 6AM)
-- [x] Lidl scraper written (sources/lidl.py) — 9 products from homepage SSR
-- [x] Systemd timer for Lidl @ 06:15
-- [x] Lidl flyer scraper (sources/lidl_flyers.py) — Playwright, 2400px, skips seen flyers
-- [x] Alcampo scraper (sources/alcampo.py) — SSR from __INITIAL_STATE__, 344 categories, 10,859 products
-- [x] Systemd timer for Alcampo @ 06:30
-- [x] SETUP.md updated: Playwright install, scraper maintenance guide, SSR explanation
-- [x] All 4 systemd timers installed and enabled (mercadona, alimerka, lidl, alcampo)
-- [ ] LLM vision pipeline for Lidl flyers (image → product data extraction)
-- [ ] Cloudflare Tunnel for public HTTPS access
+- [x] Mercadona API data source (sources/mercadona.py) — 4,323 products
+- [x] Alimerka scraper (sources/alimerka.py) — 7,349 products, auto-login
+- [x] Alcampo scraper (sources/alcampo.py) — 10,859 products, SSR
+- [x] Lidl scraper (sources/lidl.py) — 9 products from homepage SSR
+- [x] Lidl flyer downloader (sources/lidl_flyers.py) — real imgproxy JPEG, 2400px
+- [x] Lidl vision pipeline (sources/lidl_vision.py) — Qwen VL 8B, 615 products, $0.033
+- [x] FastAPI backend (main.py) — search, product detail, supermarkets, health
+- [x] All endpoints under `/api/` prefix
+- [x] FastAPI serves frontend static files
+- [x] Systemd timers for all 4 scrapers (06:00-06:30)
+- [x] Svelte 5 + Vite frontend (frontend/) — Search, ProductDetail, ShoppingList
+- [x] cloudflared installed and tested
+- [x] All documentation updated (AGENTS, ARCHITECTURE, DECISIONS, HISTORY, README, SETUP)
 
-## Done
+## In Progress
 
-- Full research: OS projects, commercial alternatives, APIs (REFERENCE.md)
-- Stack decisions (Python, FastAPI, PostgreSQL, Cloudflare Tunnel, PWA)
-- No user images decision (EU DSA liability)
-- OpenFoodFacts ecosystem evaluated
-- Schema with source tracking + conflict resolution
-- Mercadona free API client working (product detail, categories, prices, barcodes, promotions)
-- FastAPI backend with search + product detail + supermarket listing
-- Alimerka scraper (all categories + offers, promo detection + normalization, auto-login)
-- 11,700 total products in DB (4,355 Mercadona + 7,345 Alimerka)
-- uvicorn + FastAPI verified working
-- SETUP.md created
-- Per-supermarket scrapeability map (BLOCKED/VIABLE/LIMITED)
-- Lidl scraper (homepage deals only, ~9 products)
-- Lidl flyer downloader (Playwright, retina screenshots, 160 pages, 503MB downloaded)
-- Alcampo scraper (SSR-based, 50 products per category, productEntities extraction)
+- [ ] PWA manifest + service worker (offline cache)
+- [ ] Endpoint /api/cart/optimize (cheapest combination across supermarkets)
+- [ ] Product matching table (LLM groups equivalent products)
+- [ ] Filter by supermarket in Search UI
+- [ ] Price history chart in ProductDetail
+- [ ] Njalla .xyz domain (when ready for permanent URL)
+
+## Backlog
+
+- [ ] Cloudflare persistent tunnel (configured domain instead of Quick Tunnel)
+- [ ] Flutter mobile app (only if web proves insufficient)
+- [ ] User-contributed prices with trust scores
+- [ ] Pluggable scraper adapter interface (community contributions)
+- [ ] Carrefour scraper (B2B API key or Cloudflare bypass)
+- [ ] Dia scraper (Akamai Bot Manager bypass)
+- [ ] Condis scraper (investigation needed)
+
+## Known Issues
+
+- DeepInfra provider timed out on long responses → removed `:DeepInfra` suffix, OpenRouter routes automatically now

@@ -1,0 +1,42 @@
+<script>
+  import { cart, page } from '../stores.js'
+  let cartCount = $derived($cart.reduce((a, i) => a + i.quantity, 0))
+</script>
+
+<nav>
+  <button class="logo" onclick={() => page.set('search')}>
+    <span class="icon">🥦</span>
+    <strong>MisaeVision</strong>
+  </button>
+  <div class="links">
+    <button class="btn btn-outline btn-sm" onclick={() => page.set('search')}>
+      Buscar
+    </button>
+    <button class="btn btn-outline btn-sm" onclick={() => page.set('cart')}>
+      Cesta {cartCount > 0 ? `(${cartCount})` : ''}
+    </button>
+  </div>
+</nav>
+
+<style>
+  nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    color: var(--text);
+  }
+  .icon { font-size: 1.5rem; }
+  .links { display: flex; gap: 8px; }
+</style>

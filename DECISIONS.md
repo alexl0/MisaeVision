@@ -15,74 +15,86 @@
 
 ### Project scope: Global, community-driven, open source
 - NOT a startup. No monetization, no ads. Pure open source.
-- Android-first (F-Droid compatible). iOS later.
 - Community maintains scrapers for their local supermarkets.
 
 ### Data strategy
 - TEMPORARY DEPENDENCY: mariodi84 RapidAPI for seed data ($0/mo BASIC covers dev)
-- FUTURE: own scrapers using supermarket public APIs (Mercadona Algolia, Alimerka Demandware, Carrefour VTEX)
-- No commercial API dependencies long-term (not Pepesto)
+- FUTURE: own scrapers using supermarket public APIs (Mercadona Algolia, Alimerka Demandware, etc.)
+- No commercial API dependencies long-term
 
 ### No fork exists — none suitable
 - soysuper.com → private, closed source
 - pepesto.com → paid API, not OS
-- All OS projects are single-country, single-person, or dead. Architecture references only. See REFERENCE.md.
+- All OS projects are single-country, single-person, or dead.
 
 ## 2026-05-26: Pre-implementation decisions
 
 ### Stack
-- **Backend**: Python + FastAPI (user knows Python, all Spanish scrapers Python, async native)
-- **Database**: PostgreSQL (concurrent writes, JSON columns, standard/boring choice)
-- **Frontend**: PWA first (test concept fast) → Flutter later (F-Droid + multi-platform)
-- **Infra**: Local PC + Cloudflare Tunnel (free, no fixed IP needed, Core Ultra 7 beats any cheap VPS)
+- **Backend**: Python + FastAPI
+- **Database**: PostgreSQL
+- **Frontend**: PWA first → Flutter later
+- **Infra**: Local PC + Cloudflare Tunnel
 
 ### Content moderation
-- NO user-uploaded images. Legal liability under EU DSA is too high. App uses supermarket API thumbnails only.
-- User price submissions: rate-limited (10/day), trust-weighted, cross-referenced.
-- User identity: phone number → SHA256 hash. No names, emails, or raw phone storage.
+- NO user-uploaded images (EU DSA liability)
+- User identity: phone number → SHA256 hash
 
 ### MVP scope
 - Build pipeline: RapidAPI → PostgreSQL → FastAPI API → PWA frontend
-- Skip scraper adapter interface (premature generalization)
+- Skip scraper adapter interface (premature)
 - Skip community features until app works
-- Skip iOS until Android/PWA proves demand
 
 ### Language
-- Agent responses in English (~30-40% token savings)
-- User writes in Spanish
-- Documentation stays in Spanish
+- Agent responses in English (~30-40% token savings). User writes in Spanish.
+- Documentation stays in Spanish.
 
-## 2026-05-28
+## 2026-05-28: Product matching + Dia/Carrefour/Lidl/Alcampo decisions
 
 ### Product matching strategy
-- **NOT real-time LLM on client** (privacy concerns, latency, cost)
-- Instead: a `matchings` table maintained periodically (weekly/monthly) by a server-side LLM
-- Logic: group equivalent products across supermarkets, considering brand and unit size
-- Price comparison: always show €/kg (or €/L, €/unit) as primary metric. Size-normalized prices are what matter for savings
-- User flow: search "leche" → see multiple options (yogur de leche, chocolate con leche, brick 1L) → user selects their product → app shows cheapest match across all supermarkets
-- The matchings table is maintained asynchronously: an LLM job runs once a week, reads all products, groups by similarity using embeddings or direct LLM classification
-- No real-time dependencies. If matchings table is stale, fall back to keyword search
-
-### Provider routing
-- OpenRouter model `deepseek/deepseek-v4-flash:DeepInfra` to force DeepInfra provider (USA, zero-retention, $0.10/M input)
-- Local config (`proyecto/opencode.jsonc`) overrides global (`~/.config/opencode/opencode.jsonc`)
-- Two configs: global for user preferences, local for project settings
+- NOT real-time LLM on client. Instead: a `matchings` table maintained periodically by server-side LLM.
+- Price comparison: always show €/kg as primary metric.
 
 ### Dia scraper deferred (Akamai Bot Manager)
-- Dia uses Akamai Bot Manager (`_abck` + `bm_sz` cookies) blocking all API access
-- Internal API: Vike SPA with microservices (`/api/v1/search-back`, `/api/v1/common-aggregator`, `/api/v2/home-back`)
-- All endpoints protected — curl and Python requests get 404 even with session cookies
-- Same situation as Carrefour (EmpathyX + Cloudflare Turnstile)
-- **Decision**: defer until headed Chromium scraper strategy is developed, or B2B API key obtained
+- All endpoints return 404 even with session cookies. Deferred indefinitely.
 
 ### Lidl scraper (limited)
-- MyraCloud CDN — no bot protection, responds 200
-- Vue 3 SPA, homepage SSR has ~9 Deal of the Day products embedded as HTML-escaped JSON
-- Category pages (800KB+) load products via JS — API endpoint unknown
-- **Decision**: scraper for homepage deals only (~9 products/day). Full catalogue requires further investigation
+- Only ~9 homepage deals. Full catalogue requires JS rendering investigation.
 
-### Alcampo scraper (viable, deferred)
-- AWS CloudFront — no bot protection detected
-- Full SSR with `window.__INITIAL_STATE__` (414KB) containing Redux state with 348 categories
-- React SPA, backend at `compraonline.alcampo.es`
-- **Decision**: viable but extraction is complex. Defer until Mercadona + Alimerka + Lidl scrapers are stable
+### Alcampo scraper (viable, complex)
+- AWS CloudFront, SSR with `__INITIAL_STATE__`. Viable but complex.
+
+## 2026-06-01: Frontend + deployment decisions
+
+### Frontend: Svelte 5 instead of Flutter/PWA
+- **REJECTED**: Flutter (Google-controlled), app stores (gatekeepers), React/Angular (vendor lock)
+- **CHOSEN**: Svelte 5 + Vite — MIT license, compiles to vanilla JS (no runtime), no corporate owner
+- npm allowed for build step (supply chain risk accepted — this is not a crypto app)
+- No app stores at all (not Google Play, not Apple, not even F-Droid)
+
+### Infrastructure
+- `cloudflared` installed (Apache 2.0 client)
+- Quick Tunnel for development (`cloudflared tunnel --url http://localhost:8000`)
+- Future: Njalla .xyz domain (XMR payment, ~15€/yr) when ready for permanent URL
+
+### Lidl flyers: real images instead of screenshots
+- Changed from Playwright screenshots to real imgproxy JPEG download
+- 20× smaller files (4.7MB vs 95MB per flyer), better OCR quality
+- Tokens per page dropped from 2675 to 1193 (55% reduction)
+
+### Lidl vision: Qwen VL 8B
+- First pass: 615 products from 3 flyers for $0.033 total
+- Cost: ~$0.06/month for weekly flyers
+- Default model: Qwen VL 8B (best OCR quality/price ratio)
+
+### Provider: removed :DeepInfra suffix
+- :DeepInfra was timing out on long responses
+- Removed suffix so OpenRouter routes automatically
+
+### API restructuring
+- All endpoints moved under `/api/` prefix (e.g. `/api/search`)
+- FastAPI serves frontend static files at `/*`
+- Single port (8000), single process
+
+### Sudo policy
+- User does NOT provide sudo password to opencode
+- Agent prints exact sudo commands, user runs them

@@ -1,0 +1,32 @@
+import { writable } from 'svelte/store'
+
+export const page = writable('search')
+export const cart = writable([])
+
+export function addToCart(product) {
+  cart.update(items => {
+    const existing = items.find(i => i.id === product.id)
+    if (existing) {
+      existing.quantity += 1
+      return items
+    }
+    return [...items, { ...product, quantity: 1 }]
+  })
+}
+
+export function removeFromCart(productId) {
+  cart.update(items => items.filter(i => i.id !== productId))
+}
+
+export function updateQuantity(productId, qty) {
+  cart.update(items => {
+    if (qty <= 0) return items.filter(i => i.id !== productId)
+    const item = items.find(i => i.id === productId)
+    if (item) item.quantity = qty
+    return items
+  })
+}
+
+export function clearCart() {
+  cart.set([])
+}

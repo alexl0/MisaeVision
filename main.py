@@ -2,18 +2,24 @@
 """FastAPI backend for MisaeVision"""
 from fastapi import FastAPI, Query
 from fastapi.middleware.cors import CORSMiddleware
-import psycopg2, psycopg2.extras
+from fastapi.staticfiles import StaticFiles
+import psycopg2, psycopg2.extras, os
 
 DB_DSN = "host=localhost dbname=misaevision user=misae password=misae"
+STATIC_DIR = os.path.join(os.path.dirname(__file__), "frontend", "static")
+
 app = FastAPI(title="MisaeVision API", version="0.1")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+
+if os.path.isdir(STATIC_DIR):
+    app.mount("/api/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 
 def db():
     return psycopg2.connect(DB_DSN)
 
 
-@app.get("/search")
+@app.get("/api/search")
 def search(q: str = Query(min_length=1), supermarket: str = None, limit: int = 20):
     conn = db()
     cur = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
@@ -47,7 +53,7 @@ def search(q: str = Query(min_length=1), supermarket: str = None, limit: int = 2
     return {"query": q, "results": results, "count": len(results)}
 
 
-@app.get("/products/{product_id}")
+@app.get("/api/products/{product_id}")
 def product_detail(product_id: str):
     conn = db()
     try:
@@ -68,7 +74,7 @@ def product_detail(product_id: str):
         conn.close()
 
 
-@app.get("/supermarkets")
+@app.get("/api/supermarkets")
 def list_supermarkets():
     conn = db()
     cur = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
@@ -78,9 +84,19 @@ def list_supermarkets():
     return {"supermarkets": [r["supermarket"] for r in results]}
 
 
-@app.get("/health")
+@app.get("/api/health")
 def health():
     return {"status": "ok"}
+
+
+if os.path.isdir(STATIC_DIR):
+    @app.get("/{path:path}")
+    def serve_frontend(path: str):
+        from fastapi.responses import FileResponse
+        index = os.path.join(STATIC_DIR, "index.html")
+        if path and os.path.isfile(os.path.join(STATIC_DIR, path)):
+            return FileResponse(os.path.join(STATIC_DIR, path))
+        return FileResponse(index)
 
 
 if __name__ == "__main__":

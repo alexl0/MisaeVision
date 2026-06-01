@@ -1,6 +1,6 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "model": "openrouter/deepseek/deepseek-v4-flash:DeepInfra",
+  "model": "openrouter/deepseek/deepseek-v4-flash",
   "lsp": true,
   "instructions": [
     "CONTEXT.md",
