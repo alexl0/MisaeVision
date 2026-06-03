@@ -9,4 +9,4 @@ opencode_sessions/*
 
 # gstack
 /.gstack/*
-.gstack/
+.gstack/frontend/.vite/
