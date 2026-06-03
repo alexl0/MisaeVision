@@ -27,3 +27,12 @@ export async function getBrands(q, supermarket = null) {
   const r = await fetch(`${BASE}/brands?${params}`)
   return r.json()
 }
+
+export async function optimizeCart(items) {
+  const r = await fetch(`${BASE}/cart/optimize`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(items),
+  })
+  return r.json()
+}

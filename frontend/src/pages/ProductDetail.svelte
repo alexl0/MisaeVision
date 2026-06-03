@@ -17,6 +17,7 @@
 
   let product = $derived(data?.product)
   let prices = $derived(data?.prices || [])
+  let matches = $derived(data?.matches || [])
 
   /** @type {Record<string, string>} */
   const sourceLabels = {
@@ -105,6 +106,25 @@
           </div>
         {/each}
       </div>
+
+      {#if matches.length > 0}
+        <h2>Alternativas en otros supermercados</h2>
+        <div class="matches">
+          {#each matches as m}
+            <div class="match-row" onclick={() => addToCart(m)} onkeydown={(e) => { if (e.key === 'Enter') addToCart(m) }} role="button" tabindex="0">
+              <div class="match-info">
+                <span class="match-name">{m.name}</span>
+                <span class="meta">{m.chain || m.supermarket}</span>
+              </div>
+              <span class="price">{Number(m.price).toFixed(2)}€</span>
+              {#if m.unit_price}
+                <span class="unit-price">{Number(m.unit_price).toFixed(2)}€/unidad</span>
+              {/if}
+              <button class="btn btn-sm btn-outline" onclick={(e) => { e.stopPropagation(); addToCart(m) }}>+</button>
+            </div>
+          {/each}
+        </div>
+      {/if}
     </div>
   {/if}
 </div>
@@ -161,4 +181,26 @@
   .price { font-weight: 700; color: var(--green); }
   .unit-price { font-size: 0.8rem; color: var(--text-secondary); }
   .date { font-size: 0.8rem; color: var(--text-secondary); }
+  .matches { display: flex; flex-direction: column; gap: 6px; }
+  .match-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    background: var(--card);
+    border-radius: 8px;
+    box-shadow: var(--shadow);
+    cursor: pointer;
+    transition: transform 0.1s;
+  }
+  .match-row:hover { transform: translateY(-1px); }
+  .match-info { flex: 1; min-width: 0; }
+  .match-name {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 </style>

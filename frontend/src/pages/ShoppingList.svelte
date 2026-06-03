@@ -1,12 +1,11 @@
 <script>
   import { cart, page, addToCart, removeFromCart, updateQuantity, clearCart } from '../stores.js'
+  import { optimizeCart } from '../api.js'
 
   let items = $derived($cart)
   let total = $derived(items.reduce((s, i) => s + (i.price || 0) * i.quantity, 0))
-  /** @type {Record<string, boolean>} */
   let imgErrors = $state({})
 
-  /** @type {Record<string, string>} */
   const sourceLabels = {
     mercadona_api: 'Mercadona API',
     alimerka_scraper: 'Alimerka web',
@@ -15,14 +14,33 @@
     lidl_vision: 'Lidl folleto',
   }
 
-  /** @param {string} id */
+  let optimizing = $state(false)
+  let optimized = $state(null)
+  let optError = $state('')
+
   function handleImgError(id) {
     imgErrors[id] = true
   }
 
-  function handleDetail(product) {
-    page.set('detail')
+  async function handleOptimize() {
+    optimizing = true
+    optError = ''
+    optimized = null
+    try {
+      const payload = $cart.map(i => ({ id: i.id, name: i.name, price: i.price, quantity: i.quantity }))
+      const data = await optimizeCart(payload)
+      optimized = data
+    } catch (e) {
+      optError = 'Error al optimizar'
+    } finally {
+      optimizing = false
+    }
   }
+
+  let originalTotal = $derived(
+    optimized ? optimized.results.reduce((s, r) => s + (r.best?.price || 0) * (r.quantity || 1), 0) : 0
+  )
+  let savings = $derived(total > 0 ? total - originalTotal : 0)
 </script>
 
 <div class="page">
@@ -70,6 +88,57 @@
     </div>
 
     <div class="actions">
+      <button class="btn btn-primary" onclick={handleOptimize} disabled={optimizing}>
+        {optimizing ? 'Optimizando…' : 'Optimizar (combinación más barata)'}
+      </button>
+    </div>
+
+    {#if optError}
+      <p class="error">{optError}</p>
+    {/if}
+
+    {#if optimized}
+      <div class="optimization">
+        <h2>Combinación óptima</h2>
+        {#if savings > 0}
+          <p class="savings">Ahorro: <strong>{savings.toFixed(2)}€</strong></p>
+        {/if}
+        <div class="opt-results">
+          {#each optimized.results as r}
+            {#if r.best}
+              <div class="opt-row">
+                <div class="opt-info">
+                  <span class="opt-name">{r.name}</span>
+                  <span class="meta">{r.best.supermarket} · {r.quantity}x</span>
+                </div>
+                <span class="opt-price">{(r.best.price * r.quantity).toFixed(2)}€</span>
+                {#if r.best.supermarket !== (items.find(i => i.id === r.original_id)?.chain || items.find(i => i.id === r.original_id)?.supermarket)}
+                  <span class="badge badge-promo">Cambiar</span>
+                {/if}
+              </div>
+            {:else}
+              <div class="opt-row opt-row-unmatched">
+                <span class="opt-name">{r.name}</span>
+                <span class="meta">Sin alternativas</span>
+              </div>
+            {/if}
+          {/each}
+        </div>
+        {#if optimized.total_by_store}
+          <h3>Por supermercado</h3>
+          <div class="store-breakdown">
+            {#each Object.entries(optimized.total_by_store) as [store, storeTotal]}
+              <div class="store-row">
+                <span>{store}</span>
+                <span class="price">{Number(storeTotal).toFixed(2)}€</span>
+              </div>
+            {/each}
+          </div>
+        {/if}
+      </div>
+    {/if}
+
+    <div class="actions" style="margin-top:12px">
       <button class="btn btn-outline btn-sm" onclick={clearCart}>Vaciar cesta</button>
       <button class="btn btn-primary" onclick={() => page.set('search')}>Seguir añadiendo</button>
     </div>
@@ -128,5 +197,44 @@
     box-shadow: var(--shadow);
   }
   .total-price { font-size: 1.4rem; color: var(--green); }
-  .actions { display: flex; gap: 8px; margin-top: 12px; justify-content: center; }
+  .actions { display: flex; gap: 8px; margin-top: 12px; justify-content: center; flex-wrap: wrap; }
+  .error { text-align: center; color: #d32f2f; margin-top: 8px; }
+  .optimization {
+    margin-top: 16px;
+    padding: 16px;
+    background: var(--green-light);
+    border-radius: var(--radius);
+  }
+  .savings { font-size: 1.1rem; color: var(--green); margin: 0 0 12px; }
+  .opt-results { display: flex; flex-direction: column; gap: 6px; }
+  .opt-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    background: var(--card);
+    border-radius: 8px;
+  }
+  .opt-row-unmatched {
+    opacity: 0.5;
+  }
+  .opt-info { flex: 1; min-width: 0; }
+  .opt-name {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .opt-price { font-weight: 700; color: var(--green); }
+  h2 { font-size: 1.1rem; margin: 0 0 8px; }
+  h3 { font-size: 0.95rem; margin: 12px 0 6px; }
+  .store-breakdown { display: flex; flex-direction: column; gap: 4px; }
+  .store-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 4px 8px;
+    font-size: 0.9rem;
+  }
 </style>

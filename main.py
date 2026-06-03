@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """FastAPI backend for MisaeVision"""
-from fastapi import FastAPI, Query
+from fastapi import FastAPI, Query, Body
+from typing import Any
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 import psycopg2, psycopg2.extras, os
@@ -111,7 +112,27 @@ def product_detail(product_id: str):
             (p["id"],),
         )
         prices = cur.fetchall()
-        return {"product": p, "prices": prices}
+        p["chain"] = prices[0]["chain"] if prices else p.get("supermarket")
+        # Get matching products
+        cur.execute(
+            """SELECT p.id, p.name, p.thumbnail_url, p.supermarket, p.brand, lp.price, lp.chain, lp.unit_price
+               FROM matchings m
+               JOIN products p ON p.id = m.product_id
+               LEFT JOIN LATERAL (
+                   SELECT pr.price, pr.unit_price, s.chain
+                   FROM prices pr
+                   JOIN stores s ON pr.store_id = s.id
+                   WHERE pr.product_id = p.id
+                   ORDER BY pr.captured_at DESC
+                   LIMIT 1
+               ) lp ON true
+               WHERE m.group_id = (SELECT group_id FROM matchings WHERE product_id = %s)
+               AND p.id != %s
+               ORDER BY lp.price ASC NULLS LAST""",
+            (p["id"], p["id"]),
+        )
+        matches = cur.fetchall()
+        return {"product": p, "prices": prices, "matches": matches}
     finally:
         conn.close()
 
@@ -124,6 +145,69 @@ def list_supermarkets():
     results = cur.fetchall()
     conn.close()
     return {"supermarkets": [r["supermarket"] for r in results]}
+
+
+@app.post("/api/cart/optimize")
+def cart_optimize(items: list[dict] = Body(...)):
+    conn = db()
+    cur = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+
+    result = []
+    total_by_store = {}
+
+    for item in items:
+        pid = item.get("id")
+        qty = item.get("quantity", 1)
+
+        cur.execute("""
+            WITH g AS (
+                SELECT group_id FROM matchings WHERE product_id = %s
+            )
+            SELECT p.id, p.name, p.thumbnail_url, p.supermarket, p.brand,
+                   lp.price, lp.unit_price, s.chain
+            FROM g
+            JOIN matchings m ON m.group_id = g.group_id
+            JOIN products p ON p.id = m.product_id
+            LEFT JOIN LATERAL (
+                SELECT pr.price, pr.unit_price, s.chain
+                FROM prices pr
+                JOIN stores s ON pr.store_id = s.id
+                WHERE pr.product_id = p.id
+                ORDER BY pr.captured_at DESC LIMIT 1
+            ) lp ON true
+            LEFT JOIN stores s ON s.chain = p.supermarket
+            WHERE lp.price IS NOT NULL
+            ORDER BY lp.price ASC
+        """, (pid,))
+        alternatives = cur.fetchall()
+
+        if not alternatives:
+            result.append({"original_id": pid, "name": item.get("name"), "alternatives": [], "best": None})
+            continue
+
+        best = alternatives[0]
+        store = best["chain"] or best["supermarket"]
+        total = float(best["price"]) * qty
+        total_by_store[store] = total_by_store.get(store, 0) + total
+
+        result.append({
+            "original_id": pid,
+            "name": item.get("name"),
+            "quantity": qty,
+            "alternatives": alternatives,
+            "best": {
+                "id": best["id"],
+                "name": best["name"],
+                "price": float(best["price"]),
+                "unit_price": float(best["unit_price"]) if best["unit_price"] else None,
+                "supermarket": store,
+                "thumbnail_url": best["thumbnail_url"],
+            },
+            "saving_per_item": round(float(best["price"]) - float(item.get("price", 0)), 2) if item.get("price") else 0,
+        })
+
+    conn.close()
+    return {"results": result, "total_by_store": total_by_store}
 
 
 @app.get("/api/health")

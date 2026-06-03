@@ -58,6 +58,16 @@ CREATE TABLE users (
     created_at TIMESTAMP DEFAULT NOW()
 );
 
+CREATE TABLE matchings (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    group_id UUID NOT NULL,
+    product_id UUID NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+    matched_at TIMESTAMP DEFAULT NOW(),
+    UNIQUE(product_id)
+);
+
+CREATE INDEX idx_matchings_group ON matchings(group_id);
+
 CREATE INDEX idx_prices_product_store ON prices(product_id, store_id);
 CREATE INDEX idx_prices_captured_at ON prices(captured_at);
 CREATE INDEX idx_products_barcode ON products(barcode);
