@@ -32,8 +32,15 @@ def search(
     conn = db()
     cur = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
 
-    conditions = ["(unaccent(p.name) ILIKE unaccent(%s) OR unaccent(p.brand) ILIKE unaccent(%s))"]
-    params = [f"%{q}%", f"%{q}%"]
+    conditions = []
+    params = []
+    words = [w for w in q.split() if w]
+    for word in words:
+        like = f"%{word}%"
+        conditions.append(
+            "(unaccent(p.name) ILIKE unaccent(%s) OR unaccent(p.brand) ILIKE unaccent(%s) OR unaccent(p.supermarket) ILIKE unaccent(%s))"
+        )
+        params.extend([like, like, like])
 
     if supermarket:
         conditions.append("p.supermarket = %s")
