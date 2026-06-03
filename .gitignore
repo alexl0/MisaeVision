@@ -1,5 +1,12 @@
+# Python
+__pycache__/
+*.pyc
 sources/__pycache__/
-.gstack/
-opencode*Session.json
 
+# opencode
+opencode*Session.json
 opencode_sessions/*
+
+# gstack
+/.gstack/*
+.gstack/
