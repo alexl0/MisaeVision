@@ -1,8 +1,12 @@
 const BASE = '/api'
 
-export async function search(q, supermarket = null, limit = 20) {
-  const params = new URLSearchParams({ q, limit })
+export async function search(q, opts = {}) {
+  const { supermarket, brand, sort_by, order, limit } = { limit: 20, ...opts }
+  const params = new URLSearchParams({ q, limit: String(limit) })
   if (supermarket) params.set('supermarket', supermarket)
+  if (brand) params.set('brand', brand)
+  if (sort_by) params.set('sort_by', sort_by)
+  if (order) params.set('order', order)
   const r = await fetch(`${BASE}/search?${params}`)
   return r.json()
 }
@@ -14,5 +18,12 @@ export async function getProduct(id) {
 
 export async function getSupermarkets() {
   const r = await fetch(`${BASE}/supermarkets`)
+  return r.json()
+}
+
+export async function getBrands(q, supermarket = null) {
+  const params = new URLSearchParams({ q })
+  if (supermarket) params.set('supermarket', supermarket)
+  const r = await fetch(`${BASE}/brands?${params}`)
   return r.json()
 }

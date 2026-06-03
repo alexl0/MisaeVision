@@ -1,5 +1,6 @@
 <script>
-  import { search } from '../api.js'
+  import { onMount } from 'svelte'
+  import { search, getSupermarkets, getBrands } from '../api.js'
   import { addToCart } from '../stores.js'
   import SearchBar from '../components/SearchBar.svelte'
   import ProductCard from '../components/ProductCard.svelte'
@@ -8,12 +9,35 @@
   let results = $state([])
   let loading = $state(false)
   let hasSearched = $state(false)
+  let query = $state('')
+
+  let supermarkets = $state([])
+  let selectedSupermarket = $state('')
+  let brandInput = $state('')
+  let brandSuggestions = $state([])
+  let selectedBrand = $state('')
+  let sortBy = $state('name')
+  let sortOrder = $state('asc')
+  let brandTimer
+
+  onMount(async () => {
+    try {
+      const data = await getSupermarkets()
+      supermarkets = data.supermarkets || []
+    } catch (e) { /* ignore */ }
+  })
 
   async function handleSearch(q) {
+    query = q
     if (!q) { results = []; hasSearched = false; return }
     loading = true
     try {
-      const data = await search(q)
+      const data = await search(q, {
+        supermarket: selectedSupermarket || undefined,
+        brand: selectedBrand || undefined,
+        sort_by: sortBy,
+        order: sortOrder,
+      })
       results = data.results || []
       hasSearched = true
     } catch (e) {
@@ -22,11 +46,95 @@
       loading = false
     }
   }
+
+  function applyFilter() {
+    if (query) handleSearch(query)
+  }
+
+  function clearFilters() {
+    selectedSupermarket = ''
+    brandInput = ''
+    selectedBrand = ''
+    sortBy = 'name'
+    sortOrder = 'asc'
+    if (query) handleSearch(query)
+  }
+
+  async function handleBrandInput() {
+    clearTimeout(brandTimer)
+    const v = brandInput.trim()
+    if (v.length < 2) {
+      brandSuggestions = []
+      return
+    }
+    brandTimer = setTimeout(async () => {
+      try {
+        const data = await getBrands(v, selectedSupermarket || undefined)
+        brandSuggestions = (data.brands || []).filter(b => b !== selectedBrand)
+      } catch (e) {
+        brandSuggestions = []
+      }
+    }, 200)
+  }
+
+  function selectBrand(b) {
+    selectedBrand = b
+    brandInput = b
+    brandSuggestions = []
+    applyFilter()
+  }
+
+  function toggleOrder() {
+    sortOrder = sortOrder === 'asc' ? 'desc' : 'asc'
+    if (query) handleSearch(query)
+  }
 </script>
 
 <div class="page">
   <SearchBar onSearch={handleSearch} />
-  
+
+  <div class="filters">
+    <select class="filter-select" bind:value={selectedSupermarket} onchange={applyFilter}>
+      <option value="">Todos los supermercados</option>
+      {#each supermarkets as s}
+        <option value={s}>{s}</option>
+      {/each}
+    </select>
+
+    <div class="brand-wrapper">
+      <input
+        type="text"
+        class="filter-input"
+        placeholder="Marca…"
+        bind:value={brandInput}
+        oninput={handleBrandInput}
+        onkeydown={(e) => { if (e.key === 'Enter') selectBrand(brandInput.trim()) }}
+      />
+      {#if brandSuggestions.length > 0}
+        <div class="brand-suggestions">
+          {#each brandSuggestions as b}
+            <button class="brand-option" onclick={() => selectBrand(b)}>{b}</button>
+          {/each}
+        </div>
+      {/if}
+    </div>
+
+    <select class="filter-select" bind:value={sortBy} onchange={applyFilter}>
+      <option value="name">Nombre</option>
+      <option value="price">Precio</option>
+      <option value="unit_price">Precio/kg</option>
+      <option value="supermarket">Supermercado</option>
+    </select>
+
+    <button class="btn btn-outline btn-sm sort-order" onclick={toggleOrder} title={sortOrder === 'asc' ? 'Ascendente' : 'Descendente'}>
+      {sortOrder === 'asc' ? '↑' : '↓'}
+    </button>
+
+    {#if selectedSupermarket || selectedBrand || sortBy !== 'name' || sortOrder !== 'asc'}
+      <button class="btn btn-outline btn-sm clear-filters" onclick={clearFilters}>✕ Limpiar</button>
+    {/if}
+  </div>
+
   {#if loading}
     <p class="hint">Buscando…</p>
   {:else if hasSearched && results.length === 0}
@@ -49,6 +157,66 @@
     text-align: center;
     color: var(--text-secondary);
     margin-top: 48px;
+  }
+  .filters {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .filter-select, .filter-input {
+    padding: 6px 10px;
+    border: 2px solid var(--border);
+    border-radius: 8px;
+    background: var(--card);
+    font-size: 0.85rem;
+    color: var(--text);
+  }
+  .filter-input {
+    min-width: 120px;
+  }
+  .filter-select:focus, .filter-input:focus {
+    outline: none;
+    border-color: var(--green);
+  }
+  .brand-wrapper {
+    position: relative;
+  }
+  .brand-suggestions {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: var(--card);
+    border: 2px solid var(--border);
+    border-radius: 8px;
+    margin-top: 4px;
+    z-index: 10;
+    max-height: 200px;
+    overflow-y: auto;
+  }
+  .brand-option {
+    display: block;
+    width: 100%;
+    padding: 6px 10px;
+    text-align: left;
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 0.85rem;
+    color: var(--text);
+  }
+  .brand-option:hover {
+    background: var(--green-light);
+  }
+  .sort-order {
+    font-size: 1rem;
+    padding: 6px 10px;
+  }
+  .clear-filters {
+    font-size: 0.8rem;
+    padding: 6px 10px;
   }
   .results {
     display: flex;
