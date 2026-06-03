@@ -32,8 +32,8 @@ def search(
     conn = db()
     cur = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
 
-    conditions = ["p.name ILIKE %s"]
-    params = [f"%{q}%"]
+    conditions = ["(unaccent(p.name) ILIKE unaccent(%s) OR unaccent(p.brand) ILIKE unaccent(%s))"]
+    params = [f"%{q}%", f"%{q}%"]
 
     if supermarket:
         conditions.append("p.supermarket = %s")

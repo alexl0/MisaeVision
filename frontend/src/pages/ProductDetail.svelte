@@ -63,31 +63,31 @@
         {/if}
         <div class="hero-info">
           <h1>{product.name}</h1>
-          <div class="meta-row">
+          <div class="detail-meta">
             {#if product.brand}
-              <span class="meta">{product.brand}</span>
+              <div class="meta-line"><span class="label">Marca:</span> {product.brand}</div>
             {/if}
-            <span class="source">{sourceLabel}</span>
+            <div class="meta-line"><span class="label">Fuente:</span> <span class="source">{sourceLabel}</span></div>
             {#if sourceTrust}
-              <span class="meta">Confianza: {sourceTrust}</span>
+              <div class="meta-line"><span class="label">Confianza:</span> {sourceTrust}</div>
+            {/if}
+            {#if product.category_name}
+              <div class="meta-line"><span class="label">Categoría:</span> {product.category_name}</div>
+            {/if}
+            {#if product.chain || product.supermarket}
+              <div class="meta-line"><span class="label">Supermercado:</span> {product.chain || product.supermarket}</div>
+            {/if}
+            {#if product.unit}
+              <div class="meta-line"><span class="label">Unidad:</span> {product.unit}</div>
+            {/if}
+            {#if product.barcode}
+              <div class="meta-line"><span class="label">Código:</span> {product.barcode}</div>
+            {/if}
+            {#if product.source_url}
+              <a class="source-link" href={product.source_url} target="_blank" rel="noopener">🔗 Ver en web</a>
             {/if}
           </div>
-          {#if product.category_name}
-            <span class="meta">{product.category_name}</span>
-          {/if}
-          {#if product.barcode}
-            <span class="meta">Código: {product.barcode}</span>
-          {/if}
-          {#if product.unit}
-            <span class="meta">Unidad: {product.unit}</span>
-          {/if}
-          {#if product.chain || product.supermarket}
-            <span class="meta">{product.chain || product.supermarket}</span>
-          {/if}
-          {#if product.source_url}
-            <a class="source-link" href={product.source_url} target="_blank" rel="noopener">🔗 Ver en web</a>
-          {/if}
-          <button class="btn btn-primary" style="margin-top:12px; display:block" onclick={handleAdd}>
+          <button class="btn btn-primary add-btn" onclick={handleAdd}>
             + Añadir a la cesta
           </button>
         </div>
@@ -155,6 +155,9 @@
   }
   .hero-info { flex: 1; }
   h1 { margin: 0 0 8px; font-size: 1.4rem; }
+  .detail-meta { display: flex; flex-direction: column; gap: 3px; }
+  .meta-line { font-size: 0.85rem; color: var(--text); }
+  .label { color: var(--text-secondary); font-weight: 500; }
   .meta-row { margin-bottom: 4px; }
   .meta {
     display: inline-block;
@@ -196,6 +199,7 @@
     margin-top: 4px;
   }
   .source-link:hover { text-decoration: underline; }
+  .add-btn { margin-top: 12px; }
   .matches { display: flex; flex-direction: column; gap: 6px; }
   .match-row {
     display: flex;
