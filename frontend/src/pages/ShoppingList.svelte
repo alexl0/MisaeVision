@@ -1,9 +1,24 @@
 <script>
   import { cart, page, addToCart, removeFromCart, updateQuantity, clearCart } from '../stores.js'
-  import ProductCard from '../components/ProductCard.svelte'
 
   let items = $derived($cart)
   let total = $derived(items.reduce((s, i) => s + (i.price || 0) * i.quantity, 0))
+  /** @type {Record<string, boolean>} */
+  let imgErrors = $state({})
+
+  /** @type {Record<string, string>} */
+  const sourceLabels = {
+    mercadona_api: 'Mercadona API',
+    alimerka_scraper: 'Alimerka web',
+    alcampo_scraper: 'Alcampo web',
+    lidl_scraper: 'Lidl web',
+    lidl_vision: 'Lidl folleto',
+  }
+
+  /** @param {string} id */
+  function handleImgError(id) {
+    imgErrors[id] = true
+  }
 
   function handleDetail(product) {
     page.set('detail')
@@ -22,9 +37,21 @@
     <div class="items">
       {#each items as item (item.id)}
         <div class="item">
+          {#if item.thumbnail_url && !imgErrors[item.id]}
+            <img
+              class="thumb"
+              src={item.thumbnail_url}
+              alt=""
+              loading="lazy"
+              onerror={() => handleImgError(item.id)}
+            />
+          {/if}
           <div class="info">
             <strong>{item.name}</strong>
-            <span class="meta">{item.supermarket}</span>
+            <div class="meta-row">
+              <span class="meta">{item.chain || item.supermarket}</span>
+              <span class="source-badge">{sourceLabels[item.source] || item.source}</span>
+            </div>
           </div>
           <div class="controls">
             <button class="btn btn-outline btn-sm" onclick={() => updateQuantity(item.id, item.quantity - 1)}>−</button>
@@ -56,15 +83,37 @@
   .item {
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    gap: 12px;
     background: var(--card);
     border-radius: var(--radius);
-    padding: 12px 16px;
+    padding: 10px 16px;
     box-shadow: var(--shadow);
   }
-  .info { flex: 1; }
-  .meta { font-size: 0.8rem; color: var(--text-secondary); display: block; }
-  .controls { display: flex; align-items: center; gap: 8px; }
+  .thumb {
+    width: 48px;
+    height: 48px;
+    object-fit: contain;
+    border-radius: 6px;
+    flex-shrink: 0;
+    background: #fff;
+  }
+  .info { flex: 1; min-width: 0; }
+  .meta-row { margin-top: 2px; }
+  .meta {
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+    margin-right: 6px;
+  }
+  .source-badge {
+    display: inline-block;
+    font-size: 0.7rem;
+    color: #fff;
+    background: #78909c;
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-weight: 600;
+  }
+  .controls { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
   .qty { font-weight: 700; min-width: 20px; text-align: center; }
   .price { font-weight: 700; color: var(--green); min-width: 60px; text-align: right; }
   .total {

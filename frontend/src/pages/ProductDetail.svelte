@@ -5,17 +5,41 @@
 
   let { onBack, productId } = $props()
   let data = $state(null)
+  let imgError = $state(false)
 
   onMount(async () => {
     try {
-      data = await getProduct(productId)
+      data = /** @type {any} */ (await getProduct(productId))
     } catch (e) {
-      data = { error: 'Error al cargar producto' }
+      data = /** @type {any} */ ({ error: 'Error al cargar producto' })
     }
   })
 
   let product = $derived(data?.product)
   let prices = $derived(data?.prices || [])
+
+  /** @type {Record<string, string>} */
+  const sourceLabels = {
+    mercadona_api: 'Mercadona API',
+    alimerka_scraper: 'Alimerka web',
+    alcampo_scraper: 'Alcampo web',
+    lidl_scraper: 'Lidl web',
+    lidl_vision: 'Lidl folleto',
+  }
+  let src = $derived(product?.source)
+  let sourceLabel = $derived(src && src in sourceLabels ? sourceLabels[src] : src)
+  let sourceTrust = $derived(product?.source_trust ? `${(product.source_trust * 100).toFixed(0)}%` : null)
+  let latestPrice = $derived(prices[0] || null)
+
+  function handleAdd() {
+    if (!product) return
+    addToCart({
+      ...product,
+      price: latestPrice?.price || null,
+      unit_price: latestPrice?.unit_price || null,
+      chain: latestPrice?.chain || product.chain || product.supermarket,
+    })
+  }
 </script>
 
 <div class="page">
@@ -27,21 +51,43 @@
     <p class="hint">{data.error}</p>
   {:else}
     <div class="detail">
-      <h1>{product.name}</h1>
-      {#if product.brand}
-        <span class="meta">{product.brand}</span>
-      {/if}
-      <span class="meta">{product.supermarket}</span>
-      {#if product.category_name}
-        <span class="meta">{product.category_name}</span>
-      {/if}
-      {#if product.barcode}
-        <span class="meta">Código: {product.barcode}</span>
-      {/if}
-    
-      <button class="btn btn-primary" onclick={() => addToCart(product)}>
-        + Añadir a la cesta
-      </button>
+      <div class="hero">
+        {#if product.thumbnail_url && !imgError}
+          <img
+            class="thumb"
+            src={product.thumbnail_url}
+            alt={product.name}
+            onerror={() => imgError = true}
+          />
+        {/if}
+        <div class="hero-info">
+          <h1>{product.name}</h1>
+          <div class="meta-row">
+            {#if product.brand}
+              <span class="meta">{product.brand}</span>
+            {/if}
+            <span class="source">{sourceLabel}</span>
+            {#if sourceTrust}
+              <span class="meta">Confianza: {sourceTrust}</span>
+            {/if}
+          </div>
+          {#if product.category_name}
+            <span class="meta">{product.category_name}</span>
+          {/if}
+          {#if product.barcode}
+            <span class="meta">Código: {product.barcode}</span>
+          {/if}
+          {#if product.unit}
+            <span class="meta">Unidad: {product.unit}</span>
+          {/if}
+          {#if product.chain || product.supermarket}
+            <span class="meta">{product.chain || product.supermarket}</span>
+          {/if}
+          <button class="btn btn-primary" style="margin-top:12px" onclick={handleAdd}>
+            + Añadir a la cesta
+          </button>
+        </div>
+      </div>
 
       <h2>Historial de precios</h2>
       <div class="price-list">
@@ -49,6 +95,9 @@
           <div class="price-row">
             <span class="chain">{p.chain}</span>
             <span class="price">{Number(p.price).toFixed(2)}€</span>
+            {#if p.unit_price}
+              <span class="unit-price">{Number(p.unit_price).toFixed(2)}€/unidad</span>
+            {/if}
             {#if p.is_promotion}
               <span class="badge badge-promo">Oferta</span>
             {/if}
@@ -64,8 +113,38 @@
   .back { margin-bottom: 16px; }
   .hint { text-align: center; color: var(--text-secondary); margin-top: 48px; }
   .detail { display: flex; flex-direction: column; gap: 8px; }
-  h1 { margin: 0; font-size: 1.4rem; }
-  .meta { color: var(--text-secondary); font-size: 0.9rem; }
+  .hero {
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+  }
+  .thumb {
+    width: 120px;
+    height: 120px;
+    object-fit: contain;
+    border-radius: 12px;
+    flex-shrink: 0;
+    background: #fff;
+    box-shadow: var(--shadow);
+  }
+  .hero-info { flex: 1; }
+  h1 { margin: 0 0 8px; font-size: 1.4rem; }
+  .meta-row { margin-bottom: 4px; }
+  .meta {
+    display: inline-block;
+    color: var(--text-secondary);
+    font-size: 0.85rem;
+    margin-right: 8px;
+  }
+  .source {
+    display: inline-block;
+    font-size: 0.75rem;
+    color: #fff;
+    background: #78909c;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-weight: 600;
+  }
   h2 { margin: 16px 0 8px; font-size: 1.1rem; }
   .price-list { display: flex; flex-direction: column; gap: 6px; }
   .price-row {
@@ -76,8 +155,10 @@
     background: var(--card);
     border-radius: 8px;
     box-shadow: var(--shadow);
+    flex-wrap: wrap;
   }
-  .chain { font-weight: 600; flex: 1; }
+  .chain { font-weight: 600; flex: 1; min-width: 80px; }
   .price { font-weight: 700; color: var(--green); }
+  .unit-price { font-size: 0.8rem; color: var(--text-secondary); }
   .date { font-size: 0.8rem; color: var(--text-secondary); }
 </style>

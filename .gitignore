@@ -1,3 +1,5 @@
 sources/__pycache__/
 .gstack/
 opencode*Session.json
+
+opencode_sessions/*
