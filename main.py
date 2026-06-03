@@ -59,13 +59,13 @@ def search(
 
     query = f"""
     WITH lp AS (
-        SELECT DISTINCT ON (pr.product_id) pr.product_id, pr.price, pr.unit_price, s.chain
+        SELECT DISTINCT ON (pr.product_id) pr.product_id, pr.price, pr.old_price, pr.unit_price, s.chain
         FROM prices pr
         JOIN stores s ON pr.store_id = s.id
         ORDER BY pr.product_id, pr.captured_at DESC
     )
-    SELECT p.id, p.name, p.brand, p.category_name, p.unit, p.thumbnail_url,
-           p.supermarket, p.source, lp.price, lp.unit_price, lp.chain
+    SELECT p.id, p.name, p.brand, p.category_name, p.unit, p.thumbnail_url, p.source_url,
+           p.supermarket, p.source, lp.price, lp.old_price, lp.unit_price, lp.chain
     FROM products p
     LEFT JOIN lp ON lp.product_id = p.id
     WHERE {where}
@@ -106,7 +106,7 @@ def product_detail(product_id: str):
         if not p:
             return {"error": "not found"}
         cur.execute(
-            """SELECT pr.price, pr.unit_price, pr.is_promotion, pr.captured_at, pr.source, s.chain
+            """SELECT pr.price, pr.old_price, pr.unit_price, pr.is_promotion, pr.promotion_details, pr.captured_at, pr.source, s.chain
                FROM prices pr JOIN stores s ON pr.store_id = s.id
                WHERE pr.product_id = %s ORDER BY pr.captured_at DESC""",
             (p["id"],),

@@ -29,6 +29,7 @@ CREATE TABLE products (
     supermarket VARCHAR(100),
     unit VARCHAR(20),
     thumbnail_url VARCHAR(1000),
+    source_url VARCHAR(1000),
     source VARCHAR(50) NOT NULL,
     source_trust DECIMAL(2,1) NOT NULL DEFAULT 0.8,
     external_id VARCHAR(100),
@@ -41,6 +42,7 @@ CREATE TABLE prices (
     product_id UUID NOT NULL REFERENCES products(id) ON DELETE CASCADE,
     store_id UUID NOT NULL REFERENCES stores(id),
     price DECIMAL(12,2) NOT NULL,
+    old_price DECIMAL(12,2),
     unit_price DECIMAL(12,4),
     currency VARCHAR(3) NOT NULL DEFAULT 'EUR',
     is_promotion BOOLEAN DEFAULT FALSE,
@@ -48,7 +50,8 @@ CREATE TABLE prices (
     source VARCHAR(50) NOT NULL,
     source_trust DECIMAL(2,1) NOT NULL DEFAULT 0.8,
     captured_at TIMESTAMP NOT NULL,
-    created_at TIMESTAMP DEFAULT NOW()
+    created_at TIMESTAMP DEFAULT NOW(),
+    UNIQUE(product_id, store_id, captured_at::date)
 );
 
 CREATE TABLE users (

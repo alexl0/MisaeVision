@@ -5,6 +5,7 @@
     product.unit_price ? `${product.unit_price.toFixed(2)}€/${product.unit || 'kg'}` : ''
   )
   let imgError = $state(false)
+  let isPromo = $derived(product.old_price && product.old_price > product.price)
 
   /** @type {Record<string, string>} */
   const sourceLabels = {
@@ -34,11 +35,20 @@
         <span class="brand">{product.brand}</span>
       {/if}
       <span class="source">{sourceLabel}</span>
+      {#if product.source_url}
+        <a class="source-link" href={product.source_url} target="_blank" rel="noopener" onclick={(e) => e.stopPropagation()}>🔗</a>
+      {/if}
     </div>
     <div class="prices">
+      {#if isPromo}
+        <span class="old-price">{Number(product.old_price).toFixed(2)}€</span>
+      {/if}
       <span class="price">{price}</span>
       {#if unitPrice}
         <span class="unit-price">{unitPrice}</span>
+      {/if}
+      {#if isPromo}
+        <span class="badge badge-promo">Oferta</span>
       {/if}
     </div>
   </div>
@@ -80,11 +90,10 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .meta-row { margin-top: 2px; }
+  .meta-row { margin-top: 2px; display: flex; align-items: center; gap: 6px; }
   .brand {
     font-size: 0.8rem;
     color: var(--text-secondary);
-    margin-right: 8px;
   }
   .source {
     display: inline-block;
@@ -95,8 +104,10 @@
     border-radius: 4px;
     font-weight: 600;
   }
-  .prices { margin-top: 4px; }
+  .source-link { font-size: 0.75rem; text-decoration: none; }
+  .prices { margin-top: 4px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
   .price { font-weight: 700; color: var(--green); font-size: 1.1rem; }
-  .unit-price { font-size: 0.8rem; color: var(--text-secondary); margin-left: 8px; }
+  .old-price { font-size: 0.85rem; color: #999; text-decoration: line-through; }
+  .unit-price { font-size: 0.8rem; color: var(--text-secondary); }
   .add-btn { flex-shrink: 0; }
 </style>

@@ -84,7 +84,10 @@
           {#if product.chain || product.supermarket}
             <span class="meta">{product.chain || product.supermarket}</span>
           {/if}
-          <button class="btn btn-primary" style="margin-top:12px" onclick={handleAdd}>
+          {#if product.source_url}
+            <a class="source-link" href={product.source_url} target="_blank" rel="noopener">🔗 Ver en web</a>
+          {/if}
+          <button class="btn btn-primary" style="margin-top:12px; display:block" onclick={handleAdd}>
             + Añadir a la cesta
           </button>
         </div>
@@ -95,6 +98,9 @@
         {#each prices as p}
           <div class="price-row">
             <span class="chain">{p.chain}</span>
+            {#if p.old_price && Number(p.old_price) > Number(p.price)}
+              <span class="old-price">{Number(p.old_price).toFixed(2)}€</span>
+            {/if}
             <span class="price">{Number(p.price).toFixed(2)}€</span>
             {#if p.unit_price}
               <span class="unit-price">{Number(p.unit_price).toFixed(2)}€/unidad</span>
@@ -179,8 +185,17 @@
   }
   .chain { font-weight: 600; flex: 1; min-width: 80px; }
   .price { font-weight: 700; color: var(--green); }
+  .old-price { font-size: 0.85rem; color: #999; text-decoration: line-through; margin-right: 6px; }
   .unit-price { font-size: 0.8rem; color: var(--text-secondary); }
   .date { font-size: 0.8rem; color: var(--text-secondary); }
+  .source-link {
+    display: inline-block;
+    font-size: 0.8rem;
+    color: var(--green);
+    text-decoration: none;
+    margin-top: 4px;
+  }
+  .source-link:hover { text-decoration: underline; }
   .matches { display: flex; flex-direction: column; gap: 6px; }
   .match-row {
     display: flex;
