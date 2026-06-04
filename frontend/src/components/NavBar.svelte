@@ -9,6 +9,9 @@
     <strong>MisaeVision</strong>
   </button>
   <div class="links">
+    <button class="btn btn-outline btn-sm" onclick={() => page.set('matchings')}>
+      Agrupaciones
+    </button>
     <button class="btn btn-outline btn-sm" onclick={() => page.set('search')}>
       Buscar
     </button>

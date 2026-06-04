@@ -4,6 +4,7 @@
   import Search from './pages/Search.svelte'
   import ProductDetail from './pages/ProductDetail.svelte'
   import ShoppingList from './pages/ShoppingList.svelte'
+  import Matchings from './pages/Matchings.svelte'
 
   let current = $state('search')
   let detailId = $state(null)
@@ -28,6 +29,8 @@
     <ProductDetail productId={detailId} {onBack} />
   {:else if current === 'cart'}
     <ShoppingList />
+  {:else if current === 'matchings'}
+    <Matchings />
   {/if}
 </main>
 

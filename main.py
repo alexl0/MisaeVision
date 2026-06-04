@@ -218,6 +218,48 @@ def cart_optimize(items: list[dict] = Body(...)):
     return {"results": result, "total_by_store": total_by_store}
 
 
+@app.get("/api/matchings")
+def list_matchings(page: int = 1, per_page: int = 50):
+    conn = db()
+    try:
+        cur = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+        cur.execute("""
+            SELECT m.group_id,
+                   COUNT(*) as product_count,
+                   MIN(p.name) as sample_name,
+                   MIN(p.supermarket) as supermarket
+            FROM matchings m
+            JOIN products p ON p.id = m.product_id
+            GROUP BY m.group_id
+            ORDER BY COUNT(*) DESC
+            OFFSET %s LIMIT %s
+        """, ((page - 1) * per_page, per_page))
+        groups = cur.fetchall()
+
+        # For each group, get the products
+        for g in groups:
+            cur.execute("""
+                SELECT p.id, p.name, p.unit, p.thumbnail_url, p.supermarket, p.brand,
+                       lp.price, lp.unit_price
+                FROM matchings m
+                JOIN products p ON p.id = m.product_id
+                LEFT JOIN LATERAL (
+                    SELECT pr.price, pr.unit_price
+                    FROM prices pr
+                    WHERE pr.product_id = p.id
+                    ORDER BY pr.captured_at DESC LIMIT 1
+                ) lp ON true
+                WHERE m.group_id = %s
+            """, (g["group_id"],))
+            g["products"] = cur.fetchall()
+
+        cur.execute("SELECT COUNT(*) FROM (SELECT 1 FROM matchings GROUP BY group_id) t")
+        total = cur.fetchone()["count"]
+        return {"groups": groups, "total": total, "page": page, "per_page": per_page}
+    finally:
+        conn.close()
+
+
 @app.get("/api/health")
 def health():
     return {"status": "ok"}
