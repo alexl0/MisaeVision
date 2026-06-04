@@ -122,7 +122,7 @@ def product_detail(product_id: str):
         p["chain"] = prices[0]["chain"] if prices else p.get("supermarket")
         # Get matching products
         cur.execute(
-            """SELECT p.id, p.name, p.thumbnail_url, p.supermarket, p.brand, lp.price, lp.chain, lp.unit_price
+            """SELECT p.id, p.name, p.unit, p.thumbnail_url, p.supermarket, p.brand, lp.price, lp.chain, lp.unit_price
                FROM matchings m
                JOIN products p ON p.id = m.product_id
                LEFT JOIN LATERAL (

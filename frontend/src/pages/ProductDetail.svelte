@@ -103,7 +103,7 @@
             {/if}
             <span class="price">{Number(p.price).toFixed(2)}€</span>
             {#if p.unit_price}
-              <span class="unit-price">{Number(p.unit_price).toFixed(2)}€/unidad</span>
+              <span class="unit-price">{Number(p.unit_price).toFixed(2)}€/{p.unit || 'kg'}</span>
             {/if}
             {#if p.is_promotion}
               <span class="badge badge-promo">Oferta</span>
@@ -124,7 +124,7 @@
               </div>
               <span class="price">{Number(m.price).toFixed(2)}€</span>
               {#if m.unit_price}
-                <span class="unit-price">{Number(m.unit_price).toFixed(2)}€/unidad</span>
+                <span class="unit-price">{Number(m.unit_price).toFixed(2)}€/{m.unit || 'kg'}</span>
               {/if}
               <button class="btn btn-sm btn-outline" onclick={(e) => { e.stopPropagation(); addToCart(m) }}>+</button>
             </div>
