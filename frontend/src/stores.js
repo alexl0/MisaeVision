@@ -2,6 +2,7 @@ import { writable } from 'svelte/store'
 
 export const page = writable('search')
 export const cart = writable([])
+export const searchState = writable({ query: '', filters: {} })
 
 export function addToCart(product) {
   cart.update(items => {

@@ -63,6 +63,9 @@
             <div class="group-products">
               {#each g.products as p}
                 <div class="product-row" onclick={() => window.location.hash = `#/detail/${p.id}`}>
+                  {#if p.thumbnail_url}
+                    <img class="prod-thumb" src={p.thumbnail_url} alt="" loading="lazy" onerror={(e) => e.target.style.display='none'} />
+                  {/if}
                   <div class="prod-info">
                     <span class="prod-name">{p.name}</span>
                     <span class="prod-meta">
@@ -109,6 +112,7 @@
   .group-count { font-size: 0.8rem; color: var(--text-secondary); white-space: nowrap; }
   .group-stores { font-size: 0.75rem; color: #78909c; }
   .group-products { padding: 4px 8px 8px 32px; display: flex; flex-direction: column; gap: 2px; }
+  .prod-thumb { width: 36px; height: 36px; object-fit: contain; border-radius: 6px; flex-shrink: 0; background: #fff; }
   .product-row {
     display: flex; align-items: center; justify-content: space-between;
     padding: 6px 8px; border-radius: 6px; cursor: pointer; gap: 8px;

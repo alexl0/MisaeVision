@@ -1,7 +1,7 @@
 <script>
   import { onMount } from 'svelte'
   import { search, getSupermarkets, getBrands } from '../api.js'
-  import { addToCart } from '../stores.js'
+  import { addToCart, searchState } from '../stores.js'
   import SearchBar from '../components/SearchBar.svelte'
   import ProductCard from '../components/ProductCard.svelte'
 
@@ -25,7 +25,23 @@
       const data = await getSupermarkets()
       supermarkets = data.supermarkets || []
     } catch (e) { /* ignore */ }
+    // Restore search state from store
+    const saved = $searchState
+    if (saved.query) {
+      query = saved.query
+      selectedSupermarket = saved.filters.supermarket || ''
+      selectedBrand = saved.filters.brand || ''
+      brandInput = saved.filters.brand || ''
+      sortBy = saved.filters.sort_by || 'name'
+      sortOrder = saved.filters.order || 'asc'
+      handleSearch(query)
+    }
   })
+
+  function onDetail(product) {
+    searchState.set({ query, filters: { supermarket: selectedSupermarket, brand: selectedBrand, sort_by: sortBy, order: sortOrder } })
+    onNavigate(product)
+  }
 
   async function handleSearch(q) {
     query = q
@@ -145,7 +161,7 @@
         <ProductCard
           {product}
           onAdd={addToCart}
-          onDetail={onNavigate}
+          onDetail={onDetail}
         />
       {/each}
     </div>
