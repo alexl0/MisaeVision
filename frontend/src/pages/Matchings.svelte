@@ -1,7 +1,7 @@
 <script>
   import { onMount } from 'svelte'
   import { page } from '../stores.js'
-  import { getProduct } from '../api.js'
+  import { getMatchings } from '../api.js'
 
   let groups = $state([])
   let total = $state(0)
@@ -16,8 +16,7 @@
 
   async function fetchGroups() {
     loading = true
-    const r = await fetch(`/api/matchings?page=${currentPage}&per_page=${perPage}`)
-    const data = await r.json()
+    const data = await getMatchings(currentPage, perPage)
     groups = data.groups
     total = data.total
     loading = false
@@ -27,11 +26,6 @@
     if (expanded.has(groupId)) expanded.delete(groupId)
     else expanded.add(groupId)
     expanded = new Set(expanded)
-  }
-
-  function toDetail(product) {
-    page.set('detail')
-    // Navigate via the product id — stored in a global detail handler
   }
 
   function goPage(n) {
