@@ -3,7 +3,7 @@
   import { getProduct } from '../api.js'
   import { addToCart } from '../stores.js'
 
-  let { onBack, productId } = $props()
+  let { onBack, onNavigate, productId } = $props()
   let data = $state(null)
   let imgError = $state(false)
 
@@ -117,7 +117,7 @@
         <h2>Alternativas en otros supermercados</h2>
         <div class="matches">
           {#each matches as m}
-            <div class="match-row" onclick={() => addToCart(m)} onkeydown={(e) => { if (e.key === 'Enter') addToCart(m) }} role="button" tabindex="0">
+            <div class="match-row" onclick={() => onNavigate(m)} onkeydown={(e) => { if (e.key === 'Enter') onNavigate(m) }} role="button" tabindex="0">
               {#if m.thumbnail_url}
                 <img class="match-thumb" src={m.thumbnail_url} alt="" loading="lazy" onerror={(e) => e.target.style.display='none'} />
               {/if}

@@ -1,7 +1,8 @@
 <script>
   import { onMount } from 'svelte'
-  import { page } from '../stores.js'
   import { getMatchings } from '../api.js'
+
+  let { onNavigate } = $props()
 
   let groups = $state([])
   let total = $state(0)
@@ -62,7 +63,7 @@
           {#if expanded.has(g.group_id)}
             <div class="group-products">
               {#each g.products as p}
-                <div class="product-row" onclick={() => window.location.hash = `#/detail/${p.id}`}>
+                <div class="product-row" onclick={() => onNavigate(p)} onkeydown={(e) => { if (e.key === 'Enter') onNavigate(p) }} role="button" tabindex="0">
                   {#if p.thumbnail_url}
                     <img class="prod-thumb" src={p.thumbnail_url} alt="" loading="lazy" onerror={(e) => e.target.style.display='none'} />
                   {/if}

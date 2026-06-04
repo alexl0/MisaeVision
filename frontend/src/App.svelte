@@ -34,11 +34,11 @@
   {:else if current === 'search'}
     <Search {onNavigate} />
   {:else if current === 'detail'}
-    <ProductDetail productId={detailId} {onBack} />
+    <ProductDetail productId={detailId} {onBack} {onNavigate} />
   {:else if current === 'cart'}
-    <ShoppingList />
+    <ShoppingList {onNavigate} />
   {:else if current === 'matchings'}
-    <Matchings />
+    <Matchings {onNavigate} />
   {/if}
 </main>
 

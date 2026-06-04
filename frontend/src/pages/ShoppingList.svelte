@@ -2,6 +2,8 @@
   import { cart, page, addToCart, removeFromCart, updateQuantity, clearCart } from '../stores.js'
   import { optimizeCart } from '../api.js'
 
+  let { onNavigate } = $props()
+
   let items = $derived($cart)
   let total = $derived(items.reduce((s, i) => s + (i.price || 0) * i.quantity, 0))
   let imgErrors = $state({})
@@ -54,7 +56,7 @@
   {:else}
     <div class="items">
       {#each items as item (item.id)}
-        <div class="item">
+        <div class="item" onclick={() => onNavigate(item)} onkeydown={(e) => { if (e.key === 'Enter') onNavigate(item) }} role="button" tabindex="0">
           {#if item.thumbnail_url && !imgErrors[item.id]}
             <img
               class="thumb"
