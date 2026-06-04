@@ -1,5 +1,6 @@
 <script>
   import { onMount } from 'svelte'
+  import { get } from 'svelte/store'
   import { search, getSupermarkets, getBrands } from '../api.js'
   import { addToCart, searchState } from '../stores.js'
   import SearchBar from '../components/SearchBar.svelte'
@@ -25,8 +26,7 @@
       const data = await getSupermarkets()
       supermarkets = data.supermarkets || []
     } catch (e) { /* ignore */ }
-    // Restore search state from store
-    const saved = $searchState
+    const saved = get(searchState)
     if (saved.query) {
       query = saved.query
       selectedSupermarket = saved.filters.supermarket || ''

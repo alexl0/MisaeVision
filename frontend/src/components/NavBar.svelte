@@ -1,10 +1,11 @@
 <script>
   import { cart, page } from '../stores.js'
+  let { goHome } = $props()
   let cartCount = $derived($cart.reduce((a, i) => a + i.quantity, 0))
 </script>
 
 <nav>
-  <button class="logo" onclick={() => page.set('search')}>
+  <button class="logo" onclick={goHome}>
     <span class="icon">🥦</span>
     <strong>MisaeVision</strong>
   </button>

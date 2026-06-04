@@ -216,6 +216,7 @@
     transition: transform 0.1s;
   }
   .match-row:hover { transform: translateY(-1px); }
+  .match-thumb { width: 36px; height: 36px; object-fit: contain; border-radius: 6px; flex-shrink: 0; background: #fff; }
   .match-info { flex: 1; min-width: 0; }
   .match-name {
     display: block;

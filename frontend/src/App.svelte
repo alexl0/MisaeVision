@@ -1,12 +1,13 @@
 <script>
-  import { cart, page } from './stores.js'
+  import { cart, page, searchState } from './stores.js'
   import NavBar from './components/NavBar.svelte'
   import Search from './pages/Search.svelte'
   import ProductDetail from './pages/ProductDetail.svelte'
   import ShoppingList from './pages/ShoppingList.svelte'
   import Matchings from './pages/Matchings.svelte'
+  import Home from './pages/Home.svelte'
 
-  let current = $state('search')
+  let current = $state('home')
   let detailId = $state(null)
 
   page.subscribe(v => current = v)
@@ -19,11 +20,18 @@
   function onBack() {
     page.set('search')
   }
+
+  function goHome() {
+    searchState.set({ query: '', filters: {} })
+    page.set('home')
+  }
 </script>
 
-<NavBar />
+<NavBar {goHome} />
 <main>
-  {#if current === 'search'}
+  {#if current === 'home'}
+    <Home />
+  {:else if current === 'search'}
     <Search {onNavigate} />
   {:else if current === 'detail'}
     <ProductDetail productId={detailId} {onBack} />
