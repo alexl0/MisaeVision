@@ -181,8 +181,8 @@ Understanding which e-commerce platform each supermarket uses determines how we 
 | **Lidl** | Custom (Vue SPA + MyraCloud) | Homepage SSR (9 prods) + Playwright flyers + Qwen VL | National online | ✅ `lidl.py` + `lidl_flyers.py` + `lidl_vision.py` |
 | **Bon Preu / Esclat** | Custom (Next.js + GraphQL) | SSR `__INITIAL_STATE__` (358KB), 30 prods/category | Catalonia | ✅ `bonpreu.py` |
 | **Eroski** | Apache Tapestry 5.6.2 (Java) | AJAX zone updates, no REST API | National | 🟡 Viable (session+CSRF) |
-| **Gadisline** | Custom (Next.js + headless CMS) | SSR `__NEXT_DATA__` with product grids | Galicia | 🟡 Viable (category URLs clean) |
-| **Aldi** | AEM (Adobe) + Algolia | SSR + images only (no e-commerce) | National | 🟡 Ofertas vía vision (like Lidl flyers) |
+| **Gadisline** | Custom (Next.js + headless CMS) | SSR `__NEXT_DATA__` + catalog API (`/api/v3/catalog/products/search`) | Galicia | ✅ `gadisline.py` |
+| **Aldi** | AEM (Adobe) + Algolia | Playwright offers page, 4 date anchors, structured prices | National | ✅ `aldi.py` |
 | **Carrefour** | Custom (EmpathyX search) | EmpathyX SaaS + Cloudflare Turnstile | Unknown | ❌ BLOCKED |
 | **Dia** | Custom (Next.js + Vike) + Akamai | REST API `/api/v1/` + `/api/v2/` | National online | ❌ BLOCKED |
 | **Condis** | Next.js + Auth.js + EmpathyX | OAuth2 gate, anonymous session + RSC payloads | Catalonia | ❌ BLOCKED (OAuth2 gate) |

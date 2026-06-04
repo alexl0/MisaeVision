@@ -71,3 +71,79 @@
 
 ### DB totals
 - 23,233 products, 62,363 prices, 11,824 promotions.
+
+## 2026-06-02: ShoppingList + cart optimization + frontend fixes
+
+### Shopping list optimizer
+- `/api/cart/optimize` endpoint: given product IDs (optionally filtered by supermarket), computes cheapest combination across all stores.
+- Returns per-store totals and line-item breakdown with price deltas.
+
+### Frontend improvements
+- ShoppingList page: +/- quantity, remove button, total per item + cart total.
+- External link icon (🔗) on each product → opens `source_url` in new tab.
+- CSS polish: sticky cart summary at bottom.
+- `min-width: 70rem` on body to prevent mobile layout.
+- ProductDetail page with price history table + source link.
+
+### Navigation
+- `onNavigate` pattern: Search → ProductDetail passes `onNavigate` prop (instead of pushing onto Svelte store). ShoppingList uses same pattern.
+- "Volver" button on ProductDetail returns to previous page.
+
+## 2026-06-03: Product matching with DeepSeek
+
+### Matcher pipeline
+- `sources/matcher_deepseek.py`: fetches all products from DB, generates fingerprints (lowercased name tokens), calls DeepSeek to group equivalent products.
+- First run: 550 groups, 1,395 matched products. Cost: ~$0.03.
+- `/api/matchings` endpoint: returns all matched groups.
+- Matchings frontend page (Svelte): accordion-style expand/collapse per group.
+- `fingerprint()` improved to include brand tokens (e.g., "chips ahoy galletas" instead of just "galletas") → 594 cross-supermarket candidates.
+
+### Thumbnails in UI
+- All matchings/alternatives display 36x36px product thumbnails.
+- `match-thumb` / `prod-thumb` CSS classes.
+
+## 2026-06-04: Bon Preu + Aldi scrapers
+
+### Bon Preu / Esclat scraper
+- `sources/bonpreu.py`: Next.js SPA with `__INITIAL_STATE__` SSR — no Playwright needed.
+- Categories are flat dict in Redux state, leaf categories have 30 products each.
+- 3,280 products inserted. Catalan language only (CA-ES, no ES translation).
+
+### Aldi offers scraper
+- `sources/aldi.py`: AEM SSR, but offers page loads products via JS (Playwright needed).
+- 4 date anchors per week: lun (alimentación), mié (bazar/playa), vie (fin de semana), sáb (camping/XXL).
+- Products extracted from `<a class="mod-article-tile__action">` href + `data-article` JSON + `.price__wrapper` / `.price__previous` / `.price__base`.
+- 161 products. Thumbnails use AEM responsive images with `https://www.aldi.es` prefix.
+- `--save-dom` flag saves rendered HTML to `sources/aldi_sample.html`.
+- Brand extracted from `.mod-article-tile__brand` element.
+
+### DB totals (end of day)
+- 30,658 products, 67,849 prices across: mercadona (4,403), alimerka (7,201), alcampo (14,286), lidl (1,327), bonpreu (3,280), aldi (161).
+- 1,017 matchings.
+
+## 2026-06-04: Gadisline scraper (12k products)
+
+### Investigation
+- Gadisline uses Next.js + headless CMS with a custom catalog API at `catalog.gadisline.com/api/v3/catalog/`.
+- Products are NOT in SSR (`__NEXT_DATA__` on HTML is empty). They load via POST requests.
+- Key endpoints discovered:
+  - `POST /api/v3/catalog/categories/search` — returns subcategories for a page
+  - `POST /api/v3/catalog/products/search` — returns paginated products (50/page)
+  - Product search requires `site-id` and `store-id` headers (set by page JS, not static)
+- 10 top-level categories (alimentacion, frescos, congelado, lacteos, bebes, mascotas, bodega, limpieza, higiene, hogar)
+- ~12,000 products total.
+
+### Strategy
+- Use Playwright to load homepage, intercept product API call to extract `site-id`/`store-id`.
+- Then use `page.evaluate()` with fetch calls that include those headers.
+- Reuse same Playwright session for all 10 categories (avoids re-auth).
+- Deduplicate by `product_code` across categories (some products appear in multiple cats).
+
+### Results
+- 12,020 unique products inserted (5 had duplicates).
+- All with prices, unit prices, thumbnails, source URLs.
+- Products include: brand field, commercial description (ES/GL), variable weight items (price=null for bulk produce).
+- No bot protection — API responds reliably to properly-headed requests.
+
+### DB totals (end of day)
+- 42,678 products, 79,869 prices across: alcampo (14,286), gadisline (12,020), alimerka (7,201), mercadona (4,403), bonpreu (3,280), lidl (1,327), aldi (161).

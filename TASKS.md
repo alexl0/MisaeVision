@@ -5,28 +5,40 @@
 - [x] Database schema designed (schema.sql) — 5 tables
 - [x] PostgreSQL installed and configured
 - [x] Schema applied to DB
-- [x] Mercadona API data source (sources/mercadona.py) — 4,323 products
-- [x] Alimerka scraper (sources/alimerka.py) — 7,349 products, auto-login
-- [x] Alcampo scraper (sources/alcampo.py) — 10,859 products, SSR
+- [x] Mercadona API data source (sources/mercadona.py) — 4,403 products
+- [x] Alimerka scraper (sources/alimerka.py) — 7,201 products, auto-login
+- [x] Alcampo scraper (sources/alcampo.py) — 14,286 products, SSR
 - [x] Lidl scraper (sources/lidl.py) — 9 products from homepage SSR
 - [x] Lidl flyer downloader (sources/lidl_flyers.py) — real imgproxy JPEG, 2400px
 - [x] Lidl vision pipeline (sources/lidl_vision.py) — Qwen VL 8B, 615 products, $0.033
-- [x] FastAPI backend (main.py) — search, product detail, supermarkets, health
+- [x] FastAPI backend (main.py) — search, product detail, supermarkets, health, matchings, cart/optimize, brands
 - [x] All endpoints under `/api/` prefix
 - [x] FastAPI serves frontend static files
-- [x] Systemd timers for all 4 scrapers (06:00-06:30)
-- [x] Svelte 5 + Vite frontend (frontend/) — Search, ProductDetail, ShoppingList
+- [x] Systemd timers for all 6 scrapers (06:00-06:45)
+- [x] Svelte 5 + Vite frontend (frontend/) — Search, ProductDetail, ShoppingList, Matchings, Home
 - [x] cloudflared installed and tested
 - [x] All documentation updated (AGENTS, ARCHITECTURE, DECISIONS, HISTORY, README, SETUP)
+- [x] Bon Preu / Esclat scraper (sources/bonpreu.py) — Next.js SSR, 3,280 products, Catalan
+- [x] Aldi offers scraper (sources/aldi.py) — AEM + Playwright, 4 date anchors, 161 products
+- [x] Product matching pipeline (sources/matcher_deepseek.py) — DeepSeek groups equivalent products
+- [x] Shopping list optimizer (/api/cart/optimize) — cheapest combination across supermarkets
+- [x] Matchings frontend page — accordion expand/collapse, thumbnails
+- [x] Home page with 3 navigation cards (Buscar, Cesta, Agrupaciones)
+- [x] Thumbnails in matchings and product alternatives (36x36px)
+- [x] Brand-aware product fingerprinting in matcher
+- [x] Query persistence when navigating back from product detail
+- [x] Aldi brand extraction from `.mod-article-tile__brand`
+- [x] Aldi thumbnail URLs with `https://www.aldi.es` prefix
+- [x] Aldi source_url unique per product (from `.mod-article-tile__action` href)
+- [x] Gadisline scraper (sources/gadisline.py) — Next.js + catalog API, Playwright for auth, 12,020 products
 
 ## In Progress
 
 - [ ] PWA manifest + service worker (offline cache)
-- [ ] Endpoint /api/cart/optimize (cheapest combination across supermarkets)
-- [ ] Product matching table (LLM groups equivalent products)
 - [ ] Filter by supermarket in Search UI
 - [ ] Price history chart in ProductDetail
 - [ ] Njalla .xyz domain (when ready for permanent URL)
+- [ ] Re-run matcher with brand-including fingerprints (594 candidates)
 
 ## Backlog
 
@@ -34,10 +46,15 @@
 - [ ] Flutter mobile app (only if web proves insufficient)
 - [ ] User-contributed prices with trust scores
 - [ ] Pluggable scraper adapter interface (community contributions)
+- [ ] Eroski scraper (Apache Tapestry, session+CSRF)
 - [ ] Carrefour scraper (B2B API key or Cloudflare bypass)
 - [ ] Dia scraper (Akamai Bot Manager bypass)
 - [ ] Condis scraper (investigation needed)
+- [ ] Lidl vision resumption (recharge credits, 402 Payment Required)
 
 ## Known Issues
 
 - DeepInfra provider timed out on long responses → removed `:DeepInfra` suffix, OpenRouter routes automatically now
+- Lidl vision: 402 Payment Required on flyer page (credits exhausted). Checkpoint tracks progress.
+- Aldi: offers only (~161 products), no full catalogue available
+- Bon Preu: Catalan only (CA-ES), no Spanish translation

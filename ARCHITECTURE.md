@@ -11,19 +11,19 @@ Open-source supermarket price comparison app. User enters a shopping list, app f
                               │
                        FastAPI :8000
                        ├── /api/* → REST API
+                       │   └── /api/matchings, /api/cart/optimize
                        └── /* → frontend/static/ (Svelte SPA)
                               │
                         PostgreSQL :5432
-                     23,233 products, 62,363 prices
+                    42,678 products, 79,869 prices
                               │
-        ┌─────────────────────┼────────────────────┐
-        │                     │                    │
-   Mercadona API         Alimerka API        Alcampo SSR
-   (free, Algolia)    (Demandware, auto)  (__INITIAL_STATE__)
-        │                     │                    │
-        └─────────────────────┼────────────────────┘
-                              │
-                           Lidl (homepage SSR + flyer vision)
+        ┌──────┬──────┬──────┬──────┬──────┬──────┬──────┐
+        │      │      │      │      │      │      │      │
+   Mercadona Alimerka Alcampo  Lidl  BonPreu  Aldi Gadisline
+   (Algolia)(Demand) (SSR)  (flyer  (Next.js (AEM   (Next.js
+    free     auto   INITIAL  +vision SSR,    Playwr. catalog
+     API    login)  STATE)  QwenVL)  INITIAL 4 dates  API)
+                                   STATE)     161 prods 12k prods
 ```
 
 ## Stack Decisions
@@ -56,7 +56,10 @@ User's PC (Arch Linux, Core Ultra 7, 32GB)
 │   ├── mercadona.py @ 06:00
 │   ├── alimerka.py --daily @ 06:15
 │   ├── lidl.py + lidl_flyers.py + lidl_vision.py @ 06:15
-│   └── alcampo.py --daily @ 06:30
+│   ├── alcampo.py --daily @ 06:30
+│   ├── bonpreu.py --daily @ 06:45
+│   ├── aldi.py --daily @ 06:45
+│   └── gadisline.py --daily @ 06:45
 └── cloudflared tunnel (exposes :8000 as public HTTPS URL)
 ```
 
@@ -66,10 +69,12 @@ No Docker for MVP. Direct Python process on Arch.
 
 | Supermarket | Method | Products | Blockers |
 |-------------|--------|----------|----------|
-| Mercadona | Free REST API (Algolia) | 4,323 | None |
-| Alimerka | Salesforce Demandware (auto-login) | 7,349 | None |
-| Alcampo | SSR HTML extraction (`__INITIAL_STATE__`) | 10,859 | None |
-| Lidl | Homepage SSR + Playwright flyers + Qwen VL vision | 702 | Full catalogue unknown |
+| Mercadona | Free REST API (Algolia) | 4,403 | None |
+| Alimerka | Salesforce Demandware (auto-login) | 7,201 | None |
+| Alcampo | SSR HTML extraction (`__INITIAL_STATE__`) | 14,286 | None |
+| Gadisline | Next.js SSR + catalog API (`/api/v3/catalog/products/search`) | 12,020 | Galicia, no bot protection ✅ |
+| Bon Preu / Esclat | Next.js SSR (`__INITIAL_STATE__`) | 3,280 | Catalan only |
+| Aldi | AEM SSR + Playwright (offers page, 4 date anchors) | 161 | Offers only, no full catalogue |
 | Carrefour | EmpathyX + Cloudflare Turnstile | — | BLOCKED (B2B API key needed) |
 | Dia | Akamai Bot Manager | — | BLOCKED (headed Chromium needed) |
 
@@ -81,11 +86,14 @@ No Docker for MVP. Direct Python process on Arch.
 | GET | `/api/supermarkets` | List supermarkets with data |
 | GET | `/api/search?q=leche&limit=20` | Search products (optional `&supermarket=alimerka`) |
 | GET | `/api/products/{id}` | Product detail + price history |
+| GET | `/api/matchings` | Product matching groups (equivalent products across supermarkets) |
+| GET | `/api/cart/optimize?ids=id1,id2&supermarkets=mercadona,alcampo` | Cheapest combination |
+| GET | `/api/brands?q=danone` | Brand search
 
 ## Future (post-MVP)
 
-- Product matching table (LLM groups equivalent products across supermarkets)
-- Shopping list optimizer (cheapest combination across all supermarkets)
+- Product matching table (LLM groups equivalent products across supermarkets) ✅ done
+- Shopping list optimizer (cheapest combination across all supermarkets) ✅ done
 - User-contributed prices with trust scores
 - Pluggable scraper adapter interface (community contributions)
 
