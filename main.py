@@ -170,7 +170,7 @@ def cart_optimize(items: list[dict] = Body(...)):
             WITH g AS (
                 SELECT group_id FROM matchings WHERE product_id = %s
             )
-            SELECT p.id, p.name, p.thumbnail_url, p.supermarket, p.brand,
+            SELECT p.id, p.name, p.unit, p.thumbnail_url, p.supermarket, p.brand,
                    lp.price, lp.unit_price, s.chain
             FROM g
             JOIN matchings m ON m.group_id = g.group_id
@@ -207,6 +207,7 @@ def cart_optimize(items: list[dict] = Body(...)):
                 "name": best["name"],
                 "price": float(best["price"]),
                 "unit_price": float(best["unit_price"]) if best["unit_price"] else None,
+                "unit": best["unit"],
                 "supermarket": store,
                 "thumbnail_url": best["thumbnail_url"],
             },
