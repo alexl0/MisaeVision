@@ -31,9 +31,13 @@
 - [x] Aldi thumbnail URLs with `https://www.aldi.es` prefix
 - [x] Aldi source_url unique per product (from `.mod-article-tile__action` href)
 - [x] Gadisline scraper (sources/gadisline.py) — Next.js + catalog API, Playwright for auth, 12,020 products
+- [x] Eroski scraper (sources/eroski.py) — Apache Tapestry 5, SSR products, pagination, DB upsert
+- [x] Familia Online scraper (sources/familia.py) — thin wrapper around eroski.py, different BASE
 
 ## In Progress
 
+- [ ] Eroski scraper: full run (~1531 categories, currently running via systemd)
+- [ ] Familia Online scraper: full run (~785 categories, currently running via systemd)
 - [ ] PWA manifest + service worker (offline cache)
 - [ ] Filter by supermarket in Search UI
 - [ ] Price history chart in ProductDetail
@@ -46,11 +50,12 @@
 - [ ] Flutter mobile app (only if web proves insufficient)
 - [ ] User-contributed prices with trust scores
 - [ ] Pluggable scraper adapter interface (community contributions)
-- [ ] Eroski scraper (Apache Tapestry, session+CSRF)
 - [ ] Carrefour scraper (B2B API key or Cloudflare bypass)
 - [ ] Dia scraper (Akamai Bot Manager bypass)
 - [ ] Condis scraper (investigation needed)
 - [ ] Lidl vision resumption (recharge credits, 402 Payment Required)
+- [ ] Systemd timers for Eroski and Familia Online scrapers
+- [ ] Update ARCHITECTURE.md with Eroski/Familia platform details
 
 ## Known Issues
 

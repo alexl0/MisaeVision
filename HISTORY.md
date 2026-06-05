@@ -147,3 +147,33 @@
 
 ### DB totals (end of day)
 - 42,678 products, 79,869 prices across: alcampo (14,286), gadisline (12,020), alimerka (7,201), mercadona (4,403), bonpreu (3,280), lidl (1,327), aldi (161).
+
+## 2026-06-05: Eroski + Familia Online scrapers
+
+### Eroki scraper (`sources/eroski.py`)
+- Platform: Apache Tapestry 5.6.2 on Google Cloud (v11.0.0.3).
+- Products SSR in HTML — no JS needed for product extraction.
+- All categories discovered via Playwright once (cached), then scraped with requests.
+- 1,531 category URLs discovered (including parent cats with 0 products).
+- Category depth: 1-4 levels. Real products only in `item-type-N` containers.
+- Key data from `data-metrics` JSON attribute on `.product-title-link`: price, item_id, item_brand, item_name, category hierarchy.
+- Unit price from `.quantity-text` (e.g., "1 KILO A 13,85 €").
+- Images: `https://supermercado.eroski.es//images/{product_id}.jpg`.
+- Pagination: `?pageNumber=N` (0-based). Binary search for last page. ~20 products/page.
+- Retry logic with exponential backoff for Eroski timeout issues.
+- DB upsert with `ON CONFLICT (source, external_id) DO UPDATE`.
+- PostgreSQL 18.4 requires `CAST(captured_at AS date)` instead of `captured_at::date` in ON CONFLICT.
+- ~4,113 products from ~101 categories in initial partial run.
+
+### Familia scraper (`sources/familia.py`)
+- Same platform as Eroski (Tapestry 5, v10.14.0.1), different BASE URL (`www.familiaonline.es`).
+- Thin wrapper: sets env vars (`EROSKI_BASE`, `EROSKI_STORE`, `EROSKI_CACHE`) then calls `eroski.run()`.
+- 785 category URLs discovered.
+- Products have same data structure: `data-metrics` JSON, `quantity-text` for unit price, images.
+
+### Platform comparison
+- Eroski: supermercado.eroski.es, Tapestry v11.0.0.3, 1,531 cats
+- Familia Online: www.familiaonline.es, Tapestry v10.14.0.1, 785 cats
+- Both: `.product-item.big-item` + `.item-type-N` containers, `data-metrics` JSON, `?pageNumber=N` pagination.
+- Both: No bot protection detected. Products SSR in HTML. Identical URL structure.
+- Both: Occasional read timeouts (Eroski server load). Retry logic handles these.

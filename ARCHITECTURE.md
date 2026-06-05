@@ -52,14 +52,16 @@ User's PC (Arch Linux, Core Ultra 7, 32GB)
 ├── FastAPI server (port 8000)
 │   ├── /api/search, /api/products, /api/supermarkets, /api/health
 │   └── /* → frontend/static/index.html
-├── Systemd timers (daily scrapers: 06:00-06:30)
+├── Systemd timers (daily scrapers: 06:00-06:45)
 │   ├── mercadona.py @ 06:00
 │   ├── alimerka.py --daily @ 06:15
 │   ├── lidl.py + lidl_flyers.py + lidl_vision.py @ 06:15
 │   ├── alcampo.py --daily @ 06:30
 │   ├── bonpreu.py --daily @ 06:45
 │   ├── aldi.py --daily @ 06:45
-│   └── gadisline.py --daily @ 06:45
+│   ├── gadisline.py --daily @ 06:45
+│   ├── eroski.py --daily @ 05:30
+│   └── familia.py --daily @ 05:45
 └── cloudflared tunnel (exposes :8000 as public HTTPS URL)
 ```
 
@@ -77,6 +79,8 @@ No Docker for MVP. Direct Python process on Arch.
 | Aldi | AEM SSR + Playwright (offers page, 4 date anchors) | 161 | Offers only, no full catalogue |
 | Carrefour | EmpathyX + Cloudflare Turnstile | — | BLOCKED (B2B API key needed) |
 | Dia | Akamai Bot Manager | — | BLOCKED (headed Chromium needed) |
+| Eroski | Apache Tapestry 5 (GCP) | 4,113+ (running) | ✅ SSR, no bot protection |
+| Familia Online | Apache Tapestry 5 (GCP) | 0 (running) | ✅ Same platform as Eroski |
 
 ## API Endpoints
 

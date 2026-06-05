@@ -51,7 +51,7 @@ CREATE TABLE prices (
     source_trust DECIMAL(2,1) NOT NULL DEFAULT 0.8,
     captured_at TIMESTAMP NOT NULL,
     created_at TIMESTAMP DEFAULT NOW(),
-    UNIQUE(product_id, store_id, captured_at::date)
+    UNIQUE(product_id, store_id, CAST(captured_at AS date))
 );
 
 CREATE TABLE users (

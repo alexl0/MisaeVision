@@ -45,13 +45,30 @@ venv/bin/python3 -m playwright install chromium
 ## 4. Run Scrapers
 
 ```bash
-venv/bin/python3 sources/mercadona.py      # 4,323 products
-venv/bin/python3 sources/alimerka.py --daily  # 7,349 products
-venv/bin/python3 sources/alcampo.py --daily   # 10,859 products
-venv/bin/python3 sources/lidl.py             # 9 deals (homepage)
+# Run once (all use requests, no browser needed)
+venv/bin/python3 sources/mercadona.py      # ~4,403 products
+venv/bin/python3 sources/alimerka.py --daily  # ~7,201 products
+venv/bin/python3 sources/alcampo.py --daily   # ~14,286 products
+venv/bin/python3 sources/bonpreu.py           # ~3,280 products
+venv/bin/python3 sources/eroski.py            # ~4,113+ products (slow, checkpoint/resume)
+
+# Runs that need Playwright (first time requires browser)
+venv/bin/python3 sources/lidl.py             # 9 deals (homepage SSR)
 venv/bin/python3 sources/lidl_flyers.py      # download flyer images
 venv/bin/python3 sources/lidl_vision.py      # extract products via Qwen VL
+venv/bin/python3 sources/aldi.py             # ~161 offers (4 date anchors)
+venv/bin/python3 sources/gadisline.py        # ~12,020 products (Next.js + API)
+venv/bin/python3 sources/familia.py          # ~785 categories (Tapestry, like Eroski)
 ```
+
+### Eroski / Familia Online — checkpoint & logs
+
+These scrapers save progress every category. If they crash mid-way, the next run resumes automatically:
+
+- **Log file** (timestamped): `sources/{store}_scrape.log`
+- **Checkpoint** (auto-resume): `sources/{store}_checkpoint.json`
+- View live output via systemd: `journalctl --user -u eroski-scraper.service -f`
+- Refresh category cache: `python3 sources/eroski.py --redownload-cache`
 
 ## 5. Frontend (Svelte 5 + Vite)
 
@@ -103,17 +120,38 @@ cloudflared tunnel run misaevision
 ## 9. Daily Cron (Systemd Timers)
 
 ```bash
+# Copy all service + timer files
 cp systemd/*.service systemd/*.timer ~/.config/systemd/user/
 systemctl --user daemon-reload
-systemctl --user enable --now misaevision-mercadona.timer misaevision-alimerka.timer misaevision-lidl.timer misaevision-alcampo.timer
+
+# Enable all timers
+systemctl --user enable --now misaevision-mercadona.timer misaevision-alimerka.timer misaevision-lidl.timer misaevision-alcampo.timer misaevision-bonpreu.timer misaevision-aldi.timer misaevision-gadisline.timer misaevision-eroski.timer misaevision-familia.timer
 ```
 
 | Timer | Time | Scraper |
 |-------|------|---------|
-| mercadona | 06:00 | `sources/mercadona.py` |
-| alimerka | 06:15 | `sources/alimerka.py --daily` |
-| lidl | 06:15 | `sources/lidl.py + lidl_flyers.py + lidl_vision.py --model qwen/qwen3-vl-8b-instruct` |
+| mercadona | 06:00 (randomized ±30min) | `sources/mercadona.py` |
+| alimerka | 06:00 | `sources/alimerka.py --daily` |
+| eroski | 05:30 | `sources/eroski.py` (checkpoint/resume) |
+| familia | 05:45 | `sources/familia.py` (checkpoint/resume) |
+| lidl | 06:15 | `sources/lidl.py + lidl_flyers.py + lidl_vision.py` |
 | alcampo | 06:30 | `sources/alcampo.py --daily` |
+| bonpreu | 06:45 | `sources/bonpreu.py` |
+| aldi | 06:45 | `sources/aldi.py` |
+| gadisline | 06:45 | `sources/gadisline.py` |
+
+### Viewing scraper logs
+
+All scrapers log to:
+- **stdout** → captured by systemd journal: `journalctl --user -u misaevision-{name}.service -f`
+- **Eroski/Familia only** → also write to `sources/{store}_scrape.log` (timestamped)
+
+Check last run status:
+```bash
+systemctl --user list-timers  # next run time
+systemctl --user status misaevision-eroski.service  # last run result
+journalctl --user -u misaevision-alimerka.service --no-pager -n 20  # last 20 lines
+```
 
 ## 10. File Structure
 
@@ -122,9 +160,14 @@ MisaeVision/
 ├── main.py                 ← FastAPI backend
 ├── schema.sql              ← PostgreSQL schema
 ├── sources/
-│   ├── mercadona.py        ← Mercadona free API scraper (4,323)
-│   ├── alimerka.py         ← Alimerka Demandware (7,349)
-│   ├── alcampo.py          ← Alcampo SSR scraper (10,859)
+│   ├── mercadona.py        ← Mercadona free API scraper (~4,403)
+│   ├── alimerka.py         ← Alimerka Demandware (~7,201)
+│   ├── alcampo.py          ← Alcampo SSR scraper (~14,286)
+│   ├── bonpreu.py          ← Bon Preu Next.js SSR (~3,280)
+│   ├── aldi.py             ← Aldi AEM + Playwright (~161)
+│   ├── gadisline.py        ← Gadisline Next.js + catalog API (~12,020)
+│   ├── eroski.py           ← Eroski Tapestry 5 SSR (checkpoint/resume)
+│   ├── familia.py          ← Familia Online (thin wrapper around eroski.py)
 │   ├── lidl.py             ← Lidl homepage deals (~9)
 │   ├── lidl_flyers.py      ← Lidl flyer downloader (Playwright)
 │   └── lidl_vision.py      ← Lidl flyer vision pipeline (Qwen VL)
@@ -164,4 +207,10 @@ kill <PID>
 ```
 
 ### Scraper errors
-See SETUP.md section 7.2 in the old version (scraper maintenance guide) or check the recovery notes in each scraper's docstring.
+- Check the journal for the specific scraper: `journalctl --user -u misaevision-{name}.service --no-pager -n 50`
+- For Eroski/Familia: also check `sources/{store}_scrape.log`
+- Most scrapers are idempotent — re-running them upserts existing products and skips duplicates
+- Eroski/Familia save checkpoints, so a crashed run resumes from the last completed category
+
+### Eroski/Familia are very slow
+They have ~1500 categories to scan, most empty (parent cats). Each HTTP request has a 60s timeout with 3 retries. A full run takes 30-60 minutes. The checkpoint ensures it resumes where it left off if it crashes.

@@ -10,3 +10,8 @@ opencode_sessions/*
 # gstack
 /.gstack/*
 .gstack/frontend/.vite/
+.gstack/
+
+# Scraper runtime artifacts (checkpoints + logs, not categories cache)
+sources/*_checkpoint.json
+sources/*_scrape.log
