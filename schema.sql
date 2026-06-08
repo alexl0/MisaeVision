@@ -45,6 +45,7 @@ CREATE TABLE prices (
     old_price DECIMAL(12,2),
     unit_price DECIMAL(12,4),
     old_unit_price DECIMAL(12,4),
+    unit_price_source VARCHAR(20),
     currency VARCHAR(3) NOT NULL DEFAULT 'EUR',
     is_promotion BOOLEAN DEFAULT FALSE,
     promotion_details TEXT,

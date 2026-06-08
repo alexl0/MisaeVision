@@ -72,13 +72,13 @@ def search(
 
     query = f"""
     WITH lp AS (
-        SELECT DISTINCT ON (pr.product_id) pr.product_id, pr.price, pr.old_price, pr.unit_price, s.chain
+        SELECT DISTINCT ON (pr.product_id) pr.product_id, pr.price, pr.old_price, pr.unit_price, pr.unit_price_source, s.chain
         FROM prices pr
         JOIN stores s ON pr.store_id = s.id
         ORDER BY pr.product_id, pr.captured_at DESC
     )
     SELECT p.id, p.name, p.brand, p.category_name, p.unit, p.thumbnail_url, p.source_url,
-           p.supermarket, p.source, lp.price, lp.old_price, lp.unit_price, lp.chain
+           p.supermarket, p.source, lp.price, lp.old_price, lp.unit_price, lp.unit_price_source, lp.chain
     FROM products p
     LEFT JOIN lp ON lp.product_id = p.id
     WHERE {where}
@@ -119,7 +119,7 @@ def product_detail(product_id: str):
         if not p:
             return {"error": "not found"}
         cur.execute(
-            """SELECT pr.price, pr.old_price, pr.unit_price, pr.is_promotion, pr.promotion_details, pr.captured_at, pr.source, s.chain
+            """SELECT pr.price, pr.old_price, pr.unit_price, pr.unit_price_source, pr.is_promotion, pr.promotion_details, pr.captured_at, pr.source, s.chain
                FROM prices pr JOIN stores s ON pr.store_id = s.id
                WHERE pr.product_id = %s ORDER BY pr.captured_at DESC""",
             (p["id"],),
@@ -128,11 +128,11 @@ def product_detail(product_id: str):
         p["chain"] = prices[0]["chain"] if prices else p.get("supermarket")
         # Get matching products
         cur.execute(
-            """SELECT p.id, p.name, p.unit, p.thumbnail_url, p.supermarket, p.brand, lp.price, lp.chain, lp.unit_price
+            """SELECT p.id, p.name, p.unit, p.thumbnail_url, p.supermarket, p.brand, lp.price, lp.chain, lp.unit_price, lp.unit_price_source
                FROM matchings m
                JOIN products p ON p.id = m.product_id
                LEFT JOIN LATERAL (
-                   SELECT pr.price, pr.unit_price, s.chain
+                   SELECT pr.price, pr.unit_price, pr.unit_price_source, s.chain
                    FROM prices pr
                    JOIN stores s ON pr.store_id = s.id
                    WHERE pr.product_id = p.id
@@ -177,12 +177,12 @@ def cart_optimize(items: list[dict] = Body(...)):
                 SELECT group_id FROM matchings WHERE product_id = %s
             )
             SELECT p.id, p.name, p.unit, p.thumbnail_url, p.supermarket, p.brand,
-                   lp.price, lp.unit_price, s.chain
+                   lp.price, lp.unit_price, lp.unit_price_source, s.chain
             FROM g
             JOIN matchings m ON m.group_id = g.group_id
             JOIN products p ON p.id = m.product_id
             LEFT JOIN LATERAL (
-                SELECT pr.price, pr.unit_price, s.chain
+                SELECT pr.price, pr.unit_price, pr.unit_price_source, s.chain
                 FROM prices pr
                 JOIN stores s ON pr.store_id = s.id
                 WHERE pr.product_id = p.id
