@@ -23,9 +23,9 @@ def db():
 @app.get("/api/search")
 def search(
     q: str = Query(min_length=1),
-    supermarket: str = None,
+    supermarkets: str = None,
     brand: str = None,
-    sort_by: str = Query(default="name", pattern="^(price|unit_price|name|supermarket)$"),
+    sort_by: str = Query(default="unit_price", pattern="^(price|unit_price|name|supermarket)$"),
     order: str = Query(default="asc", pattern="^(asc|desc)$"),
     limit: int = 20,
 ):
@@ -42,9 +42,12 @@ def search(
         )
         params.extend([like, like, like])
 
-    if supermarket:
-        conditions.append("p.supermarket = %s")
-        params.append(supermarket)
+    if supermarkets:
+        supers = [s.strip() for s in supermarkets.split(",") if s.strip()]
+        if supers:
+            placeholders = ", ".join("%s" for _ in supers)
+            conditions.append(f"p.supermarket IN ({placeholders})")
+            params.extend(supers)
 
     if brand:
         conditions.append("p.brand ILIKE %s")

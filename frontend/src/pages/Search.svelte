@@ -13,11 +13,11 @@
   let query = $state('')
 
   let supermarkets = $state([])
-  let selectedSupermarket = $state('')
+  let selectedSupermarkets = $state([])
   let brandInput = $state('')
   let brandSuggestions = $state([])
   let selectedBrand = $state('')
-  let sortBy = $state('name')
+  let sortBy = $state('unit_price')
   let sortOrder = $state('asc')
   let brandTimer
 
@@ -29,17 +29,17 @@
     const saved = get(searchState)
     if (saved.query) {
       query = saved.query
-      selectedSupermarket = saved.filters.supermarket || ''
+      selectedSupermarkets = saved.filters.supermarkets || []
       selectedBrand = saved.filters.brand || ''
       brandInput = saved.filters.brand || ''
-      sortBy = saved.filters.sort_by || 'name'
+      sortBy = saved.filters.sort_by || 'unit_price'
       sortOrder = saved.filters.order || 'asc'
       handleSearch(query)
     }
   })
 
   function onDetail(product) {
-    searchState.set({ query, filters: { supermarket: selectedSupermarket, brand: selectedBrand, sort_by: sortBy, order: sortOrder } })
+    searchState.set({ query, filters: { supermarkets: selectedSupermarkets, brand: selectedBrand, sort_by: sortBy, order: sortOrder } })
     onNavigate(product)
   }
 
@@ -49,7 +49,7 @@
     loading = true
     try {
       const data = await search(q, {
-        supermarket: selectedSupermarket || undefined,
+        supermarkets: selectedSupermarkets.length > 0 ? selectedSupermarkets : undefined,
         brand: selectedBrand || undefined,
         sort_by: sortBy,
         order: sortOrder,
@@ -63,15 +63,24 @@
     }
   }
 
+  function toggleSupermarket(name) {
+    if (selectedSupermarkets.includes(name)) {
+      selectedSupermarkets = selectedSupermarkets.filter(s => s !== name)
+    } else {
+      selectedSupermarkets = [...selectedSupermarkets, name]
+    }
+    applyFilter()
+  }
+
   function applyFilter() {
     if (query) handleSearch(query)
   }
 
   function clearFilters() {
-    selectedSupermarket = ''
+    selectedSupermarkets = []
     brandInput = ''
     selectedBrand = ''
-    sortBy = 'name'
+    sortBy = 'unit_price'
     sortOrder = 'asc'
     if (query) handleSearch(query)
   }
@@ -85,7 +94,7 @@
     }
     brandTimer = setTimeout(async () => {
       try {
-        const data = await getBrands(v, selectedSupermarket || undefined)
+        const data = await getBrands(v, selectedSupermarkets.length > 0 ? selectedSupermarkets[0] : undefined)
         brandSuggestions = (data.brands || []).filter(b => b !== selectedBrand)
       } catch (e) {
         brandSuggestions = []
@@ -110,12 +119,14 @@
   <SearchBar onSearch={handleSearch} />
 
   <div class="filters">
-    <select class="filter-select" bind:value={selectedSupermarket} onchange={applyFilter}>
-      <option value="">Todos los supermercados</option>
+    <div class="supermarket-checks">
       {#each supermarkets as s}
-        <option value={s}>{s}</option>
+        <label class="check-label">
+          <input type="checkbox" checked={selectedSupermarkets.includes(s)} onchange={() => toggleSupermarket(s)} />
+          <span>{s}</span>
+        </label>
       {/each}
-    </select>
+    </div>
 
     <div class="brand-wrapper">
       <input
@@ -146,7 +157,7 @@
       {sortOrder === 'asc' ? '↑' : '↓'}
     </button>
 
-    {#if selectedSupermarket || selectedBrand || sortBy !== 'name' || sortOrder !== 'asc'}
+    {#if selectedSupermarkets.length > 0 || selectedBrand || sortBy !== 'unit_price' || sortOrder !== 'asc'}
       <button class="btn btn-outline btn-sm clear-filters" onclick={clearFilters}>✕ Limpiar</button>
     {/if}
   </div>
@@ -239,5 +250,22 @@
     flex-direction: column;
     gap: 10px;
     margin-top: 16px;
+  }
+  .supermarket-checks {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .check-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.8rem;
+    cursor: pointer;
+    color: var(--text);
+  }
+  .check-label input {
+    accent-color: var(--green);
   }
 </style>

@@ -1,9 +1,9 @@
 const BASE = '/api'
 
 export async function search(q, opts = {}) {
-  const { supermarket, brand, sort_by, order, limit } = { limit: 20, ...opts }
+  const { supermarkets, brand, sort_by, order, limit } = { limit: 20, ...opts }
   const params = new URLSearchParams({ q, limit: String(limit) })
-  if (supermarket) params.set('supermarket', supermarket)
+  if (supermarkets && supermarkets.length > 0) params.set('supermarkets', supermarkets.join(','))
   if (brand) params.set('brand', brand)
   if (sort_by) params.set('sort_by', sort_by)
   if (order) params.set('order', order)

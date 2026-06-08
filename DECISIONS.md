@@ -98,3 +98,24 @@
 ### Sudo policy
 - User does NOT provide sudo password to opencode
 - Agent prints exact sudo commands, user runs them
+
+## 2026-06-08
+
+### unit_price fallback: name-based extraction
+- All scrapers audited for unit_price behavior
+- **Eroski/Familia**: Added `extract_unit_price_from_name()` fallback when `quantity-text` class is missing from HTML. Logs `[FALLBACK]` to distinguish from web-sourced values.
+- **Aldi**: Added same fallback for products without base price string.
+- **Masymas**: Already had fallback (working).
+- **Backfill script**: `sources/backfill_unit_price.py` — reads existing DB prices with NULL/0 unit_price, computes from product name, updates in place. 8,198 prices backfilled (eroski: 7,855, familia: 343). 103,551 skipped (no unit pattern in name, mostly non-food).
+
+### Frontend: three UX changes
+1. **Default sort by €/kg**: `Search.svelte` default sort changed from `name` → `unit_price` ASC, backend returns NULLS LAST so products without unit_price appear at bottom.
+2. **Checkbox supermarket filter**: replaced single-select dropdown with multi-select checkboxes. Backend accepts comma-separated `supermarkets` param → SQL `IN` clause.
+3. **Image preview**: ProductDetail thumbnail is clickable → full-screen overlay with close button.
+
+### Masymas systemd timer
+- Service + timer files created at `systemd/misaevision-masymas.{service,timer}`
+- Scheduled at 06:00 alongside Alimerka
+
+### Eroski 403 blocking
+- Eroski started returning 403 for categories ~73+ during re-scrape. Unknown if temporary rate limit or permanent bot detection. First 72 categories worked fine. Scraper continues to skip blocked categories; backfill script handles missing unit_prices without re-scraping.

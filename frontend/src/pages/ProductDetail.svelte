@@ -6,6 +6,7 @@
   let { onBack, onNavigate, productId } = $props()
   let data = $state(null)
   let imgError = $state(false)
+  let showPreview = $state(false)
 
   onMount(async () => {
     try {
@@ -58,7 +59,11 @@
             class="thumb"
             src={product.thumbnail_url}
             alt={product.name}
+            onclick={() => showPreview = true}
             onerror={() => imgError = true}
+            role="button"
+            tabindex="0"
+            onkeydown={(e) => { if (e.key === 'Enter') showPreview = true }}
           />
         {/if}
         <div class="hero-info">
@@ -136,6 +141,13 @@
       {/if}
     </div>
   {/if}
+
+  {#if showPreview && product?.thumbnail_url}
+    <div class="preview-overlay" onclick={() => showPreview = false} onkeydown={(e) => { if (e.key === 'Escape') showPreview = false }} role="button" tabindex="0">
+      <img class="preview-img" src={product.thumbnail_url} alt={product.name} />
+      <button class="preview-close" onclick={() => showPreview = false}>✕</button>
+    </div>
+  {/if}
 </div>
 
 <style>
@@ -155,7 +167,10 @@
     flex-shrink: 0;
     background: #fff;
     box-shadow: var(--shadow);
+    cursor: pointer;
+    transition: transform 0.15s;
   }
+  .thumb:hover { transform: scale(1.05); }
   .hero-info { flex: 1; }
   h1 { margin: 0 0 8px; font-size: 1.4rem; }
   .detail-meta { display: flex; flex-direction: column; gap: 3px; }
@@ -226,4 +241,38 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
+  .preview-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.8);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    cursor: pointer;
+  }
+  .preview-img {
+    max-width: 90vw;
+    max-height: 90vh;
+    object-fit: contain;
+    border-radius: 8px;
+    background: #fff;
+  }
+  .preview-close {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    background: rgba(0,0,0,0.5);
+    color: #fff;
+    border: none;
+    border-radius: 50%;
+    width: 40px;
+    height: 40px;
+    font-size: 1.2rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .preview-close:hover { background: rgba(0,0,0,0.8); }
 </style>

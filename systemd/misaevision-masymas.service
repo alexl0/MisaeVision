@@ -1,0 +1,7 @@
+[Unit]
+Description=MisaeVision daily Masymas price scrape
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/al/Projects/MisaeVision
+ExecStart=/home/al/Projects/MisaeVision/venv/bin/python3 sources/masymas_online.py
