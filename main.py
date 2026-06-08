@@ -55,7 +55,6 @@ def search(
 
     where = " AND ".join(conditions)
     dir = "ASC" if order == "asc" else "DESC"
-    nulls = "NULLS LAST" if sort_by in ("price", "unit_price") else ""
 
     sort_col = sort_by
     if sort_by == "supermarket":
@@ -63,9 +62,13 @@ def search(
     elif sort_by == "name":
         sort_col = "p.name"
     elif sort_by == "unit_price":
-        sort_col = "lp.unit_price"
+        sort_col = "NULLIF(lp.unit_price, 0)"
+        nulls = "NULLS LAST"
     elif sort_by == "price":
-        sort_col = "lp.price"
+        sort_col = "NULLIF(lp.price, 0)"
+        nulls = "NULLS LAST"
+    else:
+        nulls = ""
 
     query = f"""
     WITH lp AS (
