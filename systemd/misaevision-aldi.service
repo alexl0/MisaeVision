@@ -4,4 +4,4 @@ Description=MisaeVision daily Aldi price scrape
 [Service]
 Type=oneshot
 WorkingDirectory=/home/al/Projects/MisaeVision
-ExecStart=/home/al/Projects/MisaeVision/venv/bin/python3 sources/aldi.py
+ExecStart=/home/al/Projects/MisaeVision/venv/bin/python3 sources/aldi/scraper.py

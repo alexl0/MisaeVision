@@ -15,3 +15,5 @@ opencode_sessions/*
 # Scraper runtime artifacts (checkpoints + logs, not categories cache)
 sources/*_checkpoint.json
 sources/*_scrape.log
+sources/*/checkpoint.json
+sources/*/scrape.log

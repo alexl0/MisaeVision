@@ -4,4 +4,4 @@ Description=MisaeVision daily Bon Preu price scrape
 [Service]
 Type=oneshot
 WorkingDirectory=/home/al/Projects/MisaeVision
-ExecStart=/home/al/Projects/MisaeVision/venv/bin/python3 sources/bonpreu.py
+ExecStart=/home/al/Projects/MisaeVision/venv/bin/python3 sources/bonpreu/scraper.py

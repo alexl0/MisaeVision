@@ -3,8 +3,8 @@ Description=MisaeVision Lidl flyer download, price scrape, and vision pipeline
 
 [Service]
 Type=oneshot
-ExecStart=/home/al/Projects/MisaeVision/venv/bin/python3 /home/al/Projects/MisaeVision/sources/lidl.py --daily
-ExecStart=/home/al/Projects/MisaeVision/venv/bin/python3 /home/al/Projects/MisaeVision/sources/lidl_flyers.py --daily
-ExecStart=/home/al/Projects/MisaeVision/venv/bin/python3 /home/al/Projects/MisaeVision/sources/lidl_vision.py --daily
+ExecStart=/home/al/Projects/MisaeVision/venv/bin/python3 /home/al/Projects/MisaeVision/sources/lidl/scraper.py --daily
+ExecStart=/home/al/Projects/MisaeVision/venv/bin/python3 /home/al/Projects/MisaeVision/sources/lidl/flyers.py --daily
+ExecStart=/home/al/Projects/MisaeVision/venv/bin/python3 /home/al/Projects/MisaeVision/sources/lidl/vision.py --daily
 WorkingDirectory=/home/al/Projects/MisaeVision/sources
 User=al

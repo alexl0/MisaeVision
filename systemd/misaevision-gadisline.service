@@ -4,4 +4,4 @@ Description=MisaeVision daily Gadisline price scrape
 [Service]
 Type=oneshot
 WorkingDirectory=/home/al/Projects/MisaeVision
-ExecStart=/home/al/Projects/MisaeVision/venv/bin/python3 sources/gadisline.py
+ExecStart=/home/al/Projects/MisaeVision/venv/bin/python3 sources/gadisline/scraper.py
