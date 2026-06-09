@@ -108,7 +108,7 @@
             {/if}
             <span class="price">{Number(p.price).toFixed(2)}€</span>
             {#if p.unit_price}
-              <span class="unit-price">{Number(p.unit_price).toFixed(2)}€/{p.unit || 'kg'}</span>
+              <span class="unit-price">{Number(p.unit_price).toFixed(2)}€/{product?.unit || 'kg'}</span>
               <span class="badge badge-up-source badge-{p.unit_price_source || 'unknown'}">{p.unit_price_source === 'web' ? 'Web' : p.unit_price_source === 'calculated' ? 'Calc' : ''}</span>
             {/if}
             {#if p.is_promotion}
