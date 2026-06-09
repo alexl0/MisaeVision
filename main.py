@@ -25,6 +25,7 @@ def search(
     q: str = Query(min_length=1),
     supermarkets: str = None,
     brand: str = None,
+    category_id: str = None,
     sort_by: str = Query(default="unit_price", pattern="^(price|unit_price|name|supermarket)$"),
     order: str = Query(default="asc", pattern="^(asc|desc)$"),
     limit: int = 20,
@@ -54,6 +55,10 @@ def search(
         conditions.append("p.brand ILIKE %s")
         params.append(f"%{brand}%")
 
+    if category_id:
+        conditions.append("p.category_id = %s::uuid")
+        params.append(category_id)
+
     where = " AND ".join(conditions)
     dir = "ASC" if order == "asc" else "DESC"
 
@@ -82,7 +87,7 @@ def search(
         JOIN stores s ON pr.store_id = s.id
         ORDER BY pr.product_id, pr.captured_at DESC
     )
-    SELECT p.id, p.name, p.brand, p.category_name, p.unit, p.thumbnail_url, p.source_url,
+    SELECT p.id, p.name, p.brand, p.category_name, p.category_id, p.unit, p.thumbnail_url, p.source_url,
            p.supermarket, p.source, lp.price, lp.old_price, lp.unit_price, lp.unit_price_source, lp.chain
     FROM products p
     LEFT JOIN lp ON lp.product_id = p.id
