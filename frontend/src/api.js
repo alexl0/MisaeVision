@@ -41,3 +41,8 @@ export async function getMatchings(page = 1, perPage = 50) {
   const r = await fetch(`${BASE}/matchings?page=${page}&per_page=${perPage}`)
   return r.json()
 }
+
+export async function getStats() {
+  const r = await fetch(`${BASE}/stats`)
+  return r.json()
+}

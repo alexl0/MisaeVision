@@ -1,5 +1,16 @@
 <script>
+  import { onMount } from 'svelte'
   import { page } from '../stores.js'
+  import { getStats } from '../api.js'
+
+  let totalProducts = $state(null)
+
+  onMount(async () => {
+    try {
+      const data = await getStats()
+      totalProducts = data.total?.products || null
+    } catch (e) { /* ignore */ }
+  })
 </script>
 
 <div class="welcome">
@@ -13,7 +24,7 @@
     <div class="card" onclick={() => page.set('search')} onkeydown={(e) => { if (e.key === 'Enter') page.set('search') }} role="button" tabindex="0">
       <span class="card-icon">🔍</span>
       <h2>Buscar productos</h2>
-      <p>Encuentra cualquier producto y compara precios entre Mercadona, Alimerka, Alcampo y Lidl.</p>
+      <p>Encuentra cualquier producto y compara precios entre supermercados.</p>
     </div>
     <div class="card" onclick={() => page.set('cart')} onkeydown={(e) => { if (e.key === 'Enter') page.set('cart') }} role="button" tabindex="0">
       <span class="card-icon">🛒</span>
@@ -25,10 +36,15 @@
       <h2>Agrupaciones</h2>
       <p>Productos equivalentes detectados automáticamente entre diferentes cadenas.</p>
     </div>
+    <div class="card" onclick={() => page.set('stats')} onkeydown={(e) => { if (e.key === 'Enter') page.set('stats') }} role="button" tabindex="0">
+      <span class="card-icon">📊</span>
+      <h2>Estadísticas</h2>
+      <p>Visión general de productos, precios, cobertura y calidad de los datos.</p>
+    </div>
   </div>
 
   <div class="footer">
-    <p><strong>23.233 productos</strong> · 4 supermercados · Código abierto</p>
+    <p><strong>{totalProducts ? totalProducts.toLocaleString() : '…'} productos</strong> · 4+ supermercados · Código abierto</p>
     <p class="small">Los precios se actualizan a diario. Proyecto comunitario y sin ánimo de lucro.</p>
   </div>
 </div>

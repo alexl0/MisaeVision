@@ -154,10 +154,87 @@ def product_detail(product_id: str):
 def list_supermarkets():
     conn = db()
     cur = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
-    cur.execute("SELECT DISTINCT supermarket FROM products WHERE supermarket IS NOT NULL ORDER BY supermarket")
-    results = cur.fetchall()
+    cur.execute("""SELECT supermarket, COUNT(*) as product_count
+        FROM products WHERE supermarket IS NOT NULL
+        GROUP BY supermarket ORDER BY supermarket""")
+    rows = cur.fetchall()
     conn.close()
-    return {"supermarkets": [r["supermarket"] for r in results]}
+    return {"supermarkets": [{"name": r["supermarket"], "count": r["product_count"]} for r in rows]}
+
+
+@app.get("/api/stats")
+def get_stats():
+    conn = db()
+    try:
+        cur = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+        total = {}
+        cur.execute("SELECT COUNT(*) FROM products")
+        total["products"] = cur.fetchone()["count"]
+        cur.execute("SELECT COUNT(*) FROM prices")
+        total["prices"] = cur.fetchone()["count"]
+        cur.execute("""SELECT COUNT(*) FROM products
+            WHERE thumbnail_url IS NOT NULL AND thumbnail_url != ''""")
+        total["with_image"] = cur.fetchone()["count"]
+        cur.execute("""SELECT COUNT(*) FROM products
+            WHERE source_url IS NOT NULL AND source_url != ''""")
+        total["with_url"] = cur.fetchone()["count"]
+        cur.execute("""SELECT COUNT(*) FROM products
+            WHERE brand IS NOT NULL AND brand != ''""")
+        total["with_brand"] = cur.fetchone()["count"]
+        cur.execute("""SELECT COUNT(*) FROM products
+            WHERE unit IS NOT NULL""")
+        total["with_unit"] = cur.fetchone()["count"]
+        cur.execute("""SELECT COUNT(*) FROM prices
+            WHERE unit_price IS NOT NULL AND unit_price > 0
+            AND unit_price_source = 'web'""")
+        total["unit_price_web"] = cur.fetchone()["count"]
+        cur.execute("""SELECT COUNT(*) FROM prices
+            WHERE unit_price IS NOT NULL AND unit_price > 0
+            AND unit_price_source = 'calculated'""")
+        total["unit_price_calculated"] = cur.fetchone()["count"]
+
+        by_store = []
+        cur.execute("""SELECT DISTINCT supermarket FROM products
+            WHERE supermarket IS NOT NULL ORDER BY supermarket""")
+        supermarkets = [r["supermarket"] for r in cur.fetchall()]
+        for s in supermarkets:
+            info = {"name": s}
+            cur.execute("SELECT COUNT(*) FROM products WHERE supermarket = %s", (s,))
+            info["products"] = cur.fetchone()["count"]
+            cur.execute("""SELECT COUNT(*) FROM prices p
+                JOIN products pr ON p.product_id = pr.id
+                WHERE pr.supermarket = %s""", (s,))
+            info["prices"] = cur.fetchone()["count"]
+            cur.execute("""SELECT COUNT(*) FROM products WHERE supermarket = %s
+                AND thumbnail_url IS NOT NULL AND thumbnail_url != ''""", (s,))
+            info["with_image"] = cur.fetchone()["count"]
+            cur.execute("""SELECT COUNT(*) FROM products WHERE supermarket = %s
+                AND unit IS NOT NULL""", (s,))
+            info["with_unit"] = cur.fetchone()["count"]
+            cur.execute("""SELECT COUNT(*) FROM products WHERE supermarket = %s
+                AND brand IS NOT NULL AND brand != ''""", (s,))
+            info["with_brand"] = cur.fetchone()["count"]
+            cur.execute("""SELECT COUNT(*) FROM prices p
+                JOIN products pr ON p.product_id = pr.id
+                WHERE pr.supermarket = %s AND p.unit_price IS NOT NULL AND p.unit_price > 0
+                AND p.unit_price_source = 'web'""", (s,))
+            info["unit_price_web"] = cur.fetchone()["count"]
+            cur.execute("""SELECT COUNT(*) FROM prices p
+                JOIN products pr ON p.product_id = pr.id
+                WHERE pr.supermarket = %s AND p.unit_price IS NOT NULL AND p.unit_price > 0
+                AND p.unit_price_source = 'calculated'""", (s,))
+            info["unit_price_calculated"] = cur.fetchone()["count"]
+
+            cur.execute("""SELECT category_name, COUNT(*) as cnt
+                FROM products WHERE supermarket = %s AND category_name IS NOT NULL
+                GROUP BY category_name ORDER BY cnt DESC LIMIT 20""", (s,))
+            info["categories"] = [{"name": r["category_name"], "count": r["cnt"]} for r in cur.fetchall()]
+
+            by_store.append(info)
+
+        return {"total": total, "by_store": by_store}
+    finally:
+        conn.close()
 
 
 @app.post("/api/cart/optimize")

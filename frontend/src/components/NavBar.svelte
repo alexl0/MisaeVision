@@ -10,6 +10,9 @@
     <strong>MisaeVision</strong>
   </button>
   <div class="links">
+    <button class="btn btn-outline btn-sm" onclick={() => page.set('stats')}>
+      Estadísticas
+    </button>
     <button class="btn btn-outline btn-sm" onclick={() => page.set('matchings')}>
       Agrupaciones
     </button>

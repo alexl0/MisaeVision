@@ -24,7 +24,7 @@
   onMount(async () => {
     try {
       const data = await getSupermarkets()
-      supermarkets = data.supermarkets || []
+      supermarkets = (data.supermarkets || []).map(s => typeof s === 'string' ? { name: s, count: 0 } : s)
     } catch (e) { /* ignore */ }
     const saved = get(searchState)
     if (saved.query) {
@@ -122,8 +122,8 @@
     <div class="supermarket-checks">
       {#each supermarkets as s}
         <label class="check-label">
-          <input type="checkbox" checked={selectedSupermarkets.includes(s)} onchange={() => toggleSupermarket(s)} />
-          <span>{s}</span>
+          <input type="checkbox" checked={selectedSupermarkets.includes(s.name)} onchange={() => toggleSupermarket(s.name)} />
+          <span>{s.name} <small>({s.count})</small></span>
         </label>
       {/each}
     </div>

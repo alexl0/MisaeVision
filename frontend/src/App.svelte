@@ -6,6 +6,7 @@
   import ShoppingList from './pages/ShoppingList.svelte'
   import Matchings from './pages/Matchings.svelte'
   import Home from './pages/Home.svelte'
+  import Stats from './pages/Stats.svelte'
 
   let current = $state('home')
   let detailId = $state(null)
@@ -39,6 +40,8 @@
     <ShoppingList {onNavigate} />
   {:else if current === 'matchings'}
     <Matchings {onNavigate} />
+  {:else if current === 'stats'}
+    <Stats />
   {/if}
 </main>
 
