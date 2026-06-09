@@ -53,8 +53,8 @@
   .welcome { max-width: 700px; margin: 0 auto; padding: 40px 16px; text-align: center; }
   .hero { margin-bottom: 40px; }
   .hero-img {
-    width: 200px;
-    height: auto;
+    height: 280px;
+    width: auto;
     border-radius: 16px;
     margin-bottom: 12px;
     box-shadow: var(--shadow);

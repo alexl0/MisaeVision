@@ -50,8 +50,8 @@
   .logo-img {
     width: 36px;
     height: 36px;
-    border-radius: 50%;
-    object-fit: cover;
+    border-radius: 8px;
+    object-fit: contain;
   }
   .links { display: flex; gap: 8px; }
 </style>

@@ -3,10 +3,16 @@
   import { getStats } from '../api.js'
 
   let stats = $state(null)
+  let collapsed = $state({})
+
+  function toggle(storeName) {
+    collapsed[storeName] = !collapsed[storeName]
+  }
 
   onMount(async () => {
     try {
       stats = await getStats()
+      stats.by_store.forEach(s => { collapsed[s.name] = true })
     } catch (e) {
       stats = { error: 'Error al cargar estadísticas' }
     }
@@ -107,17 +113,21 @@
           </div>
         </div>
         {#if store.categories.length > 0}
-          <h3>Categorías principales</h3>
-          <table class="cat-table">
-            <tbody>
-              {#each store.categories as cat}
-                <tr>
-                  <td class="cat-name">{cat.name}</td>
-                  <td class="cat-count">{cat.count}</td>
-                </tr>
-              {/each}
-            </tbody>
-          </table>
+          <button class="collapse-btn" onclick={() => toggle(store.name)}>
+            {collapsed[store.name] ? '▶' : '▼'} {store.categories.length} categorías
+          </button>
+          {#if !collapsed[store.name]}
+            <table class="cat-table">
+              <tbody>
+                {#each store.categories as cat}
+                  <tr>
+                    <td class="cat-name">{cat.name}</td>
+                    <td class="cat-count">{cat.count}</td>
+                  </tr>
+                {/each}
+              </tbody>
+            </table>
+          {/if}
         {/if}
       </section>
     {/each}
@@ -196,5 +206,19 @@
     text-align: right;
     color: var(--green);
     font-weight: 600;
+  }
+  .collapse-btn {
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 4px 12px;
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+    cursor: pointer;
+    margin: 8px 0;
+  }
+  .collapse-btn:hover {
+    border-color: var(--green);
+    color: var(--green);
   }
 </style>

@@ -233,7 +233,7 @@ def get_stats():
 
             cur.execute("""SELECT category_name, COUNT(*) as cnt
                 FROM products WHERE supermarket = %s AND category_name IS NOT NULL
-                GROUP BY category_name ORDER BY cnt DESC LIMIT 20""", (s,))
+                GROUP BY category_name ORDER BY cnt DESC""", (s,))
             info["categories"] = [{"name": r["category_name"], "count": r["cnt"]} for r in cur.fetchall()]
 
             by_store.append(info)
