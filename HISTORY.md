@@ -177,3 +177,56 @@
 - Both: `.product-item.big-item` + `.item-type-N` containers, `data-metrics` JSON, `?pageNumber=N` pagination.
 - Both: No bot protection detected. Products SSR in HTML. Identical URL structure.
 - Both: Occasional read timeouts (Eroski server load). Retry logic handles these.
+
+## 2026-06-08: Bugfixes + Stats page
+
+### Critical alimerka fixes
+- `clean_old_prices()` never committed — `DELETE` ran but got rolled back on `conn.close()`.
+  Fixed: added `conn.commit()` after delete in alimerka, lidl, and alcampo.
+- `if up_str:` block was at module level (indentation 0) — never executed inside `_insert_product`.
+  Fixed: moved inside the method.
+- Added `--force` flag: `ON CONFLICT DO UPDATE` overwrites today's prices for testing.
+- `/100ml` and `/100g` scaling: detected from `unit_price_str`, multiplies by 10 (e.g., `1,06€/100ml` → `10.6€/l`).
+
+### Stats page
+- `/api/stats` endpoint: totals (products, prices, images, brands, URLs, unit_price breakdown) + per-store breakdown with top-20 categories.
+- New `Stats.svelte` page with stat cards and tables.
+- NavBar button + Home card.
+
+### UI improvements
+- Search: default sort by €/kg ASC, NULLS LAST.
+- Multi-select supermarket checkboxes (instead of single-select dropdown).
+- Image preview: clickable thumbnail → full-screen overlay.
+- Pagination: `/api/search` accepts `offset`, returns `total` count. "Load more" button.
+- Logo branding: `logo.jpg` (NavBar circle, favicon) + `banner.jpg` (Home hero).
+
+## 2026-06-09: Category filter + file reorganization + infrastructure
+
+### Eroski category filter
+- Added `ALLOWED_TOP_CATEGORIES` in `eroski_base.py`: 10 food/grocery top-level categories.
+- 1,531 URLs → 930 kept, 601 filtered out (electronics, furniture, etc.).
+- `sources/eroski_cleanup_nonfood.py`: removed 105,626 non-food Eroski products from DB.
+
+### File reorganization
+All scrapers moved to per-supermarket subdirectories:
+```
+sources/mercadona/scraper.py    sources/eroski/scraper.py
+sources/alimerka/scraper.py     sources/familia/scraper.py
+sources/alcampo/scraper.py      sources/lidl/{scraper,fyers,vision}.py
+sources/bonpreu/scraper.py      sources/aldi/scraper.py
+sources/gadisline/scraper.py    sources/masymas/{scraper,fyers,vision}.py
+```
+- `eroski_base.py` extracted from original `eroski.py`, uses `EROSKI_CACHE_DIR` env var.
+- `sources/category.py`: shared `ensure()` helper for category upsert.
+- All scrapers now populate `categories` table with proper hierarchy + `parent_id`.
+- Products store `category_id` FK pointing to the correct leaf category.
+- `/api/search` accepts optional `?category_id=<uuid>` filter.
+- All 10 systemd `.service` files updated with new paths.
+
+### Infrastructure
+- Codeberg repo created: `git@codeberg.org:lokine/MisaeVision.git` (private backup).
+- Domain purchased: `misaevision.com` via Njalla (15€/year, XMR).
+- Cloudflare account set up with `misaevision.com`.
+- Nameservers changed: Njalla → Cloudflare (`armando.ns.cloudflare.com`, `paige.ns.cloudflare.com`).
+- Persistent tunnel created: `cloudflared tunnel create misaevision`.
+- DNS record routed: `cloudflared tunnel route dns misaevision misaevision.com`.

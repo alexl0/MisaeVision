@@ -119,3 +119,38 @@
 
 ### Eroski 403 blocking
 - Eroski started returning 403 for categories ~73+ during re-scrape. Unknown if temporary rate limit or permanent bot detection. First 72 categories worked fine. Scraper continues to skip blocked categories; backfill script handles missing unit_prices without re-scraping.
+
+## 2026-06-09: Infrastructure + category refactor
+
+### Domain: misaevision.com via Njalla (15€/yr, XMR)
+- Njalla chosen as registrar for privacy (no KYC, XMR payment, Nevis jurisdiction).
+- `.com` at 15€/year (cheaper than `.xyz` at 30€).
+- **Risk accepted**: Njalla is the technical owner, but domain can be transferred out when needed.
+- Cloudflare configured for DNS + DDoS protection + SSL (free tier).
+- Tunnel: `cloudflared` persistent tunnel using `misaevision.com`.
+- Spamhaus concern: only affects email, not web traffic. Irrelevant for this project.
+
+### Codeberg for git backup (private repo)
+- Codeberg (Forgejo) chosen over GitHub (Microsoft) and GitLab (not self-hosted).
+- Scrapers are PRIVATE to prevent supermarkets from detecting and blocking.
+- Woodpecker CI available for future automation.
+- Repo pushed with `--force` to overwrite Codeberg's default README.
+
+### Category system
+- `sources/category.py`: shared `ensure(conn, name, parent_id, supermarket)` helper.
+- Every scraper now inserts its hierarchy into `categories` table.
+- Products store `category_id` FK for relational lookups.
+- `/api/search` accepts `?category_id=` filter parameter.
+- Design: per-supermarket hierarchies (no cross-supermarket normalization yet).
+- Future possibility: use the matcher to infer normalized categories across supermarkets.
+
+### File reorganization
+- All scrapers moved to per-supermarket subdirectories under `sources/`.
+- `eroski_base.py` extracted as shared Eroski/Familia module.
+- Cache/log/checkpoint files move alongside their scraper dirs.
+- All systemd `.service` files updated.
+
+### Eroski category filter
+- `ALLOWED_TOP_CATEGORIES` blocks electronics, furniture, DIY, toys, stationery.
+- 1,531 → 930 categories (601 filtered).
+- 105,626 non-food products cleaned from DB.

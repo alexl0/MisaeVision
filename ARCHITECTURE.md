@@ -38,10 +38,10 @@ Open-source supermarket price comparison app. User enters a shopping list, app f
 
 ## Data Model (current)
 
-- **Product**: id (UUID), name, category_id, brand, unit, thumbnail_url, source, external_id
+- **Product**: id (UUID), name, category_id, category_name, brand, unit, thumbnail_url, source, external_id
 - **Price**: product_id, store_id, price, unit_price, captured_at, is_promotion, promotion_details, source_trust
 - **Store**: id, name, chain, country, region, source_priority
-- **Category**: id, name, parent_id, supermarket
+- **Category**: id, name, parent_id, supermarket (per-supermarket hierarchies)
 - **User**: id, identity_hash, trust_score (not yet used in MVP)
 
 ## Infrastructure

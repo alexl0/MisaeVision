@@ -11,9 +11,6 @@ sudo pacman -S postgresql
 # Python 3.11+ (system) + pip
 sudo pacman -S python python-pip
 
-# Optional: PostgreSQL dev headers (needed if psycopg2 fails to build)
-sudo pacman -S postgresql-libs
-
 # Node.js + npm (for Svelte frontend build)
 sudo pacman -S nodejs npm
 
@@ -37,53 +34,90 @@ PGPASSWORD=misae psql -h localhost -U misae -d misaevision -f schema.sql
 python3 -m venv venv
 venv/bin/pip install psycopg2-binary requests uvicorn fastapi pillow
 
-# Playwright (for Lidl flyers)
+# Playwright (for Eroski/Familia category discovery, Lidl flyers)
 venv/bin/pip install playwright
 venv/bin/python3 -m playwright install chromium
 ```
 
 ## 4. Run Scrapers
 
-```bash
-# Run once (all use requests, no browser needed)
-venv/bin/python3 sources/mercadona.py      # ~4,403 products
-venv/bin/python3 sources/alimerka.py --daily  # ~7,201 products
-venv/bin/python3 sources/alcampo.py --daily   # ~14,286 products
-venv/bin/python3 sources/bonpreu.py           # ~3,280 products
-venv/bin/python3 sources/eroski.py            # ~4,113+ products (slow, checkpoint/resume)
+Each scraper lives in its own subdirectory under `sources/`:
 
-# Runs that need Playwright (first time requires browser)
-venv/bin/python3 sources/lidl.py             # 9 deals (homepage SSR)
-venv/bin/python3 sources/lidl_flyers.py      # download flyer images
-venv/bin/python3 sources/lidl_vision.py      # extract products via Qwen VL
-venv/bin/python3 sources/aldi.py             # ~161 offers (4 date anchors)
-venv/bin/python3 sources/gadisline.py        # ~12,020 products (Next.js + API)
-venv/bin/python3 sources/familia.py          # ~785 categories (Tapestry, like Eroski)
+```bash
+venv/bin/python3 sources/mercadona/scraper.py      # ~4,406 products
+venv/bin/python3 sources/alimerka/scraper.py --daily  # ~7,238 products
+venv/bin/python3 sources/alcampo/scraper.py --daily   # ~15,105 products
+venv/bin/python3 sources/bonpreu/scraper.py           # ~3,280 products
+venv/bin/python3 sources/eroski/scraper.py            # Eroski (checkpoint/resume)
+venv/bin/python3 sources/familia/scraper.py           # Familia (checkpoint/resume)
+
+# Scrapers that need Playwright:
+venv/bin/python3 sources/lidl/scraper.py             # Lidl homepage deals
+venv/bin/python3 sources/lidl/flyers.py              # Lidl flyer images
+venv/bin/python3 sources/lidl/vision.py              # Lidl flyer OCR (Qwen VL)
+venv/bin/python3 sources/aldi/scraper.py             # ~161 offers
+venv/bin/python3 sources/gadisline/scraper.py        # ~12,020 products
+venv/bin/python3 sources/masymas/scraper.py          # ~6,855 products
 ```
 
-### Eroski / Familia Online — checkpoint & logs
+### Shared helpers
+
+- `sources/category.py` — `ensure(conn, name, parent_id, supermarket)` — upsert categories into DB
+- `sources/eroski_base.py` — shared scraping logic for Eroski and Familia (Apache Tapestry 5)
+
+### Category filter (Eroski only)
+
+Eroski scrapes ~1,500 category URLs. To skip non-grocery categories (electronics, furniture, etc.),
+the scraper filters to 10 allowed top-level categories defined in `ALLOWED_TOP_CATEGORIES`:
+
+```python
+ALLOWED_TOP_CATEGORIES = {
+    "alimentacion", "frescos", "higiene-y-belleza", "bebidas",
+    "dulces-y-desayuno", "limpieza", "congelados",
+    "bebe", "parafarmacia", "mascotas",
+}
+```
+
+To clean up existing non-grocery products from the DB (one-time):
+
+```bash
+source venv/bin/activate
+python3 sources/eroski_cleanup_nonfood.py
+```
+
+### Eroski / Familia — checkpoint & logs
 
 These scrapers save progress every category. If they crash mid-way, the next run resumes automatically:
 
-- **Log file** (timestamped): `sources/{store}_scrape.log`
-- **Checkpoint** (auto-resume): `sources/{store}_checkpoint.json`
-- View live output via systemd: `journalctl --user -u eroski-scraper.service -f`
-- Refresh category cache: `python3 sources/eroski.py --redownload-cache`
+- **Log file**: `sources/eroski/eroski_scrape.log` (or `sources/familia/familia_scrape.log`)
+- **Checkpoint**: `sources/eroski/eroski_checkpoint.json` (auto-resume)
+- **Category cache**: `sources/eroski/eroski_categories.json` (discovered URLs, reusable)
+- Refresh category cache: `venv/bin/python3 sources/eroski/scraper.py --redownload-cache`
 
 ## 5. Frontend (Svelte 5 + Vite)
 
 ```bash
-# Development (hot reload, proxy API to :8000)
+# Development (hot reload, proxies /api to :8000)
 cd frontend && npm run dev   # → http://localhost:5173
 
 # Production build (output to frontend/static/)
 cd frontend && npm run build
 ```
 
+Note: `vite.config.js` has `emptyOutDir: true`, so each build wipes `frontend/static/`.
+Static assets like images must be copied back after build:
+
+```bash
+cp logo/misae-sharingan-logo.jpg frontend/static/logo.jpg
+cp logo/misae-sharingan-banda-ninja-supermercado.jpg frontend/static/banner.jpg
+```
+
+Images in `frontend/public/` are served by Vite dev server (localhost:5173) automatically.
+
 ## 6. Run FastAPI Backend
 
 ```bash
-# Development
+# Development (auto-reload)
 source venv/bin/activate
 uvicorn main:app --host 0.0.0.0 --port 8000 --reload
 
@@ -97,27 +131,77 @@ The frontend (if built) is served at `http://localhost:8000/`.
 
 ## 7. Public Access via Cloudflare Tunnel
 
-```bash
-# Quick Tunnel (development, URL changes each time)
-cloudflared tunnel --url http://localhost:8000
+### Quick Tunnel (development, URL changes each restart)
 
-# Persistent tunnel (requires domain, future)
-cloudflared tunnel login
-cloudflared tunnel create misaevision
-cloudflared tunnel route dns misaevision midominio.xyz
-cloudflared tunnel run misaevision
+```bash
+cloudflared tunnel --url http://localhost:8000
+# → https://random-words.trycloudflare.com
 ```
+
+### Persistent Tunnel (with domain)
+
+```bash
+# 1. Authenticate cloudflared (opens browser to Cloudflare)
+cloudflared tunnel login
+
+# 2. Create a named tunnel
+cloudflared tunnel create misaevision
+# → Tunnel ID: 5e8d0ef1-3487-43d8-8e42-4d6905cbdb83
+
+# 3. Route the domain through the tunnel (adds DNS record in Cloudflare)
+cloudflared tunnel route dns misaevision misaevision.com
+
+# 4. Create config file ~/.cloudflared/config.yml:
+# tunnel: 5e8d0ef1-3487-43d8-8e42-4d6905cbdb83
+# credentials-file: /home/al/.cloudflared/5e8d0ef1-3487-43d8-8e42-4d6905cbdb83.json
+# ingress:
+#   - hostname: misaevision.com
+#     service: http://localhost:8000
+#   - service: http_status:404
+
+# 5. Run manually to test
+cloudflared tunnel run misaevision
+
+# 6. Install as system service (runs on boot)
+sudo cloudflared service install
+sudo systemctl start cloudflared
+```
+
+### DNS propagation
+
+After changing nameservers in Njalla to Cloudflare's, it can take 10 minutes to 2 hours for DNS to propagate globally. During this time `misaevision.com` may show "server not found" or the old Njalla page.
+
+Check propagation status:
+- Cloudflare dashboard: shows "Pending" → "Active" when nameservers are confirmed
+- Terminal: `dig misaevision.com NS` should show Cloudflare's nameservers
+- Tool: https://dnschecker.org
 
 ## 8. API Endpoints
 
 | Method | Path | Description |
 |--------|------|-------------|
 | GET | `/api/health` | Server status |
-| GET | `/api/supermarkets` | List supermarkets with data |
-| GET | `/api/search?q=leche&limit=20` | Search products (optional `&supermarket=alimerka`) |
+| GET | `/api/supermarkets` | List supermarkets with data + product counts |
+| GET | `/api/search?q=leche&limit=20` | Search products (optional `&supermarket=alimerka&category_id=<uuid>`) |
 | GET | `/api/products/{id}` | Product detail + price history |
+| GET | `/api/matchings` | Product matching groups (equivalent products across supermarkets) |
+| GET | `/api/cart/optimize?ids=id1,id2&supermarkets=mercadona,alcampo` | Cheapest combination |
+| GET | `/api/brands?q=danone` | Brand search |
+| GET | `/api/stats` | Global + per-store statistics |
 
-## 9. Daily Cron (Systemd Timers)
+### Search parameters
+
+| Param | Type | Description |
+|-------|------|-------------|
+| `q` | string | Search query (min 1 char) |
+| `limit` | int | Results per page (default 20) |
+| `offset` | int | Pagination offset |
+| `supermarket` | string | Filter by supermarket (comma-separated) |
+| `category_id` | UUID | Filter by category (from categories table) |
+| `sort` | string | `name`, `price`, `unit_price`, `supermarket` |
+| `order` | string | `asc` or `desc` |
+
+## 9. Daily Scrapers (Systemd Timers)
 
 ```bash
 # Copy all service + timer files
@@ -125,75 +209,144 @@ cp systemd/*.service systemd/*.timer ~/.config/systemd/user/
 systemctl --user daemon-reload
 
 # Enable all timers
-systemctl --user enable --now misaevision-mercadona.timer misaevision-alimerka.timer misaevision-lidl.timer misaevision-alcampo.timer misaevision-bonpreu.timer misaevision-aldi.timer misaevision-gadisline.timer misaevision-eroski.timer misaevision-familia.timer
+systemctl --user enable --now misaevision-mercadona.timer misaevision-alimerka.timer \
+  misaevision-lidl.timer misaevision-alcampo.timer misaevision-bonpreu.timer \
+  misaevision-aldi.timer misaevision-gadisline.timer misaevision-eroski.timer \
+  misaevision-familia.timer misaevision-masymas.timer
 ```
+
+**After file reorganization (June 2026)**: if you updated systemd service files from git,
+reload and re-enable:
+
+```bash
+cp systemd/*.service ~/.config/systemd/user/
+systemctl --user daemon-reload
+```
+
+### Timer schedule
 
 | Timer | Time | Scraper |
 |-------|------|---------|
-| mercadona | 06:00 (randomized ±30min) | `sources/mercadona.py` |
-| alimerka | 06:00 | `sources/alimerka.py --daily` |
-| eroski | 05:30 | `sources/eroski.py` (checkpoint/resume) |
-| familia | 05:45 | `sources/familia.py` (checkpoint/resume) |
-| lidl | 06:15 | `sources/lidl.py + lidl_flyers.py + lidl_vision.py` |
-| alcampo | 06:30 | `sources/alcampo.py --daily` |
-| bonpreu | 06:45 | `sources/bonpreu.py` |
-| aldi | 06:45 | `sources/aldi.py` |
-| gadisline | 06:45 | `sources/gadisline.py` |
+| mercadona | 06:00 (randomized ±30min) | `sources/mercadona/scraper.py` |
+| alimerka | 06:15 | `sources/alimerka/scraper.py --daily` |
+| lidl | 06:15 | `sources/lidl/scraper.py + flyers.py + vision.py` |
+| alimerka (daily) | 06:15 | `sources/alimerka/scraper.py --daily` |
+| eroski | 05:30 | `sources/eroski/scraper.py` |
+| familia | 05:45 | `sources/familia/scraper.py` |
+| alcampo | 06:30 | `sources/alcampo/scraper.py --daily` |
+| bonpreu | 06:45 | `sources/bonpreu/scraper.py` |
+| aldi | 06:45 | `sources/aldi/scraper.py` |
+| gadisline | 06:45 | `sources/gadisline/scraper.py` |
+| masymas | 06:00 | `sources/masymas/scraper.py` |
 
 ### Viewing scraper logs
 
-All scrapers log to:
-- **stdout** → captured by systemd journal: `journalctl --user -u misaevision-{name}.service -f`
-- **Eroski/Familia only** → also write to `sources/{store}_scrape.log` (timestamped)
-
-Check last run status:
 ```bash
-systemctl --user list-timers  # next run time
+# Via systemd journal (all scrapers)
+journalctl --user -u misaevision-{name}.service -f
+
+# Check last run status
+systemctl --user list-timers                  # next run time
 systemctl --user status misaevision-eroski.service  # last run result
-journalctl --user -u misaevision-alimerka.service --no-pager -n 20  # last 20 lines
+journalctl --user -u misaevision-alimerka.service --no-pager -n 20
+
+# Eroski/Familia also write to their own log files
+tail -f sources/eroski/eroski_scrape.log
 ```
 
-## 10. File Structure
+## 10. Database
+
+### Categories system
+
+Each scraper now populates the `categories` table with its own hierarchy:
+
+| Supermarket | Hierarchy | Levels |
+|-------------|-----------|--------|
+| Mercadona | API: section → main category → subcategory | 3 |
+| Alimerka | Numeric IDs (101 = parent of 10101) | 2 |
+| Alcampo | Full SSR tree | N |
+| Bon Preu | Full SSR tree | N |
+| Eroski/Familia | URL path segments (frescos/frutas/naranjas) | N |
+| Gadisline | 10 flat categories | 1 |
+| Masymas | Path hierarchy (frescos/frutas-y-verduras) | 2 |
+| Lidl/Aldi | Single-level per product | 1 |
+
+Products have both `category_id` (FK → categories) and `category_name` (denormalized string).
+
+### Backup
+
+```bash
+pg_dump -h localhost -U misae -d misaevision > misaevision_backup_$(date +%Y%m%d).sql
+```
+
+### Clean non-food Eroski products (run once after modifying categories)
+
+```bash
+source venv/bin/activate
+python3 sources/eroski_cleanup_nonfood.py
+```
+
+## 11. File Structure
 
 ```
 MisaeVision/
-├── main.py                 ← FastAPI backend
-├── schema.sql              ← PostgreSQL schema
+├── main.py                     ← FastAPI backend
+├── schema.sql                  ← PostgreSQL schema
+├── logo/                       ← Source images (logo, banner)
 ├── sources/
-│   ├── mercadona.py        ← Mercadona free API scraper (~4,403)
-│   ├── alimerka.py         ← Alimerka Demandware (~7,201)
-│   ├── alcampo.py          ← Alcampo SSR scraper (~14,286)
-│   ├── bonpreu.py          ← Bon Preu Next.js SSR (~3,280)
-│   ├── aldi.py             ← Aldi AEM + Playwright (~161)
-│   ├── gadisline.py        ← Gadisline Next.js + catalog API (~12,020)
-│   ├── eroski.py           ← Eroski Tapestry 5 SSR (checkpoint/resume)
-│   ├── familia.py          ← Familia Online (thin wrapper around eroski.py)
-│   ├── lidl.py             ← Lidl homepage deals (~9)
-│   ├── lidl_flyers.py      ← Lidl flyer downloader (Playwright)
-│   └── lidl_vision.py      ← Lidl flyer vision pipeline (Qwen VL)
+│   ├── __init__.py
+│   ├── category.py             ← Shared category helper (ensure/upsert)
+│   ├── eroski_base.py          ← Shared Eroski/Familia scraping logic
+│   ├── eroski_cleanup_nonfood.py ← Clean non-grocery Eroski products
+│   ├── backfill_unit_price.py
+│   ├── matcher_deepseek.py     ← Product matching via LLM
+│   ├── matcher_llm.py / matcher.py
+│   ├── mercadona/scraper.py
+│   ├── alimerka/scraper.py
+│   ├── alcampo/scraper.py
+│   ├── bonpreu/scraper.py
+│   ├── lidl/{scraper,fyers,vision}.py
+│   ├── aldi/scraper.py
+│   ├── gadisline/scraper.py
+│   ├── masymas/{scraper,fyers,vision}.py
+│   ├── eroski/{scraper.py, categories.json, checkpoint.json, scrape.log}
+│   ├── familia/{scraper.py, categories.json, checkpoint.json, scrape.log}
+│   └── rapidapi_deprecated/
 ├── frontend/
-│   ├── src/
-│   │   ├── App.svelte      ← Root component with router
-│   │   ├── pages/          ← Search, ProductDetail, ShoppingList
-│   │   ├── components/     ← NavBar, SearchBar, ProductCard
-│   │   ├── stores.js       ← Svelte stores (cart, page)
-│   │   ├── api.js          ← API client
-│   │   └── app.css         ← Global styles
-│   ├── static/             ← Built output (git ignored)
+│   ├── src/{App, pages/, components/, stores.js, api.js, app.css}
+│   ├── public/{logo.jpg, banner.jpg}          ← Dev server assets
+│   ├── static/                                 ← Built output (gitignored)
 │   ├── vite.config.js
 │   └── package.json
-├── systemd/                ← Timer + service files
-├── venv/                   ← Python venv (not committed)
-├── AGENTS.md               ← AI agent instructions
-├── ARCHITECTURE.md         ← System design
-├── DECISIONS.md            ← Engineering decisions
-├── HISTORY.md              ← Project narrative
-├── TASKS.md                ← Active tasks
-├── README.md               ← This file
-└── SETUP.md                ← Complete setup guide
+├── systemd/                    ← Timer + service files (all 10 scrapers)
+├── venv/                       ← Python venv (not committed)
+├── AGENTS.md
+├── ARCHITECTURE.md
+├── DECISIONS.md
+├── HISTORY.md
+├── TASKS.md
+├── README.md
+└── SETUP.md
 ```
 
-## 11. Troubleshooting
+## 12. Git Repository
+
+### Codeberg (backup)
+
+```bash
+git remote add codeberg https://codeberg.org/lokine/MisaeVision.git
+git push --force codeberg main
+```
+
+The repo is private — scrapers are not public to avoid supermarkets detecting them.
+
+### Token setup
+
+1. Codeberg → Settings → Applications → Generate Token
+2. Permission: `repository` (write)
+3. Use token as password when pushing
+
+## 13. Troubleshooting
 
 ### PostgreSQL won't start
 ```bash
@@ -206,11 +359,29 @@ lsof -i :8000
 kill <PID>
 ```
 
-### Scraper errors
-- Check the journal for the specific scraper: `journalctl --user -u misaevision-{name}.service --no-pager -n 50`
-- For Eroski/Familia: also check `sources/{store}_scrape.log`
-- Most scrapers are idempotent — re-running them upserts existing products and skips duplicates
-- Eroski/Familia save checkpoints, so a crashed run resumes from the last completed category
+### Images disappear after frontend build
+`vite.config.js` has `emptyOutDir: true`. Copy images back:
 
-### Eroski/Familia are very slow
-They have ~1500 categories to scan, most empty (parent cats). Each HTTP request has a 60s timeout with 3 retries. A full run takes 30-60 minutes. The checkpoint ensures it resumes where it left off if it crashes.
+```bash
+cp logo/*.jpg frontend/static/
+```
+
+### No images on Vite dev server (localhost:5173)
+Copy to `frontend/public/`:
+
+```bash
+cp logo/*.jpg frontend/public/
+```
+
+### Scraper errors
+```bash
+journalctl --user -u misaevision-{name}.service --no-pager -n 50
+# Eroski/Familia also write to their own log files
+```
+
+### Eroski is slow
+~930 food categories (filtered from 1,531 total). Each category makes multiple HTTP requests with 60s timeout and 3 retries. The checkpoint ensures resume on crash.
+
+### DNS not propagating
+After changing nameservers on Njalla, it can take up to 2 hours.
+Check: `dig misaevision.com NS` — should show Cloudflare's nameservers.
