@@ -6,7 +6,7 @@
 
 <nav>
   <button class="logo" onclick={goHome}>
-    <span class="icon">🥦</span>
+    <img class="logo-img" src="/logo.jpg" alt="MisaeVision" />
     <strong>MisaeVision</strong>
   </button>
   <div class="links">
@@ -43,7 +43,15 @@
     gap: 8px;
     cursor: pointer;
     color: var(--text);
+    background: none;
+    border: none;
+    padding: 0;
   }
-  .icon { font-size: 1.5rem; }
+  .logo-img {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    object-fit: cover;
+  }
   .links { display: flex; gap: 8px; }
 </style>

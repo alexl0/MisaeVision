@@ -15,7 +15,7 @@
 
 <div class="welcome">
   <div class="hero">
-    <span class="logo-large">🥦</span>
+    <img class="hero-img" src="/banner.jpg" alt="MisaeVision" />
     <h1>MisaeVision</h1>
     <p class="tagline">Compara precios de supermercados y ahorra</p>
   </div>
@@ -52,7 +52,13 @@
 <style>
   .welcome { max-width: 700px; margin: 0 auto; padding: 40px 16px; text-align: center; }
   .hero { margin-bottom: 40px; }
-  .logo-large { font-size: 4rem; display: block; margin-bottom: 8px; }
+  .hero-img {
+    width: 200px;
+    height: auto;
+    border-radius: 16px;
+    margin-bottom: 12px;
+    box-shadow: var(--shadow);
+  }
   h1 { font-size: 2rem; margin: 0 0 4px; color: var(--green); }
   .tagline { color: var(--text-secondary); font-size: 1.05rem; margin: 0; }
   .cards { display: flex; flex-direction: column; gap: 12px; max-width: 450px; margin: 0 auto; }

@@ -28,6 +28,7 @@ def search(
     sort_by: str = Query(default="unit_price", pattern="^(price|unit_price|name|supermarket)$"),
     order: str = Query(default="asc", pattern="^(asc|desc)$"),
     limit: int = 20,
+    offset: int = 0,
 ):
     conn = db()
     cur = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
@@ -70,6 +71,10 @@ def search(
     else:
         nulls = ""
 
+    count_params = params[:]
+    cur.execute(f"SELECT COUNT(*) FROM products p WHERE {where}", count_params)
+    total_count = cur.fetchone()["count"]
+
     query = f"""
     WITH lp AS (
         SELECT DISTINCT ON (pr.product_id) pr.product_id, pr.price, pr.old_price, pr.unit_price, pr.unit_price_source, s.chain
@@ -83,14 +88,15 @@ def search(
     LEFT JOIN lp ON lp.product_id = p.id
     WHERE {where}
     ORDER BY {sort_col} {dir} {nulls}
-    LIMIT %s
+    LIMIT %s OFFSET %s
     """
     params.append(str(limit))
+    params.append(str(offset))
 
     cur.execute(query, params)
     results = cur.fetchall()
     conn.close()
-    return {"query": q, "results": results, "count": len(results)}
+    return {"query": q, "results": results, "total": total_count, "limit": limit, "offset": offset}
 
 
 @app.get("/api/brands")

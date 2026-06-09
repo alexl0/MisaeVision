@@ -9,8 +9,12 @@
   let { onNavigate } = $props()
   let results = $state([])
   let loading = $state(false)
+  let loadingMore = $state(false)
   let hasSearched = $state(false)
+  let totalCount = $state(0)
+  let offset = $state(0)
   let query = $state('')
+  let hasMore = $derived(results.length < totalCount)
 
   let supermarkets = $state([])
   let selectedSupermarkets = $state([])
@@ -45,22 +49,41 @@
 
   async function handleSearch(q) {
     query = q
-    if (!q) { results = []; hasSearched = false; return }
+    if (!q) { results = []; hasSearched = false; totalCount = 0; offset = 0; return }
     loading = true
+    offset = 0
     try {
       const data = await search(q, {
         supermarkets: selectedSupermarkets.length > 0 ? selectedSupermarkets : undefined,
         brand: selectedBrand || undefined,
         sort_by: sortBy,
         order: sortOrder,
+        offset: 0,
       })
       results = data.results || []
+      totalCount = data.total || 0
       hasSearched = true
     } catch (e) {
       results = []
     } finally {
       loading = false
     }
+  }
+
+  async function loadMore() {
+    loadingMore = true
+    const newOffset = results.length
+    try {
+      const data = await search(query, {
+        supermarkets: selectedSupermarkets.length > 0 ? selectedSupermarkets : undefined,
+        brand: selectedBrand || undefined,
+        sort_by: sortBy,
+        order: sortOrder,
+        offset: newOffset,
+      })
+      results = [...results, ...(data.results || [])]
+    } catch (e) { /* ignore */ }
+    finally { loadingMore = false }
   }
 
   function toggleSupermarket(name) {
@@ -176,6 +199,13 @@
         />
       {/each}
     </div>
+    {#if hasMore}
+      <div class="load-more-wrap">
+        <button class="btn btn-primary load-more" onclick={loadMore} disabled={loadingMore}>
+          {loadingMore ? 'Cargando…' : `Cargar más (${results.length} de ${totalCount})`}
+        </button>
+      </div>
+    {/if}
   {/if}
 </div>
 
@@ -267,5 +297,12 @@
   }
   .check-label input {
     accent-color: var(--green);
+  }
+  .load-more-wrap {
+    text-align: center;
+    margin-top: 20px;
+  }
+  .load-more {
+    padding: 10px 32px;
   }
 </style>
