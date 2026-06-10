@@ -22,10 +22,11 @@ def db():
 
 @app.get("/api/search")
 def search(
-    q: str = Query(min_length=1),
+    q: str = Query(default="", min_length=0),
     supermarkets: str = None,
     brand: str = None,
     category_id: str = None,
+    category_name: str = None,
     sort_by: str = Query(default="unit_price", pattern="^(price|unit_price|name|supermarket)$"),
     order: str = Query(default="asc", pattern="^(asc|desc)$"),
     limit: int = 20,
@@ -36,13 +37,14 @@ def search(
 
     conditions = []
     params = []
-    words = [w for w in q.split() if w]
-    for word in words:
-        like = f"%{word}%"
-        conditions.append(
-            "(unaccent(p.name) ILIKE unaccent(%s) OR unaccent(p.brand) ILIKE unaccent(%s) OR unaccent(p.supermarket) ILIKE unaccent(%s))"
-        )
-        params.extend([like, like, like])
+    if q:
+        words = [w for w in q.split() if w]
+        for word in words:
+            like = f"%{word}%"
+            conditions.append(
+                "(unaccent(p.name) ILIKE unaccent(%s) OR unaccent(p.brand) ILIKE unaccent(%s) OR unaccent(p.supermarket) ILIKE unaccent(%s))"
+            )
+            params.extend([like, like, like])
 
     if supermarkets:
         supers = [s.strip() for s in supermarkets.split(",") if s.strip()]
@@ -56,8 +58,23 @@ def search(
         params.append(f"%{brand}%")
 
     if category_id:
-        conditions.append("p.category_id = %s::uuid")
+        conditions.append("""p.category_id IN (
+            WITH RECURSIVE descs AS (
+                SELECT id FROM categories WHERE id = %s::uuid
+                UNION ALL
+                SELECT c.id FROM categories c JOIN descs d ON c.parent_id = d.id
+            )
+            SELECT id FROM descs
+        )""")
         params.append(category_id)
+
+    if category_name:
+        conditions.append("p.category_name ILIKE %s")
+        params.append(category_name)
+
+    if not conditions:
+        conn.close()
+        return {"query": q, "results": [], "total": 0, "limit": limit, "offset": offset}
 
     where = " AND ".join(conditions)
     dir = "ASC" if order == "asc" else "DESC"
@@ -151,7 +168,7 @@ def product_detail(product_id: str):
                    LIMIT 1
                ) lp ON true
                WHERE m.group_id = (SELECT group_id FROM matchings WHERE product_id = %s)
-               AND p.id != %s
+AND p.id != %s
                ORDER BY lp.price ASC NULLS LAST""",
             (p["id"], p["id"]),
         )
@@ -159,6 +176,86 @@ def product_detail(product_id: str):
         return {"product": p, "prices": prices, "matches": matches}
     finally:
         conn.close()
+
+
+@app.get("/api/categories")
+def list_categories(supermarket: str = None):
+    conn = db()
+    cur = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+    sup_where = ""
+    sup_params = []
+    if supermarket:
+        sup_where = "AND c.supermarket = %s"
+        sup_params = [supermarket, supermarket, supermarket]
+
+    cur.execute(f"""
+        WITH RECURSIVE cat_tree AS (
+            SELECT c.id, c.name, c.parent_id, c.supermarket
+            FROM categories c
+            WHERE 1=1 {sup_where}
+        ),
+        descendants AS (
+            SELECT c.id AS ancestor_id, c.id AS descendant_id
+            FROM categories c
+            WHERE 1=1 {sup_where}
+            UNION ALL
+            SELECT d.ancestor_id, c.id AS descendant_id
+            FROM descendants d
+            JOIN categories c ON c.parent_id = d.descendant_id
+            WHERE 1=1 {sup_where}
+        ),
+        prod_counts AS (
+            SELECT d.ancestor_id, COUNT(p.id) AS product_count
+            FROM descendants d
+            LEFT JOIN products p ON p.category_id = d.descendant_id
+            GROUP BY d.ancestor_id
+        )
+        SELECT c.id, c.name, c.parent_id, c.supermarket, COALESCE(pc.product_count, 0) as product_count
+        FROM cat_tree c
+        LEFT JOIN prod_counts pc ON pc.ancestor_id = c.id
+        ORDER BY c.name
+    """, sup_params)
+    rows = cur.fetchall()
+    if rows and any(r["product_count"] > 0 for r in rows):
+        by_id = {}
+        children_of = {}
+        for r in rows:
+            c = {"id": r["id"], "name": r["name"], "supermarket": r["supermarket"],
+                 "product_count": r["product_count"], "children": []}
+            by_id[r["id"]] = c
+            pid = r["parent_id"]
+            if pid:
+                children_of.setdefault(pid, []).append(c)
+            else:
+                children_of.setdefault(None, []).append(c)
+        for pid, kids in children_of.items():
+            if pid is not None and pid in by_id:
+                by_id[pid]["children"] = kids
+            elif pid is not None and pid not in by_id:
+                children_of.setdefault(None, []).extend(kids)
+        tree = sorted(children_of.get(None, []), key=lambda c: c["name"])
+        conn.close()
+        return {"categories": tree}
+    # Fallback: flat list from products.category_name
+    name_where = ""
+    name_params = []
+    if supermarket:
+        name_where = "WHERE p.supermarket = %s AND p.category_name IS NOT NULL AND p.category_name != ''"
+        name_params.append(supermarket)
+    else:
+        name_where = "WHERE p.category_name IS NOT NULL AND p.category_name != ''"
+    cur.execute(f"""
+        SELECT p.category_name as name, COUNT(*) as product_count
+        FROM products p
+        {name_where}
+        GROUP BY p.category_name
+        ORDER BY p.category_name
+    """, name_params)
+    flat = [{"id": "", "name": r["name"], "supermarket": supermarket,
+             "product_count": r["product_count"], "children": []}
+            for r in cur.fetchall()]
+    conn.close()
+    return {"categories": flat}
 
 
 @app.get("/api/supermarkets")

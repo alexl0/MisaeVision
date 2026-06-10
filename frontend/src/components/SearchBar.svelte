@@ -1,17 +1,14 @@
 <script>
-  let { onSearch } = $props()
-  let query = $state('')
+  let { value = '', onchange } = $props()
   let timer
 
   function handleInput() {
     clearTimeout(timer)
-    timer = setTimeout(() => {
-      if (query.trim().length >= 2) onSearch(query.trim())
-    }, 300)
+    timer = setTimeout(() => onchange(value.trim()), 300)
   }
 
   function handleKeydown(e) {
-    if (e.key === 'Enter' && query.trim().length >= 2) onSearch(query.trim())
+    if (e.key === 'Enter') onchange(value.trim())
   }
 </script>
 
@@ -20,12 +17,12 @@
   <input
     type="text"
     placeholder="Buscar producto… ej. leche, arroz, aceite"
-    bind:value={query}
+    bind:value
     oninput={handleInput}
     onkeydown={handleKeydown}
   />
-  {#if query}
-    <button class="clear" onclick={() => { query = ''; onSearch('') }}>✕</button>
+  {#if value}
+    <button class="clear" onclick={() => { value = ''; onchange('') }}>✕</button>
   {/if}
 </div>
 
