@@ -5,6 +5,7 @@
   import { addToCart, searchState } from '../stores.js'
   import SearchBar from '../components/SearchBar.svelte'
   import ProductCard from '../components/ProductCard.svelte'
+  import CategoryNode from '../components/CategoryNode.svelte'
 
   let { onNavigate } = $props()
   let results = $state([])
@@ -25,12 +26,7 @@
   let brandTimer
 
   let categoryTree = $state([])
-  let categories = $state([])
-  let categoriesFiltered = $derived(categories.filter(c => c.product_count > 0))
-  let subcategories = $state([])
-  let subcategoriesFiltered = $derived(subcategories.filter(c => c.product_count > 0))
-  let selectedCategory = $state('')
-  let selectedSubcategory = $state('')
+  let selectedCategoryId = $state('')
 
   onMount(async () => {
     try {
@@ -45,8 +41,7 @@
       brandInput = saved.filters.brand || ''
       sortBy = saved.filters.sort_by || 'unit_price'
       sortOrder = saved.filters.order || 'asc'
-      selectedCategory = saved.filters.category_id || ''
-      selectedSubcategory = saved.filters.subcategory_id || ''
+      selectedCategoryId = saved.filters.category_id || ''
       if (selectedSupermarkets.length === 1) {
         loadCategories(selectedSupermarkets[0])
       }
@@ -54,9 +49,20 @@
     }
   })
 
+  function findNode(tree, id) {
+    if (!id) return null
+    for (const n of tree) {
+      if (n.id === id) return n
+      if (n.children) {
+        const found = findNode(n.children, id)
+        if (found) return found
+      }
+    }
+    return null
+  }
+
   function onDetail(product) {
-    const cat = getActiveCategory()
-    searchState.set({ query, filters: { supermarkets: selectedSupermarkets, brand: selectedBrand, sort_by: sortBy, order: sortOrder, category_id: selectedCategory, subcategory_id: selectedSubcategory, ...cat } })
+    searchState.set({ query, filters: { supermarkets: selectedSupermarkets, brand: selectedBrand, sort_by: sortBy, order: sortOrder, category_id: selectedCategoryId } })
     onNavigate(product)
   }
 
@@ -64,25 +70,8 @@
     return typeof v === 'string' && v.length === 36 && v.includes('-')
   }
 
-  function getActiveCategory() {
-    if (selectedSubcategory) {
-      const sc = subcategories.find(c => c.id === selectedSubcategory)
-      if (sc?.id && isUuid(sc.id)) return { category_id: sc.id }
-      if (sc?.name) return { category_name: sc.name }
-      return {}
-    }
-    if (selectedCategory) {
-      const c = categories.find(c => c.id === selectedCategory)
-      if (c?.id && isUuid(c.id)) return { category_id: c.id }
-      if (c?.name) return { category_name: c.name }
-      return {}
-    }
-    return {}
-  }
-
   function filtersActive() {
-    const cat = getActiveCategory()
-    return selectedSupermarkets.length > 0 || selectedBrand || !!(cat.category_id || cat.category_name)
+    return selectedSupermarkets.length > 0 || selectedBrand || !!selectedCategoryId
   }
 
   async function handleSearch(q) {
@@ -96,7 +85,7 @@
       const data = await search(q, {
         supermarkets: selectedSupermarkets.length > 0 ? selectedSupermarkets : undefined,
         brand: selectedBrand || undefined,
-        ...getActiveCategory(),
+        category_id: selectedCategoryId || undefined,
         sort_by: sortBy,
         order: sortOrder,
         offset: 0,
@@ -118,7 +107,7 @@
       const data = await search(query, {
         supermarkets: selectedSupermarkets.length > 0 ? selectedSupermarkets : undefined,
         brand: selectedBrand || undefined,
-        ...getActiveCategory(),
+        category_id: selectedCategoryId || undefined,
         sort_by: sortBy,
         order: sortOrder,
         offset: newOffset,
@@ -135,8 +124,7 @@
       selectedSupermarkets = [...selectedSupermarkets, name]
     }
     if (selectedSupermarkets.length !== 1) {
-      categoryTree = []; categories = []; subcategories = []
-      selectedCategory = ''; selectedSubcategory = ''
+      categoryTree = []; selectedCategoryId = ''
     } else {
       loadCategories(selectedSupermarkets[0])
     }
@@ -147,24 +135,17 @@
     try {
       const data = await getCategories(sup)
       categoryTree = data.categories || []
-      categories = categoryTree
     } catch (e) {
-      categoryTree = []; categories = []
+      categoryTree = []
     }
   }
 
-  function onCategoryChange() {
-    selectedSubcategory = ''
-    if (selectedCategory) {
-      const cat = categories.find(c => c.id === selectedCategory)
-      subcategories = cat?.children || []
+  function selectCategory(node) {
+    if (selectedCategoryId === node.id) {
+      selectedCategoryId = ''
     } else {
-      subcategories = []
+      selectedCategoryId = node.id
     }
-    handleSearch(query)
-  }
-
-  function onSubcategoryChange() {
     handleSearch(query)
   }
 
@@ -180,10 +161,8 @@
     selectedBrand = ''
     sortBy = 'unit_price'
     sortOrder = 'asc'
-    categories = []
-    subcategories = []
-    selectedCategory = ''
-    selectedSubcategory = ''
+    categoryTree = []
+    selectedCategoryId = ''
     if (query) handleSearch(query)
     else { results = []; hasSearched = false; totalCount = 0 }
   }
@@ -236,22 +215,21 @@
     </details>
 
     {#if selectedSupermarkets.length === 1}
-      <div class="cat-filters">
-        <select class="filter-select cat-select" bind:value={selectedCategory} onchange={onCategoryChange}>
-          <option value="">Todas las categorías</option>
-          {#each categoriesFiltered as c}
-            <option value={c.id}>{c.name} ({c.product_count})</option>
+      <details class="cat-details" open>
+        <summary class="cat-summary-header">
+          <span class="cat-header-label">Categorías</span>
+          {#if selectedCategoryId}
+            <button class="cat-clear" onclick={() => { selectedCategoryId = ''; handleSearch(query) }}>✕ Limpiar</button>
+          {/if}
+        </summary>
+        <div class="cat-tree">
+          {#each categoryTree as c}
+            {#if c.product_count > 0 || c.children?.some(gc => gc.product_count > 0)}
+              <CategoryNode node={c} selectedId={selectedCategoryId} onSelect={selectCategory} />
+            {/if}
           {/each}
-        </select>
-        {#if subcategoriesFiltered.length > 0}
-          <select class="filter-select cat-select" bind:value={selectedSubcategory} onchange={onSubcategoryChange}>
-            <option value="">Todas las subcategorías</option>
-            {#each subcategoriesFiltered as c}
-              <option value={c.id}>{c.name} ({c.product_count})</option>
-            {/each}
-          </select>
-        {/if}
-      </div>
+        </div>
+      </details>
     {/if}
 
     <div class="brand-wrapper">
@@ -438,6 +416,41 @@
   .clear-filters {
     font-size: 0.8rem;
     padding: 6px 10px;
+  }
+  .cat-details {
+    background: var(--card);
+    border-radius: 10px;
+    padding: 6px 12px;
+    box-shadow: var(--shadow);
+  }
+  .cat-summary-header {
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text);
+    user-select: none;
+    padding: 4px 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .cat-header-label { flex: 1; }
+  .cat-clear {
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1px 8px;
+    font-size: 0.75rem;
+    cursor: pointer;
+    color: var(--text-secondary);
+    font-family: inherit;
+  }
+  .cat-clear:hover {
+    background: var(--green-light);
+    border-color: var(--green);
+  }
+  .cat-tree {
+    padding: 4px 0 4px 4px;
   }
   .results {
     display: flex;
