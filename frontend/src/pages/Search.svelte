@@ -26,7 +26,9 @@
 
   let categoryTree = $state([])
   let categories = $state([])
+  let categoriesFiltered = $derived(categories.filter(c => c.product_count > 0))
   let subcategories = $state([])
+  let subcategoriesFiltered = $derived(subcategories.filter(c => c.product_count > 0))
   let selectedCategory = $state('')
   let selectedSubcategory = $state('')
 
@@ -58,14 +60,22 @@
     onNavigate(product)
   }
 
+  function isUuid(v) {
+    return typeof v === 'string' && v.length === 36 && v.includes('-')
+  }
+
   function getActiveCategory() {
     if (selectedSubcategory) {
       const sc = subcategories.find(c => c.id === selectedSubcategory)
-      return sc?.id ? { category_id: sc.id } : { category_name: sc?.name || '' }
+      if (sc?.id && isUuid(sc.id)) return { category_id: sc.id }
+      if (sc?.name) return { category_name: sc.name }
+      return {}
     }
     if (selectedCategory) {
       const c = categories.find(c => c.id === selectedCategory)
-      return c?.id ? { category_id: c.id } : { category_name: c?.name || '' }
+      if (c?.id && isUuid(c.id)) return { category_id: c.id }
+      if (c?.name) return { category_name: c.name }
+      return {}
     }
     return {}
   }
@@ -229,14 +239,14 @@
       <div class="cat-filters">
         <select class="filter-select cat-select" bind:value={selectedCategory} onchange={onCategoryChange}>
           <option value="">Todas las categorías</option>
-          {#each categories as c}
+          {#each categoriesFiltered as c}
             <option value={c.id}>{c.name} ({c.product_count})</option>
           {/each}
         </select>
-        {#if subcategories.length > 0}
+        {#if subcategoriesFiltered.length > 0}
           <select class="filter-select cat-select" bind:value={selectedSubcategory} onchange={onSubcategoryChange}>
             <option value="">Todas las subcategorías</option>
-            {#each subcategories as c}
+            {#each subcategoriesFiltered as c}
               <option value={c.id}>{c.name} ({c.product_count})</option>
             {/each}
           </select>

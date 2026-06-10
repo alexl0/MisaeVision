@@ -186,7 +186,7 @@ def list_categories(supermarket: str = None):
     sup_params = []
     if supermarket:
         sup_where = "AND c.supermarket = %s"
-        sup_params = [supermarket, supermarket, supermarket]
+        sup_params = [supermarket, supermarket]
 
     cur.execute(f"""
         WITH RECURSIVE cat_tree AS (
@@ -251,7 +251,7 @@ descendants AS (
         GROUP BY p.category_name
         ORDER BY p.category_name
     """, name_params)
-    flat = [{"id": "", "name": r["name"], "supermarket": supermarket,
+    flat = [{"id": r["name"], "name": r["name"], "supermarket": supermarket,
              "product_count": r["product_count"], "children": []}
             for r in cur.fetchall()]
     conn.close()
