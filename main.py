@@ -194,15 +194,15 @@ def list_categories(supermarket: str = None):
             FROM categories c
             WHERE 1=1 {sup_where}
         ),
-        descendants AS (
-            SELECT c.id AS ancestor_id, c.id AS descendant_id
+descendants AS (
+            SELECT c.id AS ancestor_id, c.id AS descendant_id, 1 AS depth
             FROM categories c
             WHERE 1=1 {sup_where}
             UNION ALL
-            SELECT d.ancestor_id, c.id AS descendant_id
+            SELECT d.ancestor_id, c.id AS descendant_id, d.depth + 1
             FROM descendants d
-            JOIN categories c ON c.parent_id = d.descendant_id
-            WHERE 1=1 {sup_where}
+            JOIN categories c ON c.parent_id = d.descendant_id AND c.id != d.ancestor_id
+            WHERE d.depth < 50
         ),
         prod_counts AS (
             SELECT d.ancestor_id, COUNT(p.id) AS product_count

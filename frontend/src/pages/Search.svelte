@@ -45,6 +45,9 @@
       sortOrder = saved.filters.order || 'asc'
       selectedCategory = saved.filters.category_id || ''
       selectedSubcategory = saved.filters.subcategory_id || ''
+      if (selectedSupermarkets.length === 1) {
+        loadCategories(selectedSupermarkets[0])
+      }
       handleSearch(query)
     }
   })
