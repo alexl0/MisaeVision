@@ -154,3 +154,26 @@
 - `ALLOWED_TOP_CATEGORIES` blocks electronics, furniture, DIY, toys, stationery.
 - 1,531 → 930 categories (601 filtered).
 - 105,626 non-food products cleaned from DB.
+
+## 2026-06-10: Shared unit_price module
+
+### Problem
+`extract_unit_price_from_name` was copy-pasted across 4 files, and unit_price handling was inconsistent across all 10 scrapers.
+
+### Solution: shared `sources/unit_price.py`
+- Single module with all unit price logic (parsing, normalization, label detection)
+- Key functions: `parse_web_unit_price()`, `extract_unit_price_from_name()`, `parse_unit_label()`, `normalize_100g_value()`
+- All unit prices normalized to €/kg or €/l (exception: per-unit items use €/ud.)
+
+### What changed per scraper
+- **Alimerka**: 57 lines removed, uses shared module
+- **Eroski**: bug in `parse_unit_price` fixed (`.replace(".", "")` destroyed decimal numbers)
+- **Bon Preu**: `/100g` and `/100ml` now correctly normalized to kg/l (multiply by 10)
+- **Lidl**: now has real unit_price via name-based fallback (was just copying raw price)
+- **Alcampo**: name-based fallback when SSR unit_price absent; `products.unit` now populated
+- **Gadisline**: `products.unit` now populated via `parse_unit_label()`
+- **Aldi/Masymas**: duplicate functions removed
+- **backfill_unit_price.py**: uses shared import
+
+### Anti-patterns documented
+`sources/GUIDE.md` documents all known pitfalls: `/100ml` conversion, per-unit detection, Eroski decimal separator bug, unit label terminology.

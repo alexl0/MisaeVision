@@ -234,3 +234,52 @@ sources/gadisline/scraper.py    sources/masymas/{scraper,fyers,vision}.py
 - DNS propagation took ~30 min. Domain reachable at `https://misaevision.com`.
 - Service installed: `sudo cloudflared service install` + `systemctl enable --now`.
 - Cost estimate: ~50€/year electricity at 40W idle consumption.
+
+## 2026-06-10: Shared unit_price module + scraper refactor
+
+### Problem
+- `extract_unit_price_from_name()` duplicated in 4 files (eroski_base.py, aldi, masymas, backfill)
+- Eroski `parse_unit_price()` had a bug: `raw.replace(".", "").replace(",", ".")` mangled numbers like "1.50€" → 150.0
+- Bon Preu stored `/100g` prices without normalizing to €/kg (0.50/100g stayed as 0.50 instead of 5.00/kg)
+- Lidl had NO unit_price at all (copied raw price)
+- Alcampo, Gadisline had no `products.unit` label
+- No consistency across scrapers for `/100ml`, `/100g`, `/ud.` handling
+
+### Solution: `sources/unit_price.py`
+Shared module with all unit price logic, based on Alimerka's implementation:
+
+- **`parse_web_unit_price(up_str)`**: Parses strings like "1,06 €/100ml" → returns 10.6 with label "l"
+- **`extract_unit_price_from_name(name, price)`**: Name-based fallback
+- **`parse_unit_label(name)`**: Extracts unit label (kg/l/ud./cápsulas/lavados/m)
+- **`normalize_100g_value(value, label)`**: Converts /100g→kg, /100ml→l
+- **`parse_quantity(name)`**: Extracts numeric quantity in kg/l from name
+- Comprehensive UNIT_RE regex covering all known unit variants
+
+### Files refactored
+| File | Change |
+|---|---|
+| `sources/unit_price.py` | **NEW** — shared module |
+| `sources/GUIDE.md` | **NEW** — scraper guide with anti-patterns |
+| `sources/alimerka/scraper.py` | Removed 57 lines (UNIT_RE, parse_quantity, parse_unit_label), now imports from unit_price |
+| `sources/eroski_base.py` | Removed duplicate extract_unit_price_from_name; fixed buggy parse_unit_price (used parse_web_unit_price instead) |
+| `sources/aldi/scraper.py` | Removed duplicate functions; now imports from unit_price |
+| `sources/masymas/scraper.py` | Removed duplicate extract_unit_price + parse_web_unit_price; now imports from unit_price |
+| `sources/lidl/scraper.py` | **FIXED** — now uses extract_unit_price_from_name fallback + parse_unit_label. Added unit column to INSERT/UPDATE |
+| `sources/bonpreu/scraper.py` | **FIXED** — uses normalize_100g_value to convert /100g→kg and /100ml→l. Added "fop.price.per.100.millilitres" mapping |
+| `sources/alcampo/scraper.py` | **FIXED** — added name-based fallback when SSR unit_price is None; added parse_unit_label for unit column |
+| `sources/gadisline/scraper.py` | **FIXED** — uses parse_unit_label(name) instead of empty unit string |
+| `sources/backfill_unit_price.py` | Removed duplicate function; imports from unit_price instead |
+
+### Verification
+- All 10 files import and compile correctly
+- Alimerka test scrape (24 products) confirmed correct unit_price values
+- DB shows: toallitas → €0.02/ud. (correct), champú 800ml → €10.60/l (normalized from 1.06 €/100ml),
+  cápsulas → €0.32/cápsula (correct)
+
+### Masymas scraper fixes
+- **HTML entities**: names like "Caf&eacute;" now properly unescaped to "Café"
+- **Product page unit price**: when grid doesn't show unit price, fetches product detail page to extract from `conversion-factor` class
+  - Handles all formats: "La unidad le sale a 0,32 €" → €0.32/ud., "100ml le salen a 0,66 €" → €6.60/l, "El litro le sale a 3,99 €" → €3.99/l
+  - 354/395 Ofertas products now have unit_price (was 0)
+- **Promotions**: extracts `promotiontitle` and `promotiondate` from grid HTML
+- Fixed Spanish number parsing (`parse_spanish_number`) to handle thousands separators

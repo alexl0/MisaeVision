@@ -38,11 +38,23 @@
 
 - [ ] Eroski scraper: full run (~1531 categories, currently running via systemd)
 - [ ] Familia Online scraper: full run (~785 categories, currently running via systemd)
+- [ ] Fresh scrape (all scrapers after unit_price fixes to repopulate DB)
 - [ ] PWA manifest + service worker (offline cache)
 - [ ] Filter by supermarket in Search UI
 - [ ] Price history chart in ProductDetail
 - [ ] Njalla .xyz domain (when ready for permanent URL)
 - [ ] Re-run matcher with brand-including fingerprints (594 candidates)
+
+## Done
+
+- [x] Shared unit_price module (`sources/unit_price.py`) — unified parsing, normalization, and label detection for all scrapers
+- [x] Refactored Alimerka, Eroski, Aldi, Masymas to remove duplicated `extract_unit_price_from_name()`
+- [x] Fixed Eroski `parse_unit_price` bug (`.replace(".", "")` destroyed decimal numbers like "1.50€" → 150.0)
+- [x] Fixed Bon Preu /100g normalization (multiply by 10 for €/kg, €/l)
+- [x] Fixed Lidl unit_price (was copying raw price, now uses name-based fallback)
+- [x] Added unit labels (`products.unit`) to Alcampo, Gadisline, Lidl
+- [x] Updated `backfill_unit_price.py` to import from shared module
+- [x] Created `sources/GUIDE.md` — scraper best practices, anti-patterns, platform guide
 
 ## Backlog
 

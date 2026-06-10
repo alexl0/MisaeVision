@@ -177,10 +177,10 @@ loginctl enable-linger al
 # 7. To stop later:
 systemctl --user stop misaevision-cloudflared
 systemctl --user disable misaevision-cloudflared
-```
 
 # Comprobar
 systemctl --user list-unit-files --type=service --state=enabled
+```
 
 ### DNS propagation
 

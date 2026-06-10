@@ -1,9 +1,8 @@
 <script>
+  import { formatUnitPrice } from '../lib/utils.js'
   let { product, onAdd, onDetail } = $props()
   let price = $derived(product.price ? `${product.price.toFixed(2)}€` : '—')
-  let unitPrice = $derived(
-    product.unit_price ? `${product.unit_price.toFixed(2)}€/${product.unit || 'kg'}` : ''
-  )
+  let unitPrice = $derived(formatUnitPrice(product.unit_price, product.unit))
   let imgError = $state(false)
   let isPromo = $derived(product.old_price && product.old_price > product.price)
 

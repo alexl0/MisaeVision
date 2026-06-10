@@ -1,4 +1,5 @@
 <script>
+  import { formatUnitPrice, formatPrice } from '../lib/utils.js'
   import { onMount } from 'svelte'
   import { getProduct } from '../api.js'
   import { addToCart } from '../stores.js'
@@ -108,7 +109,7 @@
             {/if}
             <span class="price">{Number(p.price).toFixed(2)}€</span>
             {#if p.unit_price}
-              <span class="unit-price">{Number(p.unit_price).toFixed(2)}€/{product?.unit || 'kg'}</span>
+              <span class="unit-price">{formatUnitPrice(p.unit_price, product?.unit)}</span>
               <span class="badge badge-up-source badge-{p.unit_price_source || 'unknown'}">{p.unit_price_source === 'web' ? 'Web' : p.unit_price_source === 'calculated' ? 'Calc' : ''}</span>
             {/if}
             {#if p.is_promotion}
@@ -133,7 +134,7 @@
               </div>
               <span class="price">{Number(m.price).toFixed(2)}€</span>
               {#if m.unit_price}
-                <span class="unit-price">{Number(m.unit_price).toFixed(2)}€/{m.unit || 'kg'}</span>
+                <span class="unit-price">{formatUnitPrice(m.unit_price, m.unit)}</span>
               {/if}
               <button class="btn btn-sm btn-outline" onclick={(e) => { e.stopPropagation(); addToCart(m) }}>+</button>
             </div>

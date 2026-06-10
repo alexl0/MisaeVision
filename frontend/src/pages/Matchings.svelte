@@ -1,6 +1,7 @@
 <script>
   import { onMount } from 'svelte'
   import { getMatchings } from '../api.js'
+  import { formatUnitPrice } from '../lib/utils.js'
 
   let { onNavigate } = $props()
 
@@ -80,7 +81,7 @@
                       <span class="price dim">—</span>
                     {/if}
                     {#if p.unit_price}
-                      <span class="unit-price">{Number(p.unit_price).toFixed(2)}€/{p.unit || 'kg'}</span>
+                      <span class="unit-price">{formatUnitPrice(p.unit_price, p.unit)}</span>
                     {/if}
                   </div>
                 </div>
