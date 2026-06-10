@@ -165,15 +165,22 @@ EOF
 # 5. Run manually to test
 cloudflared tunnel run misaevision
 
-# 6. Install as system service (runs on boot, survives terminal close)
-sudo cloudflared service install
-sudo systemctl enable --now cloudflared
-sudo systemctl status cloudflared
+# 6. Install as systemd --user service (runs at login, survives terminal close, no sudo)
+cp systemd/misaevision-cloudflared.service ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now misaevision-cloudflared
+systemctl --user status misaevision-cloudflared
 
-# 7. To stop the service later:
-sudo systemctl stop cloudflared
-sudo cloudflared service uninstall
+# Optional: keep running even when no one is logged in (for a headless server)
+loginctl enable-linger al
+
+# 7. To stop later:
+systemctl --user stop misaevision-cloudflared
+systemctl --user disable misaevision-cloudflared
 ```
+
+# Comprobar
+systemctl --user list-unit-files --type=service --state=enabled
 
 ### DNS propagation
 
