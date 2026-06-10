@@ -3,10 +3,6 @@
 
   let { node, selectedId, onSelect } = $props()
 
-  function isSelected() {
-    return node.id === selectedId
-  }
-
   function hasActiveChild() {
     if (!selectedId) return false
     if (node.children?.some(c => c.id === selectedId)) return true
@@ -21,19 +17,18 @@
     })
   }
 
-  function onClick(e) {
-    e.stopPropagation()
-    onSelect(node)
-  }
+  let isOpen = $derived(node.id === selectedId || hasActiveChild())
+  let isSelected = $derived(node.id === selectedId)
 </script>
 
-<details class="cat-node" open={isSelected() || hasActiveChild()}>
-  <summary class={`cat-summary${isSelected() ? ' selected' : ''}`} onclick={onClick} role="button" tabindex="0" onkeydown={(e) => { if (e.key === 'Enter') onClick(e) }}>
+<div class="cat-node">
+  <div class={`cat-summary${isSelected ? ' selected' : ''}`} role="button" tabindex="0" onclick={() => onSelect(node)} onkeydown={(e) => { if (e.key === 'Enter') onSelect(node) }}>
+    <span class="cat-arrow" class:open={isOpen}>▸</span>
     <span class="cat-name">{node.name}</span>
     <span class="cat-count">{node.product_count}</span>
-  </summary>
+  </div>
   {#if node.children?.length}
-    <div class="cat-children">
+    <div class="cat-children" class:open={isOpen}>
       {#each node.children as child (child.id)}
         {#if child.product_count > 0 || child.children?.some(gc => gc.product_count > 0)}
           <CategoryNode node={child} {selectedId} {onSelect} />
@@ -41,7 +36,7 @@
       {/each}
     </div>
   {/if}
-</details>
+</div>
 
 <style>
   .cat-node {
@@ -56,27 +51,24 @@
     cursor: pointer;
     user-select: none;
     transition: background 0.1s;
-    list-style: none;
   }
-  .cat-summary::-webkit-details-marker { display: none; }
   .cat-summary:hover {
     background: var(--green-light);
-  }
-  .cat-summary::before {
-    content: '▸';
-    color: var(--text-secondary);
-    font-size: 0.65rem;
-    transition: transform 0.15s;
-    width: 12px;
-    flex-shrink: 0;
-  }
-  .cat-node[open] > .cat-summary::before {
-    transform: rotate(90deg);
   }
   .cat-summary.selected {
     background: var(--green-light);
     border: 2px solid var(--green);
     font-weight: 700;
+  }
+  .cat-arrow {
+    color: var(--text-secondary);
+    font-size: 0.65rem;
+    width: 12px;
+    flex-shrink: 0;
+    transition: transform 0.15s;
+  }
+  .cat-arrow.open {
+    transform: rotate(90deg);
   }
   .cat-name {
     flex: 1;
@@ -91,5 +83,9 @@
     margin-left: 14px;
     border-left: 2px solid var(--border);
     padding-left: 2px;
+    display: none;
+  }
+  .cat-children.open {
+    display: block;
   }
 </style>
