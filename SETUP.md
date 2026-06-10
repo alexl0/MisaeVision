@@ -148,23 +148,31 @@ cloudflared tunnel login
 cloudflared tunnel create misaevision
 # → Tunnel ID: 5e8d0ef1-3487-43d8-8e42-4d6905cbdb83
 
-# 3. Route the domain through the tunnel (adds DNS record in Cloudflare)
+# 3. Route the domain through the tunnel (adds DNS CNAME record in Cloudflare)
 cloudflared tunnel route dns misaevision misaevision.com
 
 # 4. Create config file ~/.cloudflared/config.yml:
-# tunnel: 5e8d0ef1-3487-43d8-8e42-4d6905cbdb83
-# credentials-file: /home/al/.cloudflared/5e8d0ef1-3487-43d8-8e42-4d6905cbdb83.json
-# ingress:
-#   - hostname: misaevision.com
-#     service: http://localhost:8000
-#   - service: http_status:404
+cat > ~/.cloudflared/config.yml << 'EOF'
+tunnel: 5e8d0ef1-3487-43d8-8e42-4d6905cbdb83
+credentials-file: /home/al/.cloudflared/5e8d0ef1-3487-43d8-8e42-4d6905cbdb83.json
+
+ingress:
+  - hostname: misaevision.com
+    service: http://localhost:8000
+  - service: http_status:404
+EOF
 
 # 5. Run manually to test
 cloudflared tunnel run misaevision
 
-# 6. Install as system service (runs on boot)
+# 6. Install as system service (runs on boot, survives terminal close)
 sudo cloudflared service install
-sudo systemctl start cloudflared
+sudo systemctl enable --now cloudflared
+sudo systemctl status cloudflared
+
+# 7. To stop the service later:
+sudo systemctl stop cloudflared
+sudo cloudflared service uninstall
 ```
 
 ### DNS propagation

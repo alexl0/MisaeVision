@@ -150,6 +150,7 @@ This repository should function as a durable AI-native engineering workspace tha
 
 
 My develop pc specs:
+Dell precision
 Intel Core Ultra 7 155H
 Nvidia rtx ada 500 30w 4094MiB
 RAM (32GB DDR5):
@@ -157,4 +158,4 @@ free -h
                total        used        free      shared  buff/cache   available
 Mem:            30Gi        13Gi       4.3Gi       2.6Gi        15Gi        17Gi
 Swap:          4.0Gi       6.0Mi       4.0Gi
-
+SSD NVME Samsung 512GB

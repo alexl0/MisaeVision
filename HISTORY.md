@@ -230,3 +230,7 @@ sources/gadisline/scraper.py    sources/masymas/{scraper,fyers,vision}.py
 - Nameservers changed: Njalla → Cloudflare (`armando.ns.cloudflare.com`, `paige.ns.cloudflare.com`).
 - Persistent tunnel created: `cloudflared tunnel create misaevision`.
 - DNS record routed: `cloudflared tunnel route dns misaevision misaevision.com`.
+- Config file: `~/.cloudflared/config.yml` with ingress rules.
+- DNS propagation took ~30 min. Domain reachable at `https://misaevision.com`.
+- Service installed: `sudo cloudflared service install` + `systemctl enable --now`.
+- Cost estimate: ~50€/year electricity at 40W idle consumption.
