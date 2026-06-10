@@ -124,6 +124,8 @@
     if (selectedSupermarkets.length !== 1) {
       categoryTree = []; categories = []; subcategories = []
       selectedCategory = ''; selectedSubcategory = ''
+    } else {
+      loadCategories(selectedSupermarkets[0])
     }
     handleSearch(query)
   }
@@ -222,8 +224,7 @@
 
     {#if selectedSupermarkets.length === 1}
       <div class="cat-filters">
-        <select class="filter-select cat-select" bind:value={selectedCategory} onchange={onCategoryChange}
-          onclick={() => { if (categories.length === 0) loadCategories(selectedSupermarkets[0]) }}>
+        <select class="filter-select cat-select" bind:value={selectedCategory} onchange={onCategoryChange}>
           <option value="">Todas las categorías</option>
           {#each categories as c}
             <option value={c.id}>{c.name} ({c.product_count})</option>
