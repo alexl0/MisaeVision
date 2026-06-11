@@ -202,7 +202,7 @@
 
   <div class="filters">
     <details class="sup-details" open>
-      <summary class="sup-summary">Supermercados</summary>
+      <summary class="sup-summary"><div class="summary-inner">Supermercados</div></summary>
       <div class="supermarket-checks">
         {#each supermarkets as s}
           <label class="check-label">
@@ -217,10 +217,12 @@
     {#if selectedSupermarkets.length === 1}
       <details class="cat-details" open>
         <summary class="cat-summary-header">
-          <span class="cat-header-label">Categorías</span>
-          {#if selectedCategoryId}
-            <button class="cat-clear" onclick={() => { selectedCategoryId = ''; handleSearch(query) }}>✕ Limpiar</button>
-          {/if}
+          <div class="summary-inner">
+            <span class="cat-header-label">Categorías</span>
+            {#if selectedCategoryId}
+              <button class="cat-clear" onclick={() => { selectedCategoryId = ''; handleSearch(query) }}>✕ Limpiar</button>
+            {/if}
+          </div>
         </summary>
         <div class="cat-tree">
           {#each categoryTree as c}
@@ -319,6 +321,12 @@
     color: var(--text);
     user-select: none;
     padding: 4px 0;
+  }
+  .summary-inner {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
   }
   .supermarket-checks {
     display: flex;
@@ -430,9 +438,6 @@
     color: var(--text);
     user-select: none;
     padding: 4px 0;
-    display: flex;
-    align-items: center;
-    gap: 8px;
   }
   .cat-header-label { flex: 1; }
   .cat-clear {
