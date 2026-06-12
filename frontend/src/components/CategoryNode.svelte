@@ -34,9 +34,7 @@
   {#if node.children?.length}
     <div class="cat-children" class:open={isOpen}>
       {#each node.children as child (child.id)}
-        {#if child.product_count > 0 || child.children?.some(gc => gc.product_count > 0)}
-          <CategoryNode node={child} {selectedId} {onSelect} />
-        {/if}
+        <CategoryNode node={child} {selectedId} {onSelect} />
       {/each}
     </div>
   {/if}
