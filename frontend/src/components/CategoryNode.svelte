@@ -23,7 +23,11 @@
 
 <div class="cat-node">
   <div class={`cat-summary${isSelected ? ' selected' : ''}`} role="button" tabindex="0" onclick={() => onSelect(node)} onkeydown={(e) => { if (e.key === 'Enter') onSelect(node) }}>
-    <span class="cat-arrow" class:open={isOpen}>▸</span>
+    {#if node.children?.length}
+      <span class="cat-arrow" class:open={isOpen}>▸</span>
+    {:else}
+      <span class="cat-arrow cat-arrow-hidden">▸</span>
+    {/if}
     <span class="cat-name">{node.name}</span>
     <span class="cat-count">{node.product_count}</span>
   </div>
@@ -69,6 +73,9 @@
   }
   .cat-arrow.open {
     transform: rotate(90deg);
+  }
+  .cat-arrow-hidden {
+    visibility: hidden;
   }
   .cat-name {
     flex: 1;

@@ -321,6 +321,7 @@
     color: var(--text);
     user-select: none;
     padding: 4px 0;
+    list-style-position: inside;
   }
   .summary-inner {
     display: inline-flex;
@@ -438,8 +439,13 @@
     color: var(--text);
     user-select: none;
     padding: 4px 0;
+    list-style-position: inside;
   }
   .cat-header-label { flex: 1; }
+  .cat-tree {
+    max-height: 400px;
+    overflow-y: auto;
+  }
   .cat-clear {
     background: none;
     border: 1px solid var(--border);

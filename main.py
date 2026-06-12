@@ -57,16 +57,28 @@ def search(
         conditions.append("p.brand ILIKE %s")
         params.append(f"%{brand}%")
 
+    def is_uuid(s):
+        try:
+            import uuid
+            uuid.UUID(s)
+            return True
+        except (ValueError, AttributeError):
+            return False
+
     if category_id:
-        conditions.append("""p.category_id IN (
-            WITH RECURSIVE descs AS (
-                SELECT id FROM categories WHERE id = %s::uuid
-                UNION ALL
-                SELECT c.id FROM categories c JOIN descs d ON c.parent_id = d.id
-            )
-            SELECT id FROM descs
-        )""")
-        params.append(category_id)
+        if is_uuid(category_id):
+            conditions.append("""p.category_id IN (
+                WITH RECURSIVE descs AS (
+                    SELECT id FROM categories WHERE id = %s::uuid
+                    UNION ALL
+                    SELECT c.id FROM categories c JOIN descs d ON c.parent_id = d.id
+                )
+                SELECT id FROM descs
+            )""")
+            params.append(category_id)
+        else:
+            conditions.append("p.category_name = %s")
+            params.append(category_id)
 
     if category_name:
         conditions.append("p.category_name ILIKE %s")
