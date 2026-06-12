@@ -365,16 +365,6 @@
     color: var(--text-secondary);
     font-size: 0.75rem;
   }
-  .cat-filters {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-  .cat-select {
-    flex: 1;
-    min-width: 160px;
-    max-width: 300px;
-  }
   .filter-select, .filter-input {
     padding: 6px 10px;
     border: 2px solid var(--border);
