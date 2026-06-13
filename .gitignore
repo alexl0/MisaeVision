@@ -20,6 +20,7 @@ sources/*/scrape.log
 
 # Frontend build output (Vite generates this)
 frontend/static/
+frontend/.vite/
 
 
 TODOparaPedirleAIA.txt
