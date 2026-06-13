@@ -3,8 +3,8 @@ __pycache__/
 *.pyc
 venv/
 
-# Private scrapers sub-repo (separate git repo)
-sources/
+# Private scrapers sub-repo (separate git repo - symlink)
+sources
 sources/__pycache__/
 
 # opencode

@@ -301,67 +301,108 @@ source venv/bin/activate
 python3 sources/eroski_cleanup_nonfood.py
 ```
 
-## 11. File Structure
+## 11. File Structure (Dual Repo)
 
 ```
-MisaeVision/
-├── main.py                     ← FastAPI backend
-├── schema.sql                  ← PostgreSQL schema
-├── logo/                       ← Source images (logo, banner)
-├── sources/
-│   ├── __init__.py
-│   ├── category.py             ← Shared category helper (ensure/upsert)
-│   ├── eroski_base.py          ← Shared Eroski/Familia scraping logic
-│   ├── eroski_cleanup_nonfood.py ← Clean non-grocery Eroski products
-│   ├── backfill_unit_price.py
-│   ├── matcher_deepseek.py     ← Product matching via LLM
-│   ├── matcher_llm.py / matcher.py
+/home/al/Projects/MisaeVision-global/       ← aquí ejecutas opencode para todo
+├── MisaeVision/                            ← PÚBLICO (codeberg.org/lokine/MisaeVision.git)
+│   ├── main.py                             ← FastAPI backend
+│   ├── schema.sql                          ← PostgreSQL schema
+│   ├── sources → ../MisaeVision-scrapers   ← SYMLINK al repo privado
+│   ├── frontend/
+│   │   ├── src/{App, pages/, components/, ...}
+│   │   ├── static/                         ← Built output (gitignored)
+│   │   ├── vite.config.js
+│   │   └── package.json
+│   ├── systemd/                            ← Timer + service files
+│   ├── venv/                               ← Python venv (gitignored)
+│   ├── opencode.jsonc                      ← Modelo FREE
+│   ├── AGENTS.md, ARCHITECTURE.md, ...
+│   └── SETUP.md
+│
+├── MisaeVision-scrapers/                   ← PRIVADO (codeberg.org/lokine/MisaeVision-scrapers.git)
 │   ├── mercadona/scraper.py
 │   ├── alimerka/scraper.py
-│   ├── alcampo/scraper.py
-│   ├── bonpreu/scraper.py
-│   ├── lidl/{scraper,fyers,vision}.py
-│   ├── aldi/scraper.py
-│   ├── gadisline/scraper.py
-│   ├── masymas/{scraper,fyers,vision}.py
-│   ├── eroski/{scraper.py, categories.json, checkpoint.json, scrape.log}
-│   ├── familia/{scraper.py, categories.json, checkpoint.json, scrape.log}
-│   └── rapidapi_deprecated/
-├── frontend/
-│   ├── src/{App, pages/, components/, stores.js, api.js, app.css}
-│   ├── public/{logo.jpg, banner.jpg}          ← Dev server assets
-│   ├── static/                                 ← Built output (gitignored)
-│   ├── vite.config.js
-│   └── package.json
-├── systemd/                    ← Timer + service files (all 10 scrapers)
-├── venv/                       ← Python venv (not committed)
-├── AGENTS.md
-├── ARCHITECTURE.md
-├── DECISIONS.md
-├── HISTORY.md
-├── TASKS.md
-├── README.md
-└── SETUP.md
+│   ├── ...
+│   ├── lib/{category,unit_price}.py
+│   ├── matcher/{matcher,llm,deepseek}.py
+│   ├── GUIDE.md
+│   └── opencode.jsonc                      ← Modelo de PAGO
+│
+└── opencode.jsonc                          ← Modelo PAGO (para ver ambos)
 ```
 
-## 12. Git Repository
+The `sources/` symlink lets `main.py` import scrapers seamlessly
+(`sys.path.insert(0, 'sources')` works through the symlink).
 
-### Codeberg (backup)
+## 12. Dual-Repo Workflow
+
+### Why two repos?
+
+| Repo | Visibility | Contains | AI Model |
+|------|-----------|----------|---------|
+| `MisaeVision` | **Público** (Codeberg) | App, frontend, docs, DB schema | FREE (`deepseek-v4-flash-free`) |
+| `MisaeVision-scrapers` | **Privado** (Codeberg) | Scrapers, matchers, shared libs | PAGO (`deepseek-v4-flash`) |
+
+Scrapers are private so supermarkets can't see how they work and block them.
+
+### How to work
 
 ```bash
-git remote add codeberg https://codeberg.org/lokine/MisaeVision.git
-git push --force codeberg main
+# Para trabajo PÚBLICO (app, frontend, docs) → modelo FREE
+cd ~/Projects/MisaeVision-global/MisaeVision
+opencode
+
+# Para trabajo PRIVADO (scrapers) → modelo de PAGO
+cd ~/Projects/MisaeVision-global/MisaeVision-scrapers
+opencode
+
+# Para trabajo en AMBOS → modelo de PAGO
+cd ~/Projects/MisaeVision-global
+opencode
 ```
 
-The repo is private — scrapers are not public to avoid supermarkets detecting them.
+### Git remotes
 
-### Token setup
+```bash
+# Public repo
+cd ~/Projects/MisaeVision
+git remote -v
+# → origin  git@codeberg.org:lokine/MisaeVision.git
 
-1. Codeberg → Settings → Applications → Generate Token
-2. Permission: `repository` (write)
-3. Use token as password when pushing
+# Private repo
+cd ~/Projects/MisaeVision-scrapers
+git remote -v
+# → origin  git@codeberg.org:lokine/MisaeVision-scrapers.git
+```
 
-## 13. Troubleshooting
+### SSH setup (one-time)
+
+```bash
+# Generar clave (si no tienes)
+ssh-keygen -t ed25519 -C "codeberg"
+cat ~/.ssh/id_ed25519.pub
+# → Pega en Codeberg: Settings → SSH/GPG Keys → Add Key
+
+# Cada vez que abras terminal (cachea passphrase 1 vez)
+eval $(ssh-agent) && ssh-add ~/.ssh/id_ed25519
+```
+
+## 13. Git Repository (Legacy - pre-split)
+
+Before June 2026, all code was in one repo. After the split:
+- `MisaeVision` has sources/ removed from ALL git history via `git filter-repo`
+- `MisaeVision-scrapers` has the full scraper history via `git subtree split`
+
+### Push to both repos
+
+```bash
+eval $(ssh-agent) && ssh-add ~/.ssh/id_ed25519
+cd ~/Projects/MisaeVision-global/MisaeVision && git push          # público
+cd ~/Projects/MisaeVision-global/MisaeVision-scrapers && git push  # privado
+```
+
+## 14. Troubleshooting
 
 ### PostgreSQL won't start
 ```bash
