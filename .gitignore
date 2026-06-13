@@ -1,6 +1,10 @@
 # Python
 __pycache__/
 *.pyc
+venv/
+
+# Private scrapers sub-repo (separate git repo)
+sources/
 sources/__pycache__/
 
 # opencode
@@ -18,11 +22,12 @@ sources/*_scrape.log
 sources/*/checkpoint.json
 sources/*/scrape.log
 
+# Private scrapers repo (separate git repo)
+sources/.git/
+sources/.gitignore
+
 # Frontend build output (Vite generates this)
 frontend/static/
-frontend/.vite/
 
 
 TODOparaPedirleAIA.txt
-# Python virtual environment
-venv/
