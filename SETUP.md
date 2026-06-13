@@ -306,9 +306,8 @@ python3 sources/eroski_cleanup_nonfood.py
 ```
 /home/al/Projects/MisaeVision-global/       ← aquí ejecutas opencode para todo
 ├── MisaeVision/                            ← PÚBLICO (codeberg.org/lokine/MisaeVision.git)
-│   ├── main.py                             ← FastAPI backend
+│   ├── main.py                             ← FastAPI backend (solo lee BD)
 │   ├── schema.sql                          ← PostgreSQL schema
-│   ├── sources → ../MisaeVision-scrapers   ← SYMLINK al repo privado
 │   ├── frontend/
 │   │   ├── src/{App, pages/, components/, ...}
 │   │   ├── static/                         ← Built output (gitignored)
@@ -332,8 +331,9 @@ python3 sources/eroski_cleanup_nonfood.py
 └── opencode.jsonc                          ← Modelo PAGO (para ver ambos)
 ```
 
-The `sources/` symlink lets `main.py` import scrapers seamlessly
-(`sys.path.insert(0, 'sources')` works through the symlink).
+The `sources/` dir is NOT in the public repo. Scrapers run independently from
+`MisaeVision-scrapers/`. The API only reads the database — no runtime dependency
+on scraper code.
 
 ## 12. Dual-Repo Workflow
 
