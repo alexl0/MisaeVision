@@ -23,3 +23,5 @@ frontend/static/
 
 
 TODOparaPedirleAIA.txt
+# Python virtual environment
+venv/
