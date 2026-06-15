@@ -6,5 +6,5 @@ Type=oneshot
 ExecStart=/home/al/Projects/MisaeVision/venv/bin/python3 /home/al/Projects/MisaeVision/sources/lidl/scraper.py --daily
 ExecStart=/home/al/Projects/MisaeVision/venv/bin/python3 /home/al/Projects/MisaeVision/sources/lidl/flyers.py --daily
 ExecStart=/home/al/Projects/MisaeVision/venv/bin/python3 /home/al/Projects/MisaeVision/sources/lidl/vision.py --daily
-WorkingDirectory=/home/al/Projects/MisaeVision/sources
+WorkingDirectory=/home/al/Projects/MisaeVision-global/MisaeVision-scrapers/sources
 User=al

@@ -3,5 +3,5 @@ Description=MisaeVision daily Alcampo price scrape
 
 [Service]
 Type=oneshot
-WorkingDirectory=/home/al/Projects/MisaeVision
-ExecStart=/home/al/Projects/MisaeVision/venv/bin/python3 sources/alcampo/scraper.py --daily
+WorkingDirectory=/home/al/Projects/MisaeVision-global/MisaeVision-scrapers
+ExecStart=/home/al/Projects/MisaeVision-global/MisaeVision/venv/bin/python3 alcampo/scraper.py --daily
