@@ -222,58 +222,33 @@ Check propagation status:
 | `sort` | string | `name`, `price`, `unit_price`, `supermarket` |
 | `order` | string | `asc` or `desc` |
 
-## 9. Daily Scrapers (Systemd Timers) — from private repo
+## 9. Daily Scrapers — Systemd Timer
 
-Systemd service files are in the public repo's `systemd/` directory, but they target the private repo's scraper paths.
-Copy them and edit the `WorkingDirectory` to point to your private repo path:
+A single systemd timer runs `run_all.py` which launches all scrapers in parallel daily.
 
-```bash
-# Copy all service + timer files
-cp systemd/*.service systemd/*.timer ~/.config/systemd/user/
-
-# Edit WorkingDirectory in each service to point to:
-# /home/al/Projects/MisaeVision-global/MisaeVision-scrapers
-
-systemctl --user daemon-reload
-
-**After file reorganization (June 2026)**: if you updated systemd service files from git,
-reload and re-enable:
+### Install
 
 ```bash
-cp systemd/*.service ~/.config/systemd/user/
+bash systemd/install.sh
 systemctl --user daemon-reload
+systemctl --user enable --now misaevision-daily.timer
 ```
 
-### Timer schedule
-
-| Timer | Time | Scraper |
-|-------|------|---------|
-| mercadona | 06:00 (randomized ±30min) | `mercadona/scraper.py` |
-| alimerka | 06:15 | `alimerka/scraper.py --daily` |
-| lidl | 06:15 | `lidl/scraper.py + flyers.py + vision.py` |
-| alimerka (daily) | 06:15 | `alimerka/scraper.py --daily` |
-| eroski | 05:30 | `eroski/scraper.py` |
-| familia | 05:45 | `familia/scraper.py` |
-| alcampo | 06:30 | `alcampo/scraper.py --daily` |
-| bonpreu | 06:45 | `bonpreu/scraper.py` |
-| aldi | 06:45 | `aldi/scraper.py` |
-| gadisline | 06:45 | `gadisline/scraper.py` |
-| masymas | 06:00 | `masymas/scraper.py` |
-
-### Viewing scraper logs
+### Manual execution
 
 ```bash
-# Via systemd journal (all scrapers)
-journalctl --user -u misaevision-{name}.service -f
-
-# Check last run status
-systemctl --user list-timers                  # next run time
-systemctl --user status misaevision-eroski.service  # last run result
-journalctl --user -u misaevision-alimerka.service --no-pager -n 20
-
-# Eroski/Familia also write to their own log files (in private repo)
-tail -f /path/to/MisaeVision-scrapers/eroski/eroski_scrape.log
+cd ~/Projects/MisaeVision-global/MisaeVision
+venv/bin/python3 run_all.py                    # default: 2 at a time
+venv/bin/python3 run_all.py --all              # all at once
+venv/bin/python3 run_all.py --only mercadona   # specific scrapers
+venv/bin/python3 run_all.py --skip aldi        # exclude some
+venv/bin/python3 run_all.py --dry-run          # preview only
 ```
+
+### Logs
+
+Logs saved to `logs/YYYY-MM-DD_HHMMSS.log`.
+View live output while running: `journalctl --user -u misaevision-daily.service -f`
 
 ## 10. Database
 

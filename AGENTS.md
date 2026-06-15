@@ -68,14 +68,19 @@ The project uses two opencode sessions in parallel:
 
 | Session | Directory | Model | Scope |
 |---------|-----------|-------|-------|
-| **Free** (this one) | `~/Projects/MisaeVision-global/MisaeVision/` | `big-pickle` (gratis) | Frontend, app, docs, systemd |
-| **Paid** | `~/Projects/MisaeVision-global/` (raíz) | `deepseek-v4-flash` (pago) | Scrapers, libs, matchers |
+| **Free** | `~/Projects/MisaeVision-global/MisaeVision/` | `big-pickle` (gratis) | Frontend, app, docs, systemd |
+| **Paid** | `~/Projects/MisaeVision-global/MisaeVision-scrapers/` | `deepseek-v4-flash` (pago) | Scrapers, libs, matchers |
 
-Coordination via `REQUESTS.md` at repo root:
+Coordination via `REQUESTS.md` at the public repo root:
 - Paid session writes tasks there
-- This session reads them at startup, executes, marks `✅ done`
+- Free session reads them at startup, executes, marks `✅ done`
 
-The global config at `MisaeVision-global/opencode.jsonc` has a `@public` subagent that delegates public-repo work to this free model.
+For work that needs context from both repos, use the paid session from the global root:
+```bash
+cd ~/Projects/MisaeVision-global
+opencode
+```
+This uses the paid model and can access both repos (no opencode.jsonc needed — uses default config).
 
 ### Standard flow
 

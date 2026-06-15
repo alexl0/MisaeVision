@@ -1,7 +1,0 @@
-[Unit]
-Description=MisaeVision Lidl daily price scrape
-
-[Service]
-Type=oneshot
-WorkingDirectory=/home/al/Projects/MisaeVision-global/MisaeVision-scrapers
-ExecStart=/home/al/Projects/MisaeVision-global/MisaeVision/venv/bin/python3 lidl/scraper.py

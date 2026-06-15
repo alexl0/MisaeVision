@@ -1,9 +1,0 @@
-[Unit]
-Description=MisaeVision daily Gadisline price scrape (daily at 6:45)
-
-[Timer]
-OnCalendar=*-*-* 06:45:00
-Persistent=true
-
-[Install]
-WantedBy=timers.target

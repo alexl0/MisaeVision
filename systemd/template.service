@@ -1,7 +1,10 @@
 [Unit]
-Description=MisaeVision {{DESCRIPTION}}
+Description=MisaeVision daily scrape (all supermarkets)
 
 [Service]
 Type=oneshot
-WorkingDirectory={{SCRAPERS_DIR}}
-ExecStart={{VENV_PYTHON}} {{NAME}}/scraper.py
+WorkingDirectory={{PUBLIC_REPO}}
+ExecStart={{VENV_PYTHON}} run_all.py
+
+[Install]
+WantedBy=default.target

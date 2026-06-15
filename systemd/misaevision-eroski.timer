@@ -1,9 +1,0 @@
-[Unit]
-Description=MisaeVision daily Eroski price scrape (daily at 5:30)
-
-[Timer]
-OnCalendar=*-*-* 05:30:00
-Persistent=true
-
-[Install]
-WantedBy=timers.target
