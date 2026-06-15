@@ -283,3 +283,13 @@ Shared module with all unit price logic, based on Alimerka's implementation:
   - 354/395 Ofertas products now have unit_price (was 0)
 - **Promotions**: extracts `promotiontitle` and `promotiondate` from grid HTML
 - Fixed Spanish number parsing (`parse_spanish_number`) to handle thousands separators
+## 2026-06-15 — Dual-repo split
+- **Decision**: Split into public `MisaeVision` (app/frontend/docs) and private `MisaeVision-scrapers`
+- **Why**: Scrapers are the app's core IP — supermarkets that see how they work can block them
+- **How**: `git subtree split --prefix=sources/` preserved full scraper history in private repo. `git filter-repo --path sources/ --invert-paths` removed sources from public repo history
+- **Result**: Public repo = 74 files. Private repo = 41 files (scrapers, libs, matchers)
+- **Symlink NOT needed**: API only reads DB, no runtime dependency on scraper code
+- **AI config**: public = free model (`deepseek-v4-flash-free`), private = paid model, `MisaeVision-global/` = paid (both)
+- **SYSTEM.md deleted**: scraper internals moved to private GUIDE.md
+
+(All historical entries above referencing `sources/` paths refer to the private MisaeVision-scrapers repo.)

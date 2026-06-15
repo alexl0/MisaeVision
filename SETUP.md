@@ -39,31 +39,37 @@ venv/bin/pip install playwright
 venv/bin/python3 -m playwright install chromium
 ```
 
-## 4. Run Scrapers
+## 4. Run Scrapers (from private MisaeVision-scrapers repo)
 
-Each scraper lives in its own subdirectory under `sources/`:
+Scrapers are in a separate private repo. Clone it:
 
 ```bash
-venv/bin/python3 sources/mercadona/scraper.py      # ~4,406 products
-venv/bin/python3 sources/alimerka/scraper.py --daily  # ~7,238 products
-venv/bin/python3 sources/alcampo/scraper.py --daily   # ~15,105 products
-venv/bin/python3 sources/bonpreu/scraper.py           # ~3,280 products
-venv/bin/python3 sources/eroski/scraper.py            # Eroski (checkpoint/resume)
-venv/bin/python3 sources/familia/scraper.py           # Familia (checkpoint/resume)
-
-# Scrapers that need Playwright:
-venv/bin/python3 sources/lidl/scraper.py             # Lidl homepage deals
-venv/bin/python3 sources/lidl/flyers.py              # Lidl flyer images
-venv/bin/python3 sources/lidl/vision.py              # Lidl flyer OCR (Qwen VL)
-venv/bin/python3 sources/aldi/scraper.py             # ~161 offers
-venv/bin/python3 sources/gadisline/scraper.py        # ~12,020 products
-venv/bin/python3 sources/masymas/scraper.py          # ~6,855 products
+git clone git@codeberg.org:lokine/MisaeVision-scrapers.git
 ```
 
-### Shared helpers
+Then run from the private repo root:
 
-- `sources/category.py` — `ensure(conn, name, parent_id, supermarket)` — upsert categories into DB
-- `sources/eroski_base.py` — shared scraping logic for Eroski and Familia (Apache Tapestry 5)
+```bash
+venv/bin/python3 mercadona/scraper.py      # ~4,406 products
+venv/bin/python3 alimerka/scraper.py --daily  # ~7,238 products
+venv/bin/python3 alcampo/scraper.py --daily   # ~15,105 products
+venv/bin/python3 bonpreu/scraper.py           # ~3,280 products
+venv/bin/python3 eroski/scraper.py            # Eroski (checkpoint/resume)
+venv/bin/python3 familia/scraper.py           # Familia (checkpoint/resume)
+
+# Scrapers that need Playwright:
+venv/bin/python3 lidl/scraper.py             # Lidl homepage deals
+venv/bin/python3 lidl/flyers.py              # Lidl flyer images
+venv/bin/python3 lidl/vision.py              # Lidl flyer OCR (Qwen VL)
+venv/bin/python3 aldi/scraper.py             # ~161 offers
+venv/bin/python3 gadisline/scraper.py        # ~12,020 products
+venv/bin/python3 masymas/scraper.py          # ~6,855 products
+```
+
+### Shared helpers (in private repo)
+
+- `lib/category.py` — `ensure(conn, name, parent_id, supermarket)` — upsert categories into DB
+- `lib/unit_price.py` — unified unit price parsing and normalization
 
 ### Category filter (Eroski only)
 
@@ -85,14 +91,14 @@ source venv/bin/activate
 python3 sources/eroski_cleanup_nonfood.py
 ```
 
-### Eroski / Familia — checkpoint & logs
+### Eroski / Familia — checkpoint & logs (in private repo)
 
 These scrapers save progress every category. If they crash mid-way, the next run resumes automatically:
 
-- **Log file**: `sources/eroski/eroski_scrape.log` (or `sources/familia/familia_scrape.log`)
-- **Checkpoint**: `sources/eroski/eroski_checkpoint.json` (auto-resume)
-- **Category cache**: `sources/eroski/eroski_categories.json` (discovered URLs, reusable)
-- Refresh category cache: `venv/bin/python3 sources/eroski/scraper.py --redownload-cache`
+- **Log file**: `eroski/eroski_scrape.log` (or `familia/familia_scrape.log`)
+- **Checkpoint**: `eroski/eroski_checkpoint.json` (auto-resume)
+- **Category cache**: `eroski/eroski_categories.json` (discovered URLs, reusable)
+- Refresh category cache: `venv/bin/python3 eroski/scraper.py --redownload-cache`
 
 ## 5. Frontend (Svelte 5 + Vite)
 
@@ -216,19 +222,19 @@ Check propagation status:
 | `sort` | string | `name`, `price`, `unit_price`, `supermarket` |
 | `order` | string | `asc` or `desc` |
 
-## 9. Daily Scrapers (Systemd Timers)
+## 9. Daily Scrapers (Systemd Timers) — from private repo
+
+Systemd service files are in the public repo's `systemd/` directory, but they target the private repo's scraper paths.
+Copy them and edit the `WorkingDirectory` to point to your private repo path:
 
 ```bash
 # Copy all service + timer files
 cp systemd/*.service systemd/*.timer ~/.config/systemd/user/
-systemctl --user daemon-reload
 
-# Enable all timers
-systemctl --user enable --now misaevision-mercadona.timer misaevision-alimerka.timer \
-  misaevision-lidl.timer misaevision-alcampo.timer misaevision-bonpreu.timer \
-  misaevision-aldi.timer misaevision-gadisline.timer misaevision-eroski.timer \
-  misaevision-familia.timer misaevision-masymas.timer
-```
+# Edit WorkingDirectory in each service to point to:
+# /home/al/Projects/MisaeVision-global/MisaeVision-scrapers
+
+systemctl --user daemon-reload
 
 **After file reorganization (June 2026)**: if you updated systemd service files from git,
 reload and re-enable:
@@ -242,17 +248,17 @@ systemctl --user daemon-reload
 
 | Timer | Time | Scraper |
 |-------|------|---------|
-| mercadona | 06:00 (randomized ±30min) | `sources/mercadona/scraper.py` |
-| alimerka | 06:15 | `sources/alimerka/scraper.py --daily` |
-| lidl | 06:15 | `sources/lidl/scraper.py + flyers.py + vision.py` |
-| alimerka (daily) | 06:15 | `sources/alimerka/scraper.py --daily` |
-| eroski | 05:30 | `sources/eroski/scraper.py` |
-| familia | 05:45 | `sources/familia/scraper.py` |
-| alcampo | 06:30 | `sources/alcampo/scraper.py --daily` |
-| bonpreu | 06:45 | `sources/bonpreu/scraper.py` |
-| aldi | 06:45 | `sources/aldi/scraper.py` |
-| gadisline | 06:45 | `sources/gadisline/scraper.py` |
-| masymas | 06:00 | `sources/masymas/scraper.py` |
+| mercadona | 06:00 (randomized ±30min) | `mercadona/scraper.py` |
+| alimerka | 06:15 | `alimerka/scraper.py --daily` |
+| lidl | 06:15 | `lidl/scraper.py + flyers.py + vision.py` |
+| alimerka (daily) | 06:15 | `alimerka/scraper.py --daily` |
+| eroski | 05:30 | `eroski/scraper.py` |
+| familia | 05:45 | `familia/scraper.py` |
+| alcampo | 06:30 | `alcampo/scraper.py --daily` |
+| bonpreu | 06:45 | `bonpreu/scraper.py` |
+| aldi | 06:45 | `aldi/scraper.py` |
+| gadisline | 06:45 | `gadisline/scraper.py` |
+| masymas | 06:00 | `masymas/scraper.py` |
 
 ### Viewing scraper logs
 
@@ -265,8 +271,8 @@ systemctl --user list-timers                  # next run time
 systemctl --user status misaevision-eroski.service  # last run result
 journalctl --user -u misaevision-alimerka.service --no-pager -n 20
 
-# Eroski/Familia also write to their own log files
-tail -f sources/eroski/eroski_scrape.log
+# Eroski/Familia also write to their own log files (in private repo)
+tail -f /path/to/MisaeVision-scrapers/eroski/eroski_scrape.log
 ```
 
 ## 10. Database
@@ -294,11 +300,12 @@ Products have both `category_id` (FK → categories) and `category_name` (denorm
 pg_dump -h localhost -U misae -d misaevision > misaevision_backup_$(date +%Y%m%d).sql
 ```
 
-### Clean non-food Eroski products (run once after modifying categories)
+### Clean non-food Eroski products (run once from private repo)
 
 ```bash
-source venv/bin/activate
-python3 sources/eroski_cleanup_nonfood.py
+cd /path/to/MisaeVision-scrapers
+source ../MisaeVision/venv/bin/activate
+python3 eroski/cleanup_nonfood.py
 ```
 
 ## 11. File Structure (Dual Repo)

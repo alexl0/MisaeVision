@@ -1,5 +1,15 @@
 # Project Decisions
 
+## 2026-06-15 — Dual-repo split
+- Public repo `MisaeVision` + private repo `MisaeVision-scrapers`
+- All `sources/` code (scrapers, matchers, libs) moved to private repo
+- Public repo has no `sources/` directory — API only reads DB, no runtime dep on scrapers
+- Private repo preserves full git history via `git subtree split`
+- Public repo history cleaned via `git filter-repo --path sources/ --invert-paths`
+- Symlink NOT needed — scrapers are standalone scripts run from their own repo
+- opencode configs: public = free model, private = paid model, `MisaeVision-global/` = paid (both)
+- `SYSTEM.md` deleted — scraper internals belonged in private repo's GUIDE.md
+
 ## 2026-05-22
 - Documentation structure: CONTEXT.md defines AI-planning methodology
 - Uses opencode as primary AI agent + GStack for planning/review

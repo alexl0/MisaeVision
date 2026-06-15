@@ -1,13 +1,24 @@
 # Agent Instructions
 
-## Project state (2026-06-01)
+## Project state (2026-06-15)
 
-MisaeVision is an open-source supermarket price comparison app. 23,233 products across 4 supermarkets (Mercadona, Alimerka, Alcampo, Lidl) in PostgreSQL. Backend: Python + FastAPI. Frontend: Svelte 5 + Vite (static build served by FastAPI). Infrastructure: local Arch PC + Cloudflare Tunnel (`cloudflared` tunnel --url).
+MisaeVision is an **open-source** supermarket price comparison app. The codebase is split into two repos:
+
+| Repo | Visibility | Contents | AI Model |
+|------|-----------|----------|----------|
+| `MisaeVision` | **Public** (Codeberg) | App (FastAPI), frontend (Svelte 5), DB schema, docs | FREE (`deepseek-v4-flash-free`) |
+| `MisaeVision-scrapers` | **Private** (Codeberg) | Scrapers, matchers, shared libs | PAID (`deepseek-v4-flash`) |
+
+This file describes the **public** repo. For scraper-related work, switch to the private repo or use the global config at `~/Projects/MisaeVision-global/`.
+
+Backend: Python + FastAPI. Frontend: Svelte 5 + Vite (static build served by FastAPI). Infrastructure: local Arch PC + Cloudflare Tunnel.
+
+~78,000 products across 10 supermarkets in PostgreSQL (port 5432).
 
 ## Environment requirements
 
 - `OPENAI_API_BASE` and `OPENAI_API_KEY` in shell env (set in `~/.bashrc`)
-- Model in opencode.jsonc: `"model": "openrouter/deepseek/deepseek-v4-flash"`
+- Model in opencode.jsonc: `"model": "openrouter/deepseek/deepseek-v4-flash-free"`
 - OpenRouter key required for model access
 
 ## Toolchain
@@ -15,7 +26,7 @@ MisaeVision is an open-source supermarket price comparison app. 23,233 products 
 - **opencode** (AUR package) — main AI agent
 - **GStack skills** at ~/.config/opencode/skills/gstack-*/ — planning, review, QA
 - **bun 1.3.14** at ~/.bun/bin/bun — JS runtime for GStack scripts
-- **Playwright Chromium** — for GStack browser skills + Lidl flyers
+- **Playwright Chromium** — for GStack browser skills
 - **opencode.jsonc** at repo root: instructions = CONTEXT.md, ARCHITECTURE.md, DECISIONS.md
 - **npm** (v11, via system Node v26) — for Svelte frontend build only
 
@@ -41,10 +52,11 @@ Skills loaded via `skill` tool when needed. Key skills:
 - **Frontend**: Svelte 5 + Vite (MIT, compiles to vanilla JS, no runtime). Build step via npm but no framework runtime in production.
 - **No app stores**: Not Google Play, not Apple App Store, not F-Droid. Zero gatekeepers.
 - **Infra**: PC local + Cloudflare Tunnel (free, CGNAT bypass). cloudflared is Apache 2.0 open source.
-- **Data source**: Own scrapers (Mercadona free API, Alimerka Demandware, Alcampo SSR, Lidl homepage + flyers). No commercial API dependencies.
+- **Data source**: Own scrapers in private repo. No commercial API dependencies.
 - **No user-uploaded images** to avoid legal/moderation liability
 - **Privacy**: No phone/email. Hash-based user identity.
 - **npm allowed**: For frontend build step. Risk accepted (not a crypto wallet app).
+- **Dual-repo split (2026-06-15)**: Scrapers moved to private repo to prevent supermarket detection/blocking
 
 ## Workflow
 
@@ -73,9 +85,12 @@ cloudflared tunnel --url http://localhost:8000
 
 API is at `/api/*`. Frontend is served at `/` from `frontend/static/`.
 
+API only reads the database — no runtime dependency on scraper code.
+Scrapers are run independently from the private `MisaeVision-scrapers` repo.
+
 ## Reference files
 
 - REFERENCE.md — comprehensive catalog of all existing projects, APIs, and tools
 - ARCHITECTURE.md — system design and data flow
 - TASKS.md — current tasks and backlog
-- SETUP.md — complete setup guide from scratch
+- SETUP.md — complete setup guide from scratch (includes dual-repo setup)
