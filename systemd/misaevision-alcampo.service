@@ -1,7 +1,7 @@
 [Unit]
-Description=MisaeVision daily Alcampo price scrape
+Description=MisaeVision Alcampo daily scrape
 
 [Service]
 Type=oneshot
 WorkingDirectory=/home/al/Projects/MisaeVision-global/MisaeVision-scrapers
-ExecStart=/home/al/Projects/MisaeVision-global/MisaeVision/venv/bin/python3 alcampo/scraper.py --daily
+ExecStart=/home/al/Projects/MisaeVision-global/MisaeVision/venv/bin/python3 alcampo/scraper.py

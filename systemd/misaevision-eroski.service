@@ -1,5 +1,5 @@
 [Unit]
-Description=MisaeVision daily Eroski price scrape
+Description=MisaeVision Eroski daily price scrape
 
 [Service]
 Type=oneshot

@@ -1,5 +1,5 @@
 [Unit]
-Description=MisaeVision daily Gadisline price scrape
+Description=MisaeVision Gadisline daily price scrape
 
 [Service]
 Type=oneshot

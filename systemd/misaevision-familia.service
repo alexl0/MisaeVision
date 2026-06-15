@@ -1,5 +1,5 @@
 [Unit]
-Description=MisaeVision daily Familia Online price scrape
+Description=MisaeVision Familia Online daily price scrape
 
 [Service]
 Type=oneshot

@@ -56,6 +56,7 @@
     <div class="detail">
       <div class="hero">
         {#if product.thumbnail_url && !imgError}
+          <!-- svelte-ignore a11y_no_noninteractive_element_to_interactive_role -->
           <img
             class="thumb"
             src={product.thumbnail_url}

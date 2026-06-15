@@ -1,5 +1,5 @@
 [Unit]
-Description=MisaeVision daily Masymas price scrape
+Description=MisaeVision Masymas daily price scrape
 
 [Service]
 Type=oneshot

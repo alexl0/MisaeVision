@@ -52,7 +52,7 @@
     </div>
   </div>
   <button class="btn btn-primary btn-sm add-btn" onclick={(e) => { e.stopPropagation(); onAdd(product) }}>
-    + Añadir
+    +
   </button>
 </div>
 

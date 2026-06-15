@@ -3,39 +3,50 @@
 These files configure automatic daily scraping via systemd --user timers.
 Scrapers run from the private `MisaeVision-scrapers` repo.
 
-## Setup
+## Portable Setup
 
 ```bash
-cp systemd/*.service systemd/*.timer ~/.config/systemd/user/
+# 1. Generate .service files with your local paths
+bash systemd/install.sh
 
-# Edit each .service file to update:
-# - WorkingDirectory=/home/al/Projects/MisaeVision-global/MisaeVision-scrapers
-# - ExecStart=/home/al/Projects/MisaeVision-global/MisaeVision-scrapers/venv/bin/python3 {supermarket}/scraper.py
-
+# 2. Reload and enable timers
 systemctl --user daemon-reload
 systemctl --user enable --now misaevision-mercadona.timer
-# ... repeat for each timer
+# ... repeat for each timer you want active
+
+# 3. View logs
+journalctl --user -u misaevision-mercadona.service -f
 ```
 
-## Files
+The install script auto-detects:
+- `MisaeVision-scrapers` repo as sibling of `MisaeVision`
+- `venv/bin/python3` inside the public repo if it exists
+- Falls back to system `python3`
+
+Override with env vars:
+```bash
+MISAEVISION_SCRAPERS_DIR=/path/to/MisaeVision-scrapers \
+MISAEVISION_VENV_PYTHON=/path/to/venv/bin/python3 \
+bash systemd/install.sh
+```
+
+## Scrapers
 
 | Timer | Schedule | Scraper |
 |-------|----------|---------|
 | `mercadona` | 06:00 (±30min) | `mercadona/scraper.py` |
 | `alimerka` | 06:15 | `alimerka/scraper.py --daily` |
-| `lidl` | 06:15 | `lidl/scraper.py + flyers.py + vision.py` |
+| `lidl` | 06:15 | `lidl/scraper.py` |
 | `eroski` | 05:30 | `eroski/scraper.py` |
 | `familia` | 05:45 | `familia/scraper.py` |
-| `alcampo` | 06:30 | `alcampo/scraper.py --daily` |
+| `alcampo` | 06:30 | `alcampo/scraper.py` |
 | `bonpreu` | 06:45 | `bonpreu/scraper.py` |
 | `aldi` | 06:45 | `aldi/scraper.py` |
 | `gadisline` | 06:45 | `gadisline/scraper.py` |
 | `masymas` | 06:00 | `masymas/scraper.py` |
-| `cloudflared` | always-on | Cloudflare Tunnel service |
 
-## Notes
+## Template + Generated Files
 
-- The service files reference absolute paths specific to this machine.
-- The private repo must be cloned at the path specified in WorkingDirectory.
-- Edit paths after copying to ~/.config/systemd/user/.
-- View logs: `journalctl --user -u misaevision-{name}.service -f`
+- `template.service` — tracked in git, has `{{PLACEHOLDERS}}`
+- `install.sh` — reads template, fills paths, copies to `~/.config/systemd/user/`
+- `misaevision-*.service` — generated, listed in `.gitignore`

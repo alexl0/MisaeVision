@@ -60,11 +60,39 @@ Skills loaded via `skill` tool when needed. Key skills:
 
 ## Workflow
 
+This session runs the **free** model (`opencode/big-pickle`) for the public repo.
+
+### Dual-session workflow (2026-06-15)
+
+The project uses two opencode sessions in parallel:
+
+| Session | Directory | Model | Scope |
+|---------|-----------|-------|-------|
+| **Free** (this one) | `~/Projects/MisaeVision-global/MisaeVision/` | `big-pickle` (gratis) | Frontend, app, docs, systemd |
+| **Paid** | `~/Projects/MisaeVision-global/` (raíz) | `deepseek-v4-flash` (pago) | Scrapers, libs, matchers |
+
+Coordination via `REQUESTS.md` at repo root:
+- Paid session writes tasks there
+- This session reads them at startup, executes, marks `✅ done`
+
+The global config at `MisaeVision-global/opencode.jsonc` has a `@public` subagent that delegates public-repo work to this free model.
+
+### Standard flow
+
 1. User describes need in natural language
 2. Agent loads appropriate skill or handles directly
 3. Decisions recorded in DECISIONS.md
 4. History recorded in HISTORY.md
 5. All persistent reasoning in .md files, not chat
+
+### Running from the global config (paid model)
+
+```bash
+cd ~/Projects/MisaeVision-global
+opencode
+```
+
+This session (free) is the one running now from `MisaeVision/`.
 
 ## How to run
 
@@ -92,5 +120,5 @@ Scrapers are run independently from the private `MisaeVision-scrapers` repo.
 
 - REFERENCE.md — comprehensive catalog of all existing projects, APIs, and tools
 - ARCHITECTURE.md — system design and data flow
-- TASKS.md — current tasks and backlog
+- REQUESTS.md — coordination with the paid (scraper) session
 - SETUP.md — complete setup guide from scratch (includes dual-repo setup)

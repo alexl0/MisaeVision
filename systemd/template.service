@@ -1,0 +1,7 @@
+[Unit]
+Description=MisaeVision {{DESCRIPTION}}
+
+[Service]
+Type=oneshot
+WorkingDirectory={{SCRAPERS_DIR}}
+ExecStart={{VENV_PYTHON}} {{NAME}}/scraper.py

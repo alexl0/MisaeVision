@@ -1,5 +1,5 @@
 [Unit]
-Description=MisaeVision daily Aldi price scrape
+Description=MisaeVision Aldi daily price scrape
 
 [Service]
 Type=oneshot

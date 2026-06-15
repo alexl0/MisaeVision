@@ -1,7 +1,7 @@
 [Unit]
-Description=MisaeVision daily Alimerka price scrape
+Description=MisaeVision Alimerka daily scrape
 
 [Service]
 Type=oneshot
 WorkingDirectory=/home/al/Projects/MisaeVision-global/MisaeVision-scrapers
-ExecStart=/home/al/Projects/MisaeVision-global/MisaeVision/venv/bin/python3 alimerka/scraper.py --daily
+ExecStart=/home/al/Projects/MisaeVision-global/MisaeVision/venv/bin/python3 alimerka/scraper.py

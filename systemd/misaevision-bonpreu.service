@@ -1,5 +1,5 @@
 [Unit]
-Description=MisaeVision daily Bon Preu price scrape
+Description=MisaeVision Bon Preu daily price scrape
 
 [Service]
 Type=oneshot
