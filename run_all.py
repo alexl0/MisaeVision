@@ -24,16 +24,16 @@ VENV_PYTHON = REPO / "venv" / "bin" / "python3"
 LOG_DIR = REPO / "logs"
 
 SCRAPERS = {
-    "mercadona": {"cmd": ["mercadona/scraper.py"], "timeout": 900},
+    "mercadona": {"cmd": ["mercadona/scraper.py"], "timeout": 2400},
     "alimerka":  {"cmd": ["alimerka/scraper.py", "--all"], "timeout": 600},
     "lidl":      {"cmd": ["lidl/scraper.py"], "timeout": 600},
     "eroski":    {"cmd": ["eroski/scraper.py"], "timeout": 21600},
-    "familia":   {"cmd": ["familia/scraper.py"], "timeout": 1800},
+    "familia":   {"cmd": ["familia/scraper.py"], "timeout": 7200},
     "alcampo":   {"cmd": ["alcampo/scraper.py"], "timeout": 1800},
     "bonpreu":   {"cmd": ["bonpreu/scraper.py"], "timeout": 600},
     "aldi":      {"cmd": ["aldi/scraper.py"], "timeout": 600},
     "gadisline": {"cmd": ["gadisline/scraper.py"], "timeout": 900},
-    "masymas":   {"cmd": ["masymas/scraper.py"], "timeout": 1800},
+    "masymas":   {"cmd": ["masymas/scraper.py"], "timeout": 7200},
 }
 
 STATS_RE = re.compile(r'Done[.:]?\s*(?:(\d+)\s+products?)?[,\s]*?(?:(\d+)\s+prices?)?', re.IGNORECASE)
@@ -238,7 +238,7 @@ def main():
 
     parallel = len(scraper_list) if args.all else (args.parallel or 2)
 
-    date_str = datetime.datetime.now().strftime("%Y-%m-%d")
+    date_str = datetime.datetime.now().strftime("%Y-%m-%d_%H%M%S")
     log_subdir = LOG_DIR / date_str
     log_subdir.mkdir(parents=True, exist_ok=True)
 
@@ -258,7 +258,7 @@ def main():
     timeout_count = sum(1 for r in results.values() if r["status"] == "timeout")
 
     summary = {
-        "date": date_str,
+        "date": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         "started_at": started_at,
         "finished_at": finished_at,
         "duration_seconds": round(time.time() - (now.timestamp()), 1),
