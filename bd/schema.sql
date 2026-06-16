@@ -6,7 +6,7 @@ CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 CREATE TABLE stores (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name VARCHAR(255) NOT NULL,
-    chain VARCHAR(100) NOT NULL,
+    chain VARCHAR(100) NOT NULL UNIQUE,
     country VARCHAR(2) NOT NULL DEFAULT 'ES',
     region VARCHAR(100),
     source_priority INT NOT NULL DEFAULT 5
@@ -16,7 +16,8 @@ CREATE TABLE categories (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name VARCHAR(255) NOT NULL,
     parent_id UUID REFERENCES categories(id),
-    supermarket VARCHAR(100)
+    supermarket VARCHAR(100),
+    external_id VARCHAR(100)
 );
 
 CREATE TABLE products (
