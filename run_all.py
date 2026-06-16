@@ -37,6 +37,7 @@ SCRAPERS = {
 }
 
 STATS_RE = re.compile(r'Done[.:]?\s*(?:(\d+)\s+products?)?[,\s]*?(?:(\d+)\s+prices?)?', re.IGNORECASE)
+STATS_LINE_RE = re.compile(r'^__STATS__\s+(.*)')
 
 
 class LineBuffer:
@@ -60,12 +61,19 @@ class LineBuffer:
             return list(self.lines)
 
 
-def read_stream(stream, name, buf, log_fh):
+def read_stream(stream, name, buf, log_fh, stats_target):
     for line in iter(stream.readline, ""):
         line = line.rstrip("\n")
         buf.append(line)
         if log_fh:
             log_fh.write(line + "\n")
+        if line.startswith("__STATS__ "):
+            try:
+                parsed = json.loads(line[10:])
+                stats_target.clear()
+                stats_target.update(parsed)
+            except json.JSONDecodeError:
+                pass
     stream.close()
 
 
@@ -119,11 +127,12 @@ def run_scrapers(scraper_list, force, parallel, log_subdir):
                 text=True, cwd=str(SCRAPERS_DIR),
             )
             buf = LineBuffer()
-            t_out = threading.Thread(target=read_stream, args=(p.stdout, name, buf, log_fh), daemon=True)
-            t_err = threading.Thread(target=read_stream, args=(p.stderr, name, buf, log_fh), daemon=True)
+            stats_target = {}
+            t_out = threading.Thread(target=read_stream, args=(p.stdout, name, buf, log_fh, stats_target), daemon=True)
+            t_err = threading.Thread(target=read_stream, args=(p.stderr, name, buf, log_fh, stats_target), daemon=True)
             t_out.start()
             t_err.start()
-            active.append({"name": name, "proc": p, "start": now, "timeout": s.get("timeout", 1800), "buf": buf, "log_fh": log_fh, "log_path": log_path})
+            active.append({"name": name, "proc": p, "start": now, "timeout": s.get("timeout", 1800), "buf": buf, "log_fh": log_fh, "log_path": log_path, "stats": stats_target})
 
         for a in list(active):
             elapsed = now - a["start"]
@@ -135,11 +144,12 @@ def run_scrapers(scraper_list, force, parallel, log_subdir):
 
                 status = "ok" if a["proc"].returncode == 0 else "error"
                 last_lines = a["buf"].get_last(5)
-                stats = parse_stats(last_lines)
-                errors = []
-                for ll in last_lines:
-                    if re.search(r'ERROR|Error|error|Traceback|FAILED', ll):
-                        errors.append(ll.strip()[:120])
+                stats = a["stats"] if a["stats"] else parse_stats(last_lines)
+                errors = list(a["stats"].get("errors", [])) if a["stats"] else []
+                if not errors:
+                    for ll in last_lines:
+                        if re.search(r'ERROR|Error|error|Traceback|FAILED', ll):
+                            errors.append(ll.strip()[:120])
                 results[a["name"]] = {
                     "status": status,
                     "returncode": a["proc"].returncode,
