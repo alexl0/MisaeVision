@@ -421,30 +421,55 @@ def cart_optimize(items: list[dict] = Body(...)):
     return {"results": result, "total_by_store": total_by_store}
 
 
+MATCHING_TABLES = {
+    "product_matcher": "matchings_product_matcher",
+    "splink": "matchings_splink",
+    "legacy": "matchings",
+}
+
+
 @app.get("/api/matchings")
-def list_matchings(page: int = 1, per_page: int = 50):
+def list_matchings(
+    page: int = Query(default=1, ge=1),
+    per_page: int = Query(default=50, ge=1, le=200),
+    method: str = Query(default="product_matcher", pattern="^(product_matcher|splink|legacy)$"),
+    sort_by: str = Query(default="group_size", pattern="^(group_size|avg_confidence)$"),
+    min_confidence: float = Query(default=0.0, ge=0.0, le=1.0),
+):
+    table = MATCHING_TABLES[method]
+    has_conf = method != "legacy"
     conn = db()
     try:
         cur = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
-        cur.execute("""
+
+        # Build query with optional confidence filter
+        group_filter = f"HAVING AVG(COALESCE(m.confidence, 0)) >= {min_confidence}" if has_conf and min_confidence > 0 else ""
+        order = "AVG(COALESCE(m.confidence, 0)) DESC" if sort_by == "avg_confidence" else "COUNT(*) DESC"
+
+        # Step 1: get groups with pagination
+        cur.execute(f"""
             SELECT m.group_id,
                    COUNT(*) as product_count,
                    MIN(p.name) as sample_name,
+                   {'AVG(COALESCE(m.confidence, 0))' if has_conf else '0'} as avg_confidence,
+                   {'MIN(m.confidence)' if has_conf else '0'} as min_conf,
                    MIN(p.supermarket) as supermarket
-            FROM matchings m
+            FROM {table} m
             JOIN products p ON p.id = m.product_id
             GROUP BY m.group_id
-            ORDER BY COUNT(*) DESC
+            {group_filter}
+            ORDER BY {order}
             OFFSET %s LIMIT %s
         """, ((page - 1) * per_page, per_page))
         groups = cur.fetchall()
 
-        # For each group, get the products
+        # Step 2: get products for each group
         for g in groups:
-            cur.execute("""
+            cur.execute(f"""
                 SELECT p.id, p.name, p.unit, p.thumbnail_url, p.supermarket, p.brand,
-                       lp.price, lp.unit_price
-                FROM matchings m
+                       lp.price, lp.unit_price,
+                       {'m.confidence' if has_conf else 'NULL'} as confidence
+                FROM {table} m
                 JOIN products p ON p.id = m.product_id
                 LEFT JOIN LATERAL (
                     SELECT pr.price, pr.unit_price
@@ -453,12 +478,52 @@ def list_matchings(page: int = 1, per_page: int = 50):
                     ORDER BY pr.captured_at DESC LIMIT 1
                 ) lp ON true
                 WHERE m.group_id = %s
+                ORDER BY {'m.confidence DESC NULLS LAST' if has_conf else 'p.name'}
             """, (g["group_id"],))
             g["products"] = cur.fetchall()
 
-        cur.execute("SELECT COUNT(*) FROM (SELECT 1 FROM matchings GROUP BY group_id) t")
+        # Step 3: total group count
+        cur.execute(f"""
+            SELECT COUNT(*) FROM (
+                SELECT m.group_id FROM {table} m
+                JOIN products p ON p.id = m.product_id
+                GROUP BY m.group_id
+                {group_filter}
+            ) t
+        """)
         total = cur.fetchone()["count"]
         return {"groups": groups, "total": total, "page": page, "per_page": per_page}
+    finally:
+        conn.close()
+
+
+@app.get("/api/matchings/stats")
+def matchings_stats():
+    conn = db()
+    try:
+        cur = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+        stats = {}
+        for name, table in MATCHING_TABLES.items():
+            has_conf = name != "legacy"
+            cur.execute(f"""
+                SELECT COUNT(DISTINCT group_id) as total_groups,
+                       COUNT(*) as total_products,
+                       COUNT(DISTINCT group_id) FILTER (WHERE cnt > 1) as multi_groups,
+                       COALESCE(AVG(cnt), 0) as avg_group_size
+                FROM (SELECT group_id, COUNT(*) as cnt FROM {table} GROUP BY group_id) t
+            """)
+            r = cur.fetchone()
+            stats[name] = {
+                "total_groups": r["total_groups"],
+                "total_products": r["total_products"],
+                "multi_groups": r["multi_groups"],
+                "avg_group_size": round(float(r["avg_group_size"]), 1),
+            }
+            if has_conf:
+                cur.execute(f"SELECT AVG(confidence) as avg_conf FROM {table} WHERE confidence IS NOT NULL")
+                r2 = cur.fetchone()
+                stats[name]["avg_confidence"] = round(float(r2["avg_conf"]), 3) if r2["avg_conf"] else 0
+        return stats
     finally:
         conn.close()
 
