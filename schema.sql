@@ -54,9 +54,10 @@ CREATE TABLE prices (
     source VARCHAR(50) NOT NULL,
     source_trust DECIMAL(2,1) NOT NULL DEFAULT 0.8,
     captured_at TIMESTAMP NOT NULL,
-    created_at TIMESTAMP DEFAULT NOW(),
-    UNIQUE(product_id, store_id, CAST(captured_at AS date))
+    created_at TIMESTAMP DEFAULT NOW()
 );
+
+CREATE UNIQUE INDEX idx_prices_unique_per_day ON prices(product_id, store_id, (captured_at::date));
 
 CREATE TABLE users (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
