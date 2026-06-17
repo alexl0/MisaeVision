@@ -13,11 +13,17 @@ export async function search(q, opts = {}) {
   return r.json()
 }
 
+const _categoryCache = {}
+
 export async function getCategories(supermarket = null) {
+  const key = supermarket || '__all__'
+  if (_categoryCache[key]) return _categoryCache[key]
   const params = new URLSearchParams()
   if (supermarket) params.set('supermarket', supermarket)
   const r = await fetch(`${BASE}/categories?${params}`)
-  return r.json()
+  const data = await r.json()
+  _categoryCache[key] = data
+  return data
 }
 
 export async function getProduct(id) {
@@ -25,9 +31,14 @@ export async function getProduct(id) {
   return r.json()
 }
 
+let _supermarketCache = null
+
 export async function getSupermarkets() {
+  if (_supermarketCache) return _supermarketCache
   const r = await fetch(`${BASE}/supermarkets`)
-  return r.json()
+  const data = await r.json()
+  _supermarketCache = data
+  return data
 }
 
 export async function getBrands(q, supermarket = null) {
@@ -47,9 +58,8 @@ export async function optimizeCart(items) {
 }
 
 export async function getMatchings(page = 1, perPage = 50, opts = {}) {
-  const { method, sort_by, min_confidence, q } = { method: 'product_matcher', sort_by: 'group_size', min_confidence: 0, q: '', ...opts }
-  const params = new URLSearchParams({ page: String(page), per_page: String(perPage), method, sort_by })
-  if (min_confidence > 0) params.set('min_confidence', String(min_confidence))
+  const { q } = { q: '', ...opts }
+  const params = new URLSearchParams({ page: String(page), per_page: String(perPage) })
   if (q) params.set('q', q)
   const r = await fetch(`${BASE}/matchings?${params}`)
   return r.json()

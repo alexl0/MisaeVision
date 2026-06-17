@@ -166,54 +166,26 @@ def product_detail(product_id: str):
         )
         prices = cur.fetchall()
         p["chain"] = prices[0]["chain"] if prices else p.get("supermarket")
-        # Get matching products
-        matches = []
-        for match_table in ["matchings_product_matcher", "matchings_splink", "matchings"]:
-            conf_col = "NULL::float8 AS confidence" if match_table == "matchings" else "m.confidence"
-            cur.execute(f"""
-                SELECT p.id, p.name, p.unit, p.thumbnail_url, p.supermarket, p.brand,
-                       lp.price, lp.chain, lp.unit_price, lp.unit_price_source,
-                       {conf_col}
-                FROM {match_table} m
-                JOIN products p ON p.id = m.product_id
-                LEFT JOIN LATERAL (
-                    SELECT pr.price, pr.unit_price, pr.unit_price_source, s.chain
-                    FROM prices pr
-                    JOIN stores s ON pr.store_id = s.id
-                    WHERE pr.product_id = p.id
-                    ORDER BY pr.captured_at DESC
-                    LIMIT 1
-                ) lp ON true
-                WHERE m.group_id = (SELECT group_id FROM {match_table} WHERE product_id = %s)
-                AND p.id != %s
-                ORDER BY lp.unit_price ASC NULLS LAST
-                LIMIT 10
-            """, (p["id"], p["id"]))
-            matches = cur.fetchall()
-            if matches:
-                break
-
-        if not matches:
-            cur.execute("""
-                SELECT p.id, p.name, p.unit, p.thumbnail_url, p.supermarket, p.brand,
-                       lp.price, lp.chain, lp.unit_price, lp.unit_price_source,
-                       NULL as confidence
-                FROM product_matchings pm
-                JOIN products p ON p.id = pm.product_id
-                LEFT JOIN LATERAL (
-                    SELECT pr.price, pr.unit_price, pr.unit_price_source, s.chain
-                    FROM prices pr
-                    JOIN stores s ON pr.store_id = s.id
-                    WHERE pr.product_id = p.id
-                    ORDER BY pr.captured_at DESC
-                    LIMIT 1
-                ) lp ON true
-                WHERE pm.group_name = (SELECT group_name FROM product_matchings WHERE product_id = %s)
-                AND p.id != %s
-                ORDER BY lp.unit_price ASC NULLS LAST
-                LIMIT 10
-            """, (p["id"], p["id"]))
-            matches = cur.fetchall()
+        # Get matching products from LLM groups
+        cur.execute("""
+            SELECT p.id, p.name, p.unit, p.thumbnail_url, p.supermarket, p.brand,
+                   lp.price, lp.chain, lp.unit_price, lp.unit_price_source
+            FROM product_matchings pm
+            JOIN products p ON p.id = pm.product_id
+            LEFT JOIN LATERAL (
+                SELECT pr.price, pr.unit_price, pr.unit_price_source, s.chain
+                FROM prices pr
+                JOIN stores s ON pr.store_id = s.id
+                WHERE pr.product_id = p.id
+                ORDER BY pr.captured_at DESC
+                LIMIT 1
+            ) lp ON true
+            WHERE pm.group_name = (SELECT group_name FROM product_matchings WHERE product_id = %s)
+            AND p.id != %s
+            ORDER BY lp.unit_price ASC NULLS LAST
+            LIMIT 10
+        """, (p["id"], p["id"]))
+        matches = cur.fetchall()
         return {"product": p, "prices": prices, "matches": matches}
     finally:
         conn.close()
@@ -402,14 +374,10 @@ def cart_optimize(items: list[dict] = Body(...)):
         qty = item.get("quantity", 1)
 
         cur.execute("""
-            WITH g AS (
-                SELECT group_id FROM matchings WHERE product_id = %s
-            )
             SELECT p.id, p.name, p.unit, p.thumbnail_url, p.supermarket, p.brand,
                    lp.price, lp.unit_price, lp.unit_price_source, s.chain
-            FROM g
-            JOIN matchings m ON m.group_id = g.group_id
-            JOIN products p ON p.id = m.product_id
+            FROM product_matchings pm
+            JOIN products p ON p.id = pm.product_id
             LEFT JOIN LATERAL (
                 SELECT pr.price, pr.unit_price, pr.unit_price_source, s.chain
                 FROM prices pr
@@ -418,30 +386,12 @@ def cart_optimize(items: list[dict] = Body(...)):
                 ORDER BY pr.captured_at DESC LIMIT 1
             ) lp ON true
             LEFT JOIN stores s ON s.chain = p.supermarket
-            WHERE lp.price IS NOT NULL
+            WHERE pm.group_name = (SELECT group_name FROM product_matchings WHERE product_id = %s)
+            AND p.id != %s
+            AND lp.price IS NOT NULL
             ORDER BY lp.price ASC
-        """, (pid,))
+        """, (pid, pid))
         alternatives = cur.fetchall()
-
-        if not alternatives:
-            cur.execute("""
-                SELECT p.id, p.name, p.unit, p.thumbnail_url, p.supermarket, p.brand,
-                       lp.price, lp.unit_price, lp.unit_price_source, s.chain
-                FROM product_matchings pm
-                JOIN products p ON p.id = pm.product_id
-                LEFT JOIN LATERAL (
-                    SELECT pr.price, pr.unit_price, pr.unit_price_source, s.chain
-                    FROM prices pr
-                    JOIN stores s ON pr.store_id = s.id
-                    WHERE pr.product_id = p.id
-                    ORDER BY pr.captured_at DESC LIMIT 1
-                ) lp ON true
-                LEFT JOIN stores s ON s.chain = p.supermarket
-                WHERE pm.group_name = (SELECT group_name FROM product_matchings WHERE product_id = %s)
-                AND lp.price IS NOT NULL
-                ORDER BY lp.price ASC
-            """, (pid,))
-            alternatives = cur.fetchall()
 
         if not alternatives:
             result.append({"original_id": pid, "name": item.get("name"), "alternatives": [], "best": None})
@@ -473,140 +423,69 @@ def cart_optimize(items: list[dict] = Body(...)):
     return {"results": result, "total_by_store": total_by_store}
 
 
-MATCHING_TABLES = {
-    "product_matcher": "matchings_product_matcher",
-    "splink": "matchings_splink",
-    "legacy": "matchings",
-}
-
-
 @app.get("/api/matchings")
 def list_matchings(
     page: int = Query(default=1, ge=1),
     per_page: int = Query(default=50, ge=1, le=200),
-    method: str = Query(default="product_matcher", pattern="^(product_matcher|splink|legacy|llm)$"),
-    sort_by: str = Query(default="group_size", pattern="^(group_size|avg_confidence)$"),
-    min_confidence: float = Query(default=0.0, ge=0.0, le=1.0),
     q: str = Query(default=""),
 ):
     conn = db()
     try:
         cur = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
 
-        if method == "llm":
-            q_filter = ""
-            q_params = []
-            if q:
-                q_filter = "AND pm.group_name IN (SELECT pm2.group_name FROM product_matchings pm2 JOIN products p2 ON p2.id = pm2.product_id WHERE p2.name ILIKE %s)"
-                q_params = [f"%{q}%"]
+        q = q.strip() if q else ""
+        params = [(page - 1) * per_page, per_page]
 
-            order = "COUNT(*) DESC" if sort_by == "group_size" else "1"
-            params = q_params + [(page - 1) * per_page, per_page]
-
-            cur.execute(f"""
-                SELECT pm.group_name as group_id,
-                       COUNT(*) as product_count,
-                       MIN(p.name) as sample_name,
-                       1.0 as avg_confidence,
-                       1.0 as min_conf,
-                       MIN(p.supermarket) as supermarket
-                FROM product_matchings pm
-                JOIN products p ON p.id = pm.product_id
-                WHERE 1=1 {q_filter}
-                GROUP BY pm.group_name
-                ORDER BY {order}
-                OFFSET %s LIMIT %s
-            """, params)
-            groups = cur.fetchall()
-
-            for g in groups:
-                cur.execute("""
-                    SELECT p.id, p.name, p.unit, p.thumbnail_url, p.supermarket, p.brand,
-                           lp.price, lp.unit_price,
-                           NULL as confidence
-                    FROM product_matchings pm
-                    JOIN products p ON p.id = pm.product_id
-                    LEFT JOIN LATERAL (
-                        SELECT pr.price, pr.unit_price
-                        FROM prices pr
-                        WHERE pr.product_id = p.id
-                        ORDER BY pr.captured_at DESC LIMIT 1
-                    ) lp ON true
-                    WHERE pm.group_name = %s
-                    ORDER BY p.name
-                """, (g["group_id"],))
-                g["products"] = cur.fetchall()
-
-            count_params = q_params
-            cur.execute("""
-                SELECT COUNT(*) FROM (
-                    SELECT pm.group_name FROM product_matchings pm
-                    JOIN products p ON p.id = pm.product_id
-                    WHERE 1=1 {}
-                    GROUP BY pm.group_name
-                ) t
-            """.format(q_filter))
-            total = cur.fetchone()["count"]
-            return {"groups": groups, "total": total, "page": page, "per_page": per_page}
-
-        table = MATCHING_TABLES[method]
-        has_conf = method != "legacy"
-
-        group_filter = f"HAVING AVG(COALESCE(m.confidence, 0)) >= {min_confidence}" if has_conf and min_confidence > 0 else ""
-        order = "AVG(COALESCE(m.confidence, 0)) DESC" if sort_by == "avg_confidence" else "COUNT(*) DESC"
-        q_filter = ""
-        q_params = []
+        q_where = ""
+        q_count_params = []
         if q:
-            q_filter = "AND m.group_id IN (SELECT m2.group_id FROM {} m2 JOIN products p2 ON p2.id = m2.product_id WHERE p2.name ILIKE %s)".format(table)
-            q_params = [f"%{q}%"]
-
-        params = q_params + [(page - 1) * per_page, per_page]
+            q_where = """
+                AND pm.group_name IN (
+                    SELECT pm2.group_name FROM product_matchings pm2
+                    JOIN products p2 ON p2.id = pm2.product_id
+                    WHERE p2.name ILIKE '%%' || %s || '%%'
+                )
+            """
+            q_count_params = [q]
 
         cur.execute(f"""
-            SELECT m.group_id,
+            SELECT pm.group_name,
                    COUNT(*) as product_count,
-                   MIN(p.name) as sample_name,
-                   {'AVG(COALESCE(m.confidence, 0))' if has_conf else '0'} as avg_confidence,
-                   {'MIN(m.confidence)' if has_conf else '0'} as min_conf,
-                   MIN(p.supermarket) as supermarket
-            FROM {table} m
-            JOIN products p ON p.id = m.product_id
-            WHERE 1=1 {q_filter}
-            GROUP BY m.group_id
-            {group_filter}
-            ORDER BY {order}
+                   array_to_string(array_agg(DISTINCT p.supermarket ORDER BY p.supermarket), ', ') as supermarkets
+            FROM product_matchings pm
+            JOIN products p ON p.id = pm.product_id
+            WHERE 1=1 {q_where}
+            GROUP BY pm.group_name
+            ORDER BY COUNT(*) DESC
             OFFSET %s LIMIT %s
-        """, params)
+        """, q_count_params + params)
         groups = cur.fetchall()
 
         for g in groups:
-            cur.execute(f"""
+            cur.execute("""
                 SELECT p.id, p.name, p.unit, p.thumbnail_url, p.supermarket, p.brand,
-                       lp.price, lp.unit_price,
-                       {'m.confidence' if has_conf else 'NULL'} as confidence
-                FROM {table} m
-                JOIN products p ON p.id = m.product_id
+                       lp.price, lp.unit_price
+                FROM product_matchings pm
+                JOIN products p ON p.id = pm.product_id
                 LEFT JOIN LATERAL (
                     SELECT pr.price, pr.unit_price
                     FROM prices pr
                     WHERE pr.product_id = p.id
                     ORDER BY pr.captured_at DESC LIMIT 1
                 ) lp ON true
-                WHERE m.group_id = %s
-                ORDER BY {'m.confidence DESC NULLS LAST' if has_conf else 'p.name'}
-            """, (g["group_id"],))
+                WHERE pm.group_name = %s
+                ORDER BY p.name
+            """, (g["group_name"],))
             g["products"] = cur.fetchall()
 
-        count_params = q_params
         cur.execute(f"""
             SELECT COUNT(*) FROM (
-                SELECT m.group_id FROM {table} m
-                JOIN products p ON p.id = m.product_id
-                WHERE 1=1 {q_filter}
-                GROUP BY m.group_id
-                {group_filter}
+                SELECT pm.group_name FROM product_matchings pm
+                JOIN products p ON p.id = pm.product_id
+                WHERE 1=1 {q_where}
+                GROUP BY pm.group_name
             ) t
-        """, count_params)
+        """, q_count_params if q else None)
         total = cur.fetchone()["count"]
         return {"groups": groups, "total": total, "page": page, "per_page": per_page}
     finally:
@@ -618,28 +497,6 @@ def matchings_stats():
     conn = db()
     try:
         cur = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
-        stats = {}
-        for name, table in MATCHING_TABLES.items():
-            has_conf = name != "legacy"
-            cur.execute(f"""
-                SELECT COUNT(DISTINCT group_id) as total_groups,
-                       COUNT(*) as total_products,
-                       COUNT(DISTINCT group_id) FILTER (WHERE cnt > 1) as multi_groups,
-                       COALESCE(AVG(cnt), 0) as avg_group_size
-                FROM (SELECT group_id, COUNT(*) as cnt FROM {table} GROUP BY group_id) t
-            """)
-            r = cur.fetchone()
-            stats[name] = {
-                "total_groups": r["total_groups"],
-                "total_products": r["total_products"],
-                "multi_groups": r["multi_groups"],
-                "avg_group_size": round(float(r["avg_group_size"]), 1),
-            }
-            if has_conf:
-                cur.execute(f"SELECT AVG(confidence) as avg_conf FROM {table} WHERE confidence IS NOT NULL")
-                r2 = cur.fetchone()
-                stats[name]["avg_confidence"] = round(float(r2["avg_conf"]), 3) if r2["avg_conf"] else 0
-
         cur.execute("""
             SELECT COUNT(DISTINCT group_name) as total_groups,
                    (SELECT COUNT(*) FROM product_matchings) as total_products,
@@ -648,14 +505,12 @@ def matchings_stats():
             FROM (SELECT group_name, COUNT(*) as cnt FROM product_matchings GROUP BY group_name) t
         """)
         r = cur.fetchone()
-        stats["llm"] = {
+        return {
             "total_groups": r["total_groups"],
             "total_products": r["total_products"],
             "multi_groups": r["multi_groups"],
             "avg_group_size": round(float(r["avg_group_size"]), 1),
-            "avg_confidence": 1.0,
         }
-        return stats
     finally:
         conn.close()
 

@@ -10,16 +10,18 @@
 
   let current = $state('home')
   let detailId = $state(null)
+  let returnTo = $state('search')
 
   page.subscribe(v => current = v)
 
   function onNavigate(product) {
     detailId = product.id
+    returnTo = current
     page.set('detail')
   }
 
   function onBack() {
-    page.set('search')
+    page.set(returnTo)
   }
 
   function goHome() {

@@ -2,7 +2,7 @@
   import { onMount } from 'svelte'
   import { get } from 'svelte/store'
   import { search, getSupermarkets, getBrands, getCategories } from '../api.js'
-  import { addToCart, searchState } from '../stores.js'
+  import { addToCart, searchState, searchCache } from '../stores.js'
   import SearchBar from '../components/SearchBar.svelte'
   import ProductCard from '../components/ProductCard.svelte'
   import CategoryNode from '../components/CategoryNode.svelte'
@@ -66,6 +66,24 @@
     onNavigate(product)
   }
 
+  function cacheKey(q) {
+    return JSON.stringify({ q, supermarkets: selectedSupermarkets, brand: selectedBrand, sort_by: sortBy, order: sortOrder, category_id: selectedCategoryId })
+  }
+
+  async function searchWithCache(q, opts) {
+    const key = cacheKey(q)
+    const cache = get(searchCache)
+    if (opts.offset === 0 && cache[key]) {
+      const { results: r, total: t } = cache[key]
+      return { results: r, total: t }
+    }
+    const data = await search(q, opts)
+    if (opts.offset === 0) {
+      searchCache.update(c => ({ ...c, [key]: { results: data.results || [], total: data.total || 0 } }))
+    }
+    return data
+  }
+
   function isUuid(v) {
     return typeof v === 'string' && v.length === 36 && v.includes('-')
   }
@@ -82,7 +100,7 @@
     }
     loading = true
     try {
-      const data = await search(q, {
+      const data = await searchWithCache(q, {
         supermarkets: selectedSupermarkets.length > 0 ? selectedSupermarkets : undefined,
         brand: selectedBrand || undefined,
         category_id: selectedCategoryId || undefined,
@@ -104,7 +122,7 @@
     loadingMore = true
     const newOffset = results.length
     try {
-      const data = await search(query, {
+      const data = await searchWithCache(query, {
         supermarkets: selectedSupermarkets.length > 0 ? selectedSupermarkets : undefined,
         brand: selectedBrand || undefined,
         category_id: selectedCategoryId || undefined,
