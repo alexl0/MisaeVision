@@ -166,34 +166,40 @@ def product_detail(product_id: str):
         )
         prices = cur.fetchall()
         p["chain"] = prices[0]["chain"] if prices else p.get("supermarket")
-        # Get matching products
-        cur.execute(
-            """SELECT p.id, p.name, p.unit, p.thumbnail_url, p.supermarket, p.brand, lp.price, lp.chain, lp.unit_price, lp.unit_price_source
-               FROM matchings m
-               JOIN products p ON p.id = m.product_id
-               LEFT JOIN LATERAL (
-                   SELECT pr.price, pr.unit_price, pr.unit_price_source, s.chain
-                   FROM prices pr
-                   JOIN stores s ON pr.store_id = s.id
-                   WHERE pr.product_id = p.id
-                   ORDER BY pr.captured_at DESC
-                   LIMIT 1
-               ) lp ON true
-               WHERE m.group_id = (SELECT group_id FROM matchings WHERE product_id = %s)
-AND p.id != %s
-               ORDER BY lp.price ASC NULLS LAST""",
-            (p["id"], p["id"]),
-        )
-        matches = cur.fetchall()
+        # Get matching products (from product_matcher by default)
+        for match_table in ["matchings_product_matcher", "matchings_splink", "matchings"]:
+            cur.execute(f"""
+                SELECT p.id, p.name, p.unit, p.thumbnail_url, p.supermarket, p.brand,
+                       lp.price, lp.chain, lp.unit_price, lp.unit_price_source,
+                       m.confidence
+                FROM {match_table} m
+                JOIN products p ON p.id = m.product_id
+                LEFT JOIN LATERAL (
+                    SELECT pr.price, pr.unit_price, pr.unit_price_source, s.chain
+                    FROM prices pr
+                    JOIN stores s ON pr.store_id = s.id
+                    WHERE pr.product_id = p.id
+                    ORDER BY pr.captured_at DESC
+                    LIMIT 1
+                ) lp ON true
+                WHERE m.group_id = (SELECT group_id FROM {match_table} WHERE product_id = %s)
+                AND p.id != %s
+                ORDER BY lp.unit_price ASC NULLS LAST
+                LIMIT 10
+            """, (p["id"], p["id"]))
+            matches = cur.fetchall()
+            if matches:
+                break
         return {"product": p, "prices": prices, "matches": matches}
     finally:
         conn.close()
 
 
-@app.get("/api/categories")
-def list_categories(supermarket: str = None):
-    conn = db()
-    cur = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+def _get_category_trees(conn, cur, supermarket=None):
+    """Get hierarchical category trees from the categories table.
+    Returns list of root nodes with nested children.
+    Falls back to flat list from products.category_name if categories table empty.
+    """
     sup_where = ""
     sup_params = []
     if supermarket:
@@ -206,7 +212,7 @@ def list_categories(supermarket: str = None):
             FROM categories c
             WHERE 1=1 {sup_where}
         ),
-descendants AS (
+        descendants AS (
             SELECT c.id AS ancestor_id, c.id AS descendant_id, 1 AS depth
             FROM categories c
             WHERE 1=1 {sup_where}
@@ -245,9 +251,7 @@ descendants AS (
                 by_id[pid]["children"] = kids
             elif pid is not None and pid not in by_id:
                 children_of.setdefault(None, []).extend(kids)
-        tree = sorted(children_of.get(None, []), key=lambda c: c["name"])
-        conn.close()
-        return {"categories": tree}
+        return sorted(children_of.get(None, []), key=lambda c: c["name"])
     # Fallback: flat list from products.category_name
     name_where = ""
     name_params = []
@@ -263,11 +267,18 @@ descendants AS (
         GROUP BY p.category_name
         ORDER BY p.category_name
     """, name_params)
-    flat = [{"id": r["name"], "name": r["name"], "supermarket": supermarket,
+    return [{"id": r["name"], "name": r["name"], "supermarket": supermarket,
              "product_count": r["product_count"], "children": []}
             for r in cur.fetchall()]
+
+
+@app.get("/api/categories")
+def list_categories(supermarket: str = None):
+    conn = db()
+    cur = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+    tree = _get_category_trees(conn, cur, supermarket)
     conn.close()
-    return {"categories": flat}
+    return {"categories": tree}
 
 
 @app.get("/api/supermarkets")
@@ -345,10 +356,7 @@ def get_stats():
                 AND p.unit_price_source = 'calculated'""", (s,))
             info["unit_price_calculated"] = cur.fetchone()["count"]
 
-            cur.execute("""SELECT category_name, COUNT(*) as cnt
-                FROM products WHERE supermarket = %s AND category_name IS NOT NULL
-                GROUP BY category_name ORDER BY cnt DESC""", (s,))
-            info["categories"] = [{"name": r["category_name"], "count": r["cnt"]} for r in cur.fetchall()]
+            info["categories"] = _get_category_trees(conn, cur, supermarket=s)
 
             by_store.append(info)
 
@@ -435,6 +443,7 @@ def list_matchings(
     method: str = Query(default="product_matcher", pattern="^(product_matcher|splink|legacy)$"),
     sort_by: str = Query(default="group_size", pattern="^(group_size|avg_confidence)$"),
     min_confidence: float = Query(default=0.0, ge=0.0, le=1.0),
+    q: str = Query(default=""),
 ):
     table = MATCHING_TABLES[method]
     has_conf = method != "legacy"
@@ -442,11 +451,16 @@ def list_matchings(
     try:
         cur = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
 
-        # Build query with optional confidence filter
         group_filter = f"HAVING AVG(COALESCE(m.confidence, 0)) >= {min_confidence}" if has_conf and min_confidence > 0 else ""
         order = "AVG(COALESCE(m.confidence, 0)) DESC" if sort_by == "avg_confidence" else "COUNT(*) DESC"
+        q_filter = ""
+        q_params = []
+        if q:
+            q_filter = "AND m.group_id IN (SELECT m2.group_id FROM {} m2 JOIN products p2 ON p2.id = m2.product_id WHERE p2.name ILIKE %s)".format(table)
+            q_params = [f"%{q}%"]
 
-        # Step 1: get groups with pagination
+        params = q_params + [(page - 1) * per_page, per_page]
+
         cur.execute(f"""
             SELECT m.group_id,
                    COUNT(*) as product_count,
@@ -456,14 +470,14 @@ def list_matchings(
                    MIN(p.supermarket) as supermarket
             FROM {table} m
             JOIN products p ON p.id = m.product_id
+            WHERE 1=1 {q_filter}
             GROUP BY m.group_id
             {group_filter}
             ORDER BY {order}
             OFFSET %s LIMIT %s
-        """, ((page - 1) * per_page, per_page))
+        """, params)
         groups = cur.fetchall()
 
-        # Step 2: get products for each group
         for g in groups:
             cur.execute(f"""
                 SELECT p.id, p.name, p.unit, p.thumbnail_url, p.supermarket, p.brand,
@@ -482,15 +496,16 @@ def list_matchings(
             """, (g["group_id"],))
             g["products"] = cur.fetchall()
 
-        # Step 3: total group count
+        count_params = q_params
         cur.execute(f"""
             SELECT COUNT(*) FROM (
                 SELECT m.group_id FROM {table} m
                 JOIN products p ON p.id = m.product_id
+                WHERE 1=1 {q_filter}
                 GROUP BY m.group_id
                 {group_filter}
             ) t
-        """)
+        """, count_params)
         total = cur.fetchone()["count"]
         return {"groups": groups, "total": total, "page": page, "per_page": per_page}
     finally:

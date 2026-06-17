@@ -1,3 +1,8 @@
+export function pct(v) {
+  if (v == null) return '—%'
+  return `${(Number(v) * 100).toFixed(0)}%`
+}
+
 export function formatPrice(val) {
   if (val == null) return '—'
   const n = Number(val)

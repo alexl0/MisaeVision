@@ -1,5 +1,5 @@
 <script>
-  import { formatUnitPrice, formatPrice } from '../lib/utils.js'
+  import { formatUnitPrice, formatPrice, pct } from '../lib/utils.js'
   import { onMount } from 'svelte'
   import { getProduct } from '../api.js'
   import { addToCart } from '../stores.js'
@@ -122,7 +122,7 @@
       </div>
 
       {#if matches.length > 0}
-        <h2>Alternativas en otros supermercados</h2>
+        <h2>Recomendados en otros supermercados (por €/kg)</h2>
         <div class="matches">
           {#each matches as m}
             <div class="match-row" onclick={() => onNavigate(m)} onkeydown={(e) => { if (e.key === 'Enter') onNavigate(m) }} role="button" tabindex="0">
@@ -131,7 +131,7 @@
               {/if}
               <div class="match-info">
                 <span class="match-name">{m.name}</span>
-                <span class="meta">{m.chain || m.supermarket}</span>
+                <span class="meta">{m.chain || m.supermarket} {#if m.confidence != null}· confianza {pct(m.confidence)}{/if}</span>
               </div>
               <span class="price">{Number(m.price).toFixed(2)}€</span>
               {#if m.unit_price}

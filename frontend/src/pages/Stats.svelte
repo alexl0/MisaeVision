@@ -1,6 +1,7 @@
 <script>
   import { onMount } from 'svelte'
   import { getStats } from '../api.js'
+  import CategoryNode from '../components/CategoryNode.svelte'
 
   let stats = $state(null)
   let collapsed = $state({})
@@ -112,21 +113,16 @@
             <span class="stat-label">Sin precio/ud.</span>
           </div>
         </div>
-        {#if store.categories.length > 0}
+        {#if store.categories?.length > 0}
           <button class="collapse-btn" onclick={() => toggle(store.name)}>
             {collapsed[store.name] ? '▶' : '▼'} {store.categories.length} categorías
           </button>
           {#if !collapsed[store.name]}
-            <table class="cat-table">
-              <tbody>
-                {#each store.categories as cat}
-                  <tr>
-                    <td class="cat-name">{cat.name}</td>
-                    <td class="cat-count">{cat.count}</td>
-                  </tr>
-                {/each}
-              </tbody>
-            </table>
+            <div class="cat-tree">
+              {#each store.categories as node}
+              <CategoryNode {node} selectedId={undefined} onSelect={() => {}} />
+              {/each}
+            </div>
           {/if}
         {/if}
       </section>
@@ -188,24 +184,14 @@
     color: var(--text-secondary);
     margin-top: 2px;
   }
-  .cat-table {
-    width: 100%;
-    border-collapse: collapse;
+  .cat-tree {
     font-size: 0.85rem;
-  }
-  .cat-table tr {
-    border-bottom: 1px solid var(--border);
-  }
-  .cat-table td {
-    padding: 6px 8px;
-  }
-  .cat-name {
-    color: var(--text);
-  }
-  .cat-count {
-    text-align: right;
-    color: var(--green);
-    font-weight: 600;
+    max-height: 400px;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 4px 8px;
+    background: var(--bg);
   }
   .collapse-btn {
     background: none;

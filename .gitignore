@@ -34,3 +34,9 @@ systemd/misaevision-daily.service
 
 # Scraper orchestrator logs
 logs/
+
+# LLM matcher checkpoint files
+matchers/*.json
+
+# opencode session notes
+session-*.md

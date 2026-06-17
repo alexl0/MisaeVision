@@ -18,6 +18,10 @@
   let method = $state('product_matcher')
   let sortBy = $state('group_size')
   let minConfidence = $state(0)
+  let searchQ = $state('')
+  let searchInput = $state('')
+  let sortProductsBy = $state('confidence')
+  let sortProductsAsc = $state(false)
 
   const methods = [
     { id: 'product_matcher', label: 'Product Matcher' },
@@ -35,10 +39,40 @@
     loading = true
     expanded = new Set()
     groups = []
-    const data = await getMatchings(currentPage, perPage, { method, sort_by: sortBy, min_confidence: minConfidence })
+    const data = await getMatchings(currentPage, perPage, { method, sort_by: sortBy, min_confidence: minConfidence, q: searchQ })
     groups = data.groups
     total = data.total
     loading = false
+  }
+
+  function doSearch() {
+    searchQ = searchInput
+    currentPage = 1
+    fetchGroups()
+  }
+
+  function sortProducts(products) {
+    const sorted = [...products]
+    if (sortProductsBy === 'unit_price') {
+      sorted.sort((a, b) => {
+        const va = Number(a.unit_price || 999999)
+        const vb = Number(b.unit_price || 999999)
+        return sortProductsAsc ? va - vb : vb - va
+      })
+    } else if (sortProductsBy === 'price') {
+      sorted.sort((a, b) => {
+        const va = Number(a.price || 999999)
+        const vb = Number(b.price || 999999)
+        return sortProductsAsc ? va - vb : vb - va
+      })
+    } else {
+      sorted.sort((a, b) => {
+        const ca = Number(a.confidence || 0)
+        const cb = Number(b.confidence || 0)
+        return sortProductsAsc ? ca - cb : cb - ca
+      })
+    }
+    return sorted
   }
 
   function toggle(groupId) {
@@ -82,6 +116,9 @@
     </div>
 
     <div class="controls-row">
+      <input class="search-input" type="search" placeholder="Buscar agrupación…" bind:value={searchInput} onkeydown={(e) => { if (e.key === 'Enter') doSearch() }} />
+      <button class="btn btn-sm btn-outline" onclick={doSearch}>Buscar</button>
+
       <select class="select" bind:value={sortBy} onchange={updateSort}>
         <option value="group_size">Por tamaño de grupo</option>
         <option value="avg_confidence">Por confianza media</option>
@@ -130,7 +167,19 @@
 
           {#if expanded.has(g.group_id)}
             <div class="group-products">
-              {#each g.products as p}
+              <div class="sort-bar">
+                <span class="sort-label">Ordenar:</span>
+                <button class="sort-btn" class:active={sortProductsBy === 'unit_price'} onclick={() => { sortProductsBy = 'unit_price'; sortProductsAsc = !sortProductsAsc }}>
+                  €/kg {sortProductsBy === 'unit_price' ? (sortProductsAsc ? '↑' : '↓') : ''}
+                </button>
+                <button class="sort-btn" class:active={sortProductsBy === 'confidence'} onclick={() => { sortProductsBy = 'confidence'; sortProductsAsc = !sortProductsAsc }}>
+                  Confianza {sortProductsBy === 'confidence' ? (sortProductsAsc ? '↑' : '↓') : ''}
+                </button>
+                <button class="sort-btn" class:active={sortProductsBy === 'price'} onclick={() => { sortProductsBy = 'price'; sortProductsAsc = !sortProductsAsc }}>
+                  Precio {sortProductsBy === 'price' ? (sortProductsAsc ? '↑' : '↓') : ''}
+                </button>
+              </div>
+              {#each sortProducts(g.products) as p}
                 <div class="product-row" onclick={() => onNavigate(p)} onkeydown={(e) => { if (e.key === 'Enter') onNavigate(p) }} role="button" tabindex="0">
                   {#if p.thumbnail_url}
                     <img class="prod-thumb" src={p.thumbnail_url} alt="" loading="lazy" onerror={(e) => e.target.style.display='none'} />
@@ -222,6 +271,18 @@
   .group-stores { font-size: 0.75rem; color: #78909c; max-width: 100px; overflow: hidden; text-overflow: ellipsis; }
 
   .group-products { padding: 4px 8px 8px 32px; display: flex; flex-direction: column; gap: 2px; }
+  .sort-bar { display: flex; align-items: center; gap: 6px; padding: 4px 8px; margin-bottom: 4px; }
+  .sort-label { font-size: 0.75rem; color: var(--text-secondary); }
+  .sort-btn {
+    font-size: 0.75rem; padding: 2px 8px; border: 1px solid var(--border); border-radius: 4px;
+    background: var(--bg); cursor: pointer; color: var(--text-secondary);
+  }
+  .sort-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .sort-btn:hover:not(.active) { background: var(--bg-secondary); }
+  .search-input {
+    flex: 1; min-width: 120px; padding: 4px 8px; border: 1px solid var(--border);
+    border-radius: 6px; background: var(--bg); font-size: 0.8rem;
+  }
   .prod-thumb { width: 36px; height: 36px; object-fit: contain; border-radius: 6px; flex-shrink: 0; background: #fff; }
 
   .product-row {

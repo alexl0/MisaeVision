@@ -47,9 +47,10 @@ export async function optimizeCart(items) {
 }
 
 export async function getMatchings(page = 1, perPage = 50, opts = {}) {
-  const { method, sort_by, min_confidence } = { method: 'product_matcher', sort_by: 'group_size', min_confidence: 0, ...opts }
+  const { method, sort_by, min_confidence, q } = { method: 'product_matcher', sort_by: 'group_size', min_confidence: 0, q: '', ...opts }
   const params = new URLSearchParams({ page: String(page), per_page: String(perPage), method, sort_by })
   if (min_confidence > 0) params.set('min_confidence', String(min_confidence))
+  if (q) params.set('q', q)
   const r = await fetch(`${BASE}/matchings?${params}`)
   return r.json()
 }
