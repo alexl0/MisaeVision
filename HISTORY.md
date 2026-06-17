@@ -293,3 +293,16 @@ Shared module with all unit price logic, based on Alimerka's implementation:
 - **SYSTEM.md deleted**: scraper internals moved to private GUIDE.md
 
 (All historical entries above referencing `sources/` paths refer to the private MisaeVision-scrapers repo.)
+
+## 2026-06-17 — LLM product matching + backend integration
+- **LLM normalizer**: `matchers/llm_matcher.py` created in the public repo — normalizes 74,998 products into 21,353 canonical groups using DeepSeek V4 Flash via OpenRouter
+- **Parallel execution**: 3 concurrent workers (ThreadPoolExecutor), BATCH_SIZE=1000, checkpoint every 5 batches
+- **JSON output format**: model returns `[[idx, "group_name"], ...]` — parsed with regex fallback for markdown code fences
+- **Cost**: ~$0.44 total for 79 batches (22-35K input tokens/batch)
+- **Bugs fixed during development**: `APITimeoutError` instead of `Timeout`, JSON format validation, disabled OpenAI client auto-retries, removed non-existent free models
+- **Backend integration**: `/api/matchings?method=llm` endpoint queries `product_matchings` table; `/api/products/{id}` and `/api/cart/optimize` fall back to LLM groups when legacy matching has no results; `/api/matchings/stats` shows LLM stats
+- **Frontend**: "LLM" tab added to Matchings.svelte — no confidence slider/sort (not applicable to LLM groups)
+- **Pre-existing bug fix**: `matchings` (legacy) table lacks `confidence` column — main.py now uses `NULL::float8 AS confidence` for that table
+- **Stats bug fix**: LLM `total_products` was counting groups instead of products — fixed subquery to `SELECT COUNT(*) FROM product_matchings`
+- **Pre-optimization commit**: `f4efc83` — first working run (BATCH_SIZE=500, 60 examples, no parallel)
+- **This commit**: BATCH_SIZE=1000, N_WORKERS=3, 25 examples, JSON format, backend integration, frontend LLM tab, bug fixes

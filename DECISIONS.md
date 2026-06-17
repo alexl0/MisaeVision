@@ -187,3 +187,27 @@
 
 ### Anti-patterns documented
 `sources/GUIDE.md` documents all known pitfalls: `/100ml` conversion, per-unit detection, Eroski decimal separator bug, unit label terminology.
+
+## 2026-06-17 — LLM product matcher
+
+### Model: DeepSeek V4 Flash (paid, production)
+- Free OpenRouter models (Qwen 2.5 Coder, Meta-Llama, Nemotron) unusable due to extreme rate limits (429 errors)
+- DeepSeek V4 Flash: ~$0.44 for 79 batches of 1,000 products, ~2h 17min for 74,998 products
+- Output: JSON array format `[[idx, "group"], ...]` — parsed with regex fallback
+- **No prompt caching**: DeepSeek on OpenRouter does not support it
+
+### Table schema: simple, no confidence
+- `product_matchings(product_id UUID PK REFERENCES products, group_name TEXT)` — single column
+- No confidence column (LLM doesn't express confidence in its grouping)
+- No match_method column — method is implicit: if it's in this table, it was LLM-matched
+
+### Integration strategy: fallback, not replacement
+- LLM matching is the LAST fallback after `matchings_product_matcher`, `matchings_splink`, `matchings`
+- All endpoints (`/api/products/{id}`, `/api/cart/optimize`) check legacy tables first, fall back to `product_matchings`
+- `product_matcher` table still used for its higher precision on simple name matches
+- LLM groups are coarser (canonical product type, not brand+SKU) — better for cross-supermarket comparison
+
+### Parallelization
+- 3 workers via ThreadPoolExecutor, each with own DB connection
+- Checkpoint every 5 batches to `matchers/llm_matcher_checkpoint.json`
+- Failed batches saved to `matchers/llm_matcher_failed.json`

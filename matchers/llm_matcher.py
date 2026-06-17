@@ -1,27 +1,29 @@
 #!/usr/bin/env python3
-"""LLM product matching — multi-model with fallback.
+"""LLM product matching — optimizado con paralelización y prompt compacto.
 
 Usage:
     python3 matchers/llm_matcher.py                    # auto: free -> paid
-    python3 matchers/llm_matcher.py --mode only-free   # solo modelos gratis
-    python3 matchers/llm_matcher.py --mode only-paid   # solo DeepSeek Flash (pago)
+    python3 matchers/llm_matcher.py --mode only-free
+    python3 matchers/llm_matcher.py --mode only-paid
 
 Environment:
-    OPENAI_API_KEY, OPENAI_API_BASE  (default: openrouter)
-    LLM_MATCHER_MODE  (auto | only-free | only-paid)
+    OPENAI_API_KEY, OPENAI_API_BASE (default: openrouter)
+    LLM_MATCHER_MODE (auto | only-free | only-paid)
 """
 
-import os, sys, time, uuid, json, logging, datetime, argparse, re
+import os, sys, time, uuid, json, logging, datetime, argparse, re, threading
 import psycopg2, psycopg2.extras
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from openai import OpenAI, APIError, RateLimitError, APITimeoutError
 
 DB_DSN = "host=localhost dbname=misaevision user=misae password=misae"
-BATCH_SIZE = 500
+BATCH_SIZE = 1000
+N_WORKERS = 3
 TABLE = "product_matchings"
 CHECKPOINT = "matchers/llm_matcher_checkpoint.json"
 FAILED_BATCHES = "matchers/llm_matcher_failed.json"
 MAX_RETRIES = 5
+TOKENS_PER_PROD_ESTIMATE = 65
 
 FREE_MODELS = [
     "qwen/qwen3-next-80b-a3b-instruct:free",
@@ -36,117 +38,46 @@ EXAMPLES = [
     ("Leche Entera Alimerka 1L", "Leche entera"),
     ("Leche Desnatada Calcio Mercadona 1L", "Leche desnatada"),
     ("Leche Semidesnatada Sin Lactosa Hacendado 1L", "Leche semidesnatada"),
-    ("Leche Entera Ecologica Alimerka 1L", "Leche entera"),
     ("Coca-Cola Zero 2L", "Cola"),
     ("Cola Hacendado 1.5L", "Cola"),
-    ("Fanta Naranja 2L", "Naranja"),
-    ("Agua Mineral Font Vella 1.5L", "Agua mineral"),
     ("Yogur Natural Danone 4x125g", "Yogur natural"),
-    ("Yogur Natural Desnatado Danone 4x125g", "Yogur natural"),
     ("Yogur de Fresa Hacendado 4x100g", "Yogur de fresa"),
-    ("Yogur de Limon Hacendado 4x100g", "Yogur de limon"),
     ("Arroz Redondo SOS 1kg", "Arroz redondo"),
     ("Arroz Basmati Hacendado 500g", "Arroz basmati"),
-    ("Arroz Vaporizado SOS 1kg", "Arroz vaporizado"),
-    ("Pan de Molde Integral Bimbo 600g", "Pan de molde integral"),
-    ("Pan de Molde Blanco Bimbo 600g", "Pan de molde blanco"),
     ("Pan de Molde Integral Sin Corteza 400g", "Pan de molde integral"),
-    ("Aceite Oliva Virgen Extra Carbonell 1L", "Aceite de oliva"),
-    ("Aceite de Girasol Hacendado 1L", "Aceite de girasol"),
-    ("Cafe Soluble Nescafe 200g", "Cafe soluble"),
-    ("Cafe en Grano Arabica Hacendado 500g", "Cafe en grano"),
-    ("Cafe Descafeinado Soluble Nescafe 100g", "Cafe soluble"),
     ("Atun Claro en Aceite de Oliva 3 latas 80g", "Atun en aceite"),
     ("Atun Claro al Natural Hacendado 2 latas 100g", "Atun al natural"),
-    ("Tomate Frito Hacendado 400g", "Tomate frito"),
-    ("Tomate Natural Triturado Hacendado 500g", "Tomate triturado"),
     ("Macarrones Garofalo 500g", "Pasta"),
     ("Espaguetis Garofalo 500g", "Pasta"),
     ("Galletas Maria Hacendado 400g", "Galletas"),
     ("Galletas Digestive Hacendado 300g", "Galletas"),
-    ("Mantequilla sin sal Hacendado 250g", "Mantequilla"),
-    ("Margarina vegetal Flora 500g", "Margarina"),
-    ("Huevos XL Hacendado 12 uds", "Huevos"),
-    ("Huevos Camperos 6 uds", "Huevos"),
-    ("Queso Crema Philadelphia 200g", "Queso crema"),
-    ("Queso Fresco Burgos Hacendado 250g", "Queso fresco"),
     ("Cerveza Heineken 33cl", "Cerveza"),
     ("Cerveza Sin Alcohol Heineken 33cl", "Cerveza sin alcohol"),
-    ("Chorizo Iberico Hacendado 200g", "Chorizo"),
-    ("Salchichon Iberico Hacendado 200g", "Salchichon"),
+    ("Cafe Soluble Descafeinado Nescafe 100g", "Cafe soluble"),
+    ("Cafe en Grano Arabica Hacendado 500g", "Cafe en grano"),
     ("Lentejas Hacendado 500g", "Lentejas"),
     ("Garbanzos Hacendado 500g", "Garbanzos"),
-    ("Judias Blancas Hacendado 500g", "Judias"),
-    ("Pechuga de Pollo Entera 500g", "Pechuga de pollo"),
-    ("Pechuga de Pavo Entera 500g", "Pechuga de pavo"),
-    ("Solomillo de Cerdo 400g", "Solomillo de cerdo"),
-    ("Lomo de Cerdo Adobado 400g", "Lomo adobado"),
-    ("Papel Higienico Bosque Verde 12 rollos", "Papel higienico"),
-    ("Papel de Cocina Bosque Verde 3 rollos", "Papel de cocina"),
-    ("Detergente Lavadora Liquido Colom 30 lavados", "Detergente lavadora"),
-    ("Suavizante Tenuеl 30 lavados", "Suavizante"),
-    ("Lavavajillas Manual Fairy 500ml", "Lavavajillas"),
-    ("Champu Deliplus Cabello Normal 400ml", "Champu"),
-    ("Gel de Cuerpo Deliplus 500ml", "Gel de ducha"),
-    ("Cacao Soluble Cola Cao 400g", "Cacao soluble"),
-    ("Crema de Cacao Nutella 400g", "Crema de cacao"),
-    ("Leche Condensada Hacendado 200g", "Leche condensada"),
-    ("Natillas Chocolate Hacendado 4x100g", "Natillas"),
-    ("Flan de Huevo Hacendado 4x100g", "Flan"),
+    ("Mantequilla sin sal Hacendado 250g", "Mantequilla"),
+    ("Margarina vegetal Flora 500g", "Margarina"),
 ]
 
-SYSTEM_PROMPT = """Eres un sistema de clasificacion de productos de supermercado.
-Asigna a cada producto un NOMBRE DE GRUPO generico de 1-4 palabras.
+SYSTEM_PROMPT = """Asigna a cada producto un grupo canonico de 1-4 palabras.
 
-REGLAS ESTRICTAS:
-
-1. VARIANTES MENORES SIEMPRE se fusionan con el grupo principal:
-   - "sin lactosa" -> fusionar (ej: leche semidesnatada SIN LACTOSA -> leche semidesnatada)
-   - "ecologico" / "bio" -> fusionar
-   - "con calcio" / "con fibra" / "con proteinas" -> fusionar
-   - "zero" / "light" / "bajo en grasa" / 0% -> fusionar
-   - "descafeinado" -> fusionar con cafe normal
-
-2. SEPARAR por diferencias FUNDAMENTALES:
-   - Leche entera | Leche semidesnatada | Leche desnatada (SEPARADOS)
-   - Yogur natural | Yogur de fresa | Yogur de limon (SEPARADOS por sabor)
-   - Pan integral | Pan blanco (SEPARADOS)
-   - Arroz redondo | Arroz basmati | Arroz vaporizado (SEPARADOS)
-   - Atun en aceite | Atun al natural (SEPARADOS)
-   - Cafe soluble | Cafe en grano (SEPARADOS)
-   - Cerveza | Cerveza sin alcohol (SEPARADOS)
-
-3. Fusionar por MARCA:
-   - "Coca-Cola" y "Hacendado Cola" -> "Cola"
-   - "Nutella" y "Hacendado crema de cacao" -> "Crema de cacao"
-   - "Cola Cao" y "Hacendado cacao soluble" -> "Cacao soluble"
-   - "Philadelphia" y "Hacendado queso crema" -> "Queso crema"
-
-4. Fusionar por CATEGORIA:
-   - "Macarrones" y "Espaguetis" -> "Pasta"
-   - "Galletas Maria" y "Galletas Digestive" -> "Galletas"
-   - "Lentejas" y "Garbanzos" SON DISTINTOS (legumbres diferentes)
-
-5. FORMATO del nombre:
-   - Primera letra MAYUSCULA, acentos correctos
-   - Nombres propios: "Coca-Cola", "Nutella", "Philadelphia"
-   - Minimo 1 palabra, maximo 4
-   - Descriptivo, no copiar el nombre del producto
+REGLAS:
+1. Fusionar variantes menores: sin lactosa, ecologico, con calcio, zero, light, descafeinado -> grupo base
+2. Separar por diferencias fundamentales: entera|semidesnatada|desnatada, sabores, aceite|natural, soluble|grano, integral|blanco, con/sin alcohol
+3. Fusionar por marca equivalente: Coca-Cola/Cola blanca -> Cola, Nutella/crema de cacao blanca -> Crema de cacao
+4. Fusionar por categoria: Macarrones+Espaguetis -> Pasta, Maria+Digestive -> Galletas
+5. NO fusionar legumbres distintas: Lentejas, Garbanzos, Judias son separados
 
 EJEMPLOS:
 {examples}
 
-Productos a clasificar:
+Productos:
 {batch}
 
-Responde SOLO con un JSON array de [indice, "nombre_grupo"].
-Nada mas, ni antes ni despues.
-
-Formato exacto: [[0, "leche entera"], [1, "leche semidesnatada"], ...]"""
-
-
-class LLMError(Exception):
-    pass
+Responde SOLO un JSON array [[indice, "grupo"], ...].
+Sin explicaciones ni formato adicional."""
 
 
 class ModelRouter:
@@ -155,29 +86,31 @@ class ModelRouter:
         self.free_idx = 0
         self.consecutive_fails = 0
         self.successful_model = None
+        self._lock = threading.Lock()
 
     def get_active_models(self) -> list[str]:
-        if self.mode == "only-paid":
-            return [PAID_MODEL]
-        elif self.mode == "only-free":
-            return FREE_MODELS[self.free_idx:]
-        else:
-            if self.successful_model:
-                return [self.successful_model] + FREE_MODELS + [PAID_MODEL]
-            return FREE_MODELS + [PAID_MODEL]
+        with self._lock:
+            if self.mode == "only-paid":
+                return [PAID_MODEL]
+            elif self.mode == "only-free":
+                return FREE_MODELS[self.free_idx:]
+            else:
+                if self.successful_model:
+                    return [self.successful_model] + FREE_MODELS + [PAID_MODEL]
+                return FREE_MODELS + [PAID_MODEL]
 
     def report_success(self, model: str):
-        self.consecutive_fails = 0
-        if model.startswith("openrouter/") or model == PAID_MODEL:
+        with self._lock:
+            self.consecutive_fails = 0
             self.successful_model = model
-        elif model in FREE_MODELS:
-            self.successful_model = model
-            self.free_idx = FREE_MODELS.index(model)
+            if model in FREE_MODELS:
+                self.free_idx = FREE_MODELS.index(model)
 
     def report_failure(self, model: str):
-        self.consecutive_fails += 1
-        if self.consecutive_fails >= len(FREE_MODELS) * 2 and self.mode == "only-free":
-            raise RuntimeError("Todos los modelos gratis fallaron repetidamente")
+        with self._lock:
+            self.consecutive_fails += 1
+            if self.consecutive_fails >= len(FREE_MODELS) * 2 and self.mode == "only-free":
+                raise RuntimeError("Todos los modelos gratis fallaron repetidamente")
 
 
 def setup_logging():
@@ -255,11 +188,8 @@ def build_batch_prompt(products: list[dict]) -> str:
     for i, p in enumerate(products):
         name = p["name"]
         brand = p.get("brand") or ""
-        cat = p.get("category_name") or ""
-        sup = p.get("supermarket") or ""
         extra = f" | {brand}" if brand else ""
-        extra += f" | {cat}" if cat else ""
-        lines.append(f"Producto {i}: {name}{extra}")
+        lines.append(f"{i}: {name}{extra}")
     return "\n".join(lines)
 
 
@@ -275,7 +205,6 @@ def validate_response(text: str, expected_count: int) -> list[tuple[int, str]]:
     try:
         parsed = json.loads(text)
     except json.JSONDecodeError:
-        # Try to find JSON array in brackets
         m = re.search(r'\[[\s\S]*?\]', text)
         if m:
             try:
@@ -304,14 +233,18 @@ def validate_response(text: str, expected_count: int) -> list[tuple[int, str]]:
     return results
 
 
-def call_model(client: OpenAI, model: str, prompt: str, timeout: int = 300) -> str:
+def call_model(client: OpenAI, model: str, prompt: str, timeout: int = 300) -> tuple[str, int, int]:
     r = client.chat.completions.create(
         model=model,
         messages=[{"role": "user", "content": prompt}],
         temperature=0.05,
         timeout=timeout,
     )
-    return r.choices[0].message.content
+    text = r.choices[0].message.content
+    usage = getattr(r, "usage", None)
+    prompt_tokens = usage.prompt_tokens if usage else 0
+    completion_tokens = usage.completion_tokens if usage else 0
+    return text, prompt_tokens, completion_tokens
 
 
 def process_batch(
@@ -331,12 +264,12 @@ def process_batch(
         for model in models_to_try:
             last_model = model
             try:
-                text = call_model(client, model, prompt)
+                text, pt, ct = call_model(client, model, prompt)
                 parsed = validate_response(text, len(products))
 
                 coverage = len(parsed) / len(products)
                 if coverage < 0.9:
-                    logging.warning(f"Batch {batch_num}: {model} solo {len(parsed)}/{len(products)} ({coverage:.0%})")
+                    logging.warning(f"Batch {batch_num}: {model} solo {len(parsed)}/{len(products)} ({coverage:.0%}) {pt}+{ct}tok")
                     continue
 
                 result = {}
@@ -344,7 +277,7 @@ def process_batch(
                     result[products[idx]["id"]] = group
 
                 router.report_success(model)
-                logging.info(f"Batch {batch_num}: {model} -> {len(result)}/{len(products)} (intento {attempt+1})")
+                logging.info(f"Batch {batch_num}: {model} -> {len(result)}/{len(products)} ({pt}+{ct}tok, intento {attempt+1})")
                 return result
 
             except (RateLimitError, APITimeoutError):
@@ -384,7 +317,7 @@ def write_batch(conn, results: dict):
 def run(mode: str):
     logpath = setup_logging()
     logging.info(f"=== LLM Product Matcher ===")
-    logging.info(f"Mode: {mode}, Batch: {BATCH_SIZE}")
+    logging.info(f"Mode: {mode}, Batch: {BATCH_SIZE}, Workers: {N_WORKERS}")
     logging.info(f"Log: {logpath}")
 
     client = OpenAI(
@@ -394,7 +327,8 @@ def run(mode: str):
     )
 
     all_products = load_products()
-    logging.info(f"Total productos: {len(all_products)}")
+    total = len(all_products)
+    logging.info(f"Total productos: {total}")
 
     existing = load_checkpoint()
     done_ids = set(existing.get("results", {}).keys()) if existing else set()
@@ -412,58 +346,80 @@ def run(mode: str):
     batches = [remaining[i:i+BATCH_SIZE] for i in range(0, len(remaining), BATCH_SIZE)]
     logging.info(f"Batches: {len(batches)}")
 
-    conn = psycopg2.connect(DB_DSN)
-    create_table(conn)
+    worker_conns = [psycopg2.connect(DB_DSN) for _ in range(N_WORKERS)]
+    for conn in worker_conns:
+        create_table(conn)
 
     router = ModelRouter(mode)
     all_results = dict(existing.get("results", {})) if existing else {}
-    completed = len(all_results)
     start_time = time.time()
-    failed_batches_logged = 0
+    lock = threading.Lock()
+    failed_count = 0
 
-    for batch_idx, batch in enumerate(batches):
+    def worker(conn, batch, batch_idx):
         result = process_batch(client, router, batch, batch_idx)
-        all_results.update(result)
         write_batch(conn, result)
+        return batch_idx, result
 
-        if not result:
-            failed_batches_logged += 1
+    with ThreadPoolExecutor(max_workers=N_WORKERS) as pool:
+        fut_to_batch = {}
+        for idx, batch in enumerate(batches):
+            wid = idx % N_WORKERS
+            fut = pool.submit(worker, worker_conns[wid], batch, idx)
+            fut_to_batch[fut] = idx
 
-        completed = len(all_results)
-        pct = completed / len(all_products) * 100
-        elapsed = time.time() - start_time
-        rate = completed / elapsed * 60 if elapsed > 0 else 0
-        eta = (len(all_products) - completed) / rate * 60 if rate > 0 else 0
-        groups = len(set(all_results.values()))
+        for future in as_completed(fut_to_batch):
+            batch_idx = fut_to_batch[future]
+            try:
+                bidx, result = future.result()
+            except Exception as e:
+                logging.error(f"Batch {batch_idx} worker CRASH: {e}")
+                result = {}
 
-        logging.info(
-            f"[{batch_idx+1}/{len(batches)}] +{len(result)} -> "
-            f"{completed}/{len(all_products)} ({pct:.1f}%) "
-            f"{rate:.0f} prod/min, ETA: {eta:.0f} min, "
-            f"grupos: {groups}"
-        )
+            with lock:
+                all_results.update(result)
+                if not result:
+                    failed_count += 1
 
-        if (batch_idx + 1) % 5 == 0:
-            save_checkpoint({
-                "results": all_results,
-                "group_stats": len(set(all_results.values())),
-                "timestamp": datetime.datetime.now().isoformat(),
-            })
+                completed = len(all_results)
+                pct = completed / total * 100
+                elapsed = time.time() - start_time
+                rate = completed / elapsed * 60 if elapsed > 0 else 0
+                eta = (total - completed) / rate * 60 if rate > 0 else 0
+
+            groups = len(set(all_results.values()))
+
+            logging.info(
+                f"[{batch_idx+1}/{len(batches)}] +{len(result)} -> "
+                f"{completed}/{total} ({pct:.1f}%) "
+                f"{rate:.0f} prod/min, ETA: {eta:.0f} min, "
+                f"grupos: {groups}"
+            )
+
+            if (batch_idx + 1) % 5 == 0:
+                with lock:
+                    save_checkpoint({
+                        "results": all_results,
+                        "group_stats": groups,
+                        "timestamp": datetime.datetime.now().isoformat(),
+                    })
+
+    for conn in worker_conns:
+        conn.close()
 
     save_checkpoint({
         "results": all_results,
         "group_stats": len(set(all_results.values())),
         "timestamp": datetime.datetime.now().isoformat(),
     })
-    conn.close()
 
     elapsed = time.time() - start_time
     groups = len(set(all_results.values()))
     logging.info(f"=== COMPLETADO en {elapsed/60:.1f} minutos ===")
-    logging.info(f"{completed} productos en {groups} grupos unicos")
+    logging.info(f"{len(all_results)} productos en {groups} grupos unicos")
 
-    if failed_batches_logged:
-        logging.warning(f"{failed_batches_logged} batches fallaron. Revisa {FAILED_BATCHES}")
+    if failed_count:
+        logging.warning(f"{failed_count} batches fallaron. Revisa {FAILED_BATCHES}")
 
 
 if __name__ == "__main__":

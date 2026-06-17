@@ -24,6 +24,7 @@
   let sortProductsAsc = $state(false)
 
   const methods = [
+    { id: 'llm', label: 'LLM' },
     { id: 'product_matcher', label: 'Product Matcher' },
     { id: 'splink', label: 'Splink' },
     { id: 'legacy', label: 'Original' },
@@ -121,10 +122,12 @@
 
       <select class="select" bind:value={sortBy} onchange={updateSort}>
         <option value="group_size">Por tamaño de grupo</option>
+        {#if method !== 'llm'}
         <option value="avg_confidence">Por confianza media</option>
+        {/if}
       </select>
 
-      {#if method !== 'legacy'}
+      {#if method !== 'legacy' && method !== 'llm'}
         <label class="conf-filter">
           <span>Confianza min: {minConfidence.toFixed(1)}</span>
           <input type="range" min="0" max="0.9" step="0.1" bind:value={minConfidence} oninput={updateSort} />
@@ -158,7 +161,7 @@
           <div class="group-header" onclick={() => toggle(g.group_id)} onkeydown={(e) => { if (e.key === 'Enter') toggle(g.group_id) }} role="button" tabindex="0">
             <span class="arrow">{expanded.has(g.group_id) ? '▼' : '▶'}</span>
             <span class="group-name">{g.sample_name || '(sin nombre)'}</span>
-            {#if method !== 'legacy'}
+            {#if method !== 'legacy' && method !== 'llm'}
               <span class="group-avg-conf" title="Confianza media">{pct(g.avg_confidence)}</span>
             {/if}
             <span class="group-count">{g.product_count} prods</span>
@@ -172,9 +175,11 @@
                 <button class="sort-btn" class:active={sortProductsBy === 'unit_price'} onclick={() => { sortProductsBy = 'unit_price'; sortProductsAsc = !sortProductsAsc }}>
                   €/kg {sortProductsBy === 'unit_price' ? (sortProductsAsc ? '↑' : '↓') : ''}
                 </button>
+                {#if method !== 'llm'}
                 <button class="sort-btn" class:active={sortProductsBy === 'confidence'} onclick={() => { sortProductsBy = 'confidence'; sortProductsAsc = !sortProductsAsc }}>
                   Confianza {sortProductsBy === 'confidence' ? (sortProductsAsc ? '↑' : '↓') : ''}
                 </button>
+                {/if}
                 <button class="sort-btn" class:active={sortProductsBy === 'price'} onclick={() => { sortProductsBy = 'price'; sortProductsAsc = !sortProductsAsc }}>
                   Precio {sortProductsBy === 'price' ? (sortProductsAsc ? '↑' : '↓') : ''}
                 </button>
@@ -191,7 +196,7 @@
                     </span>
                   </div>
                   <div class="prod-right">
-                    {#if method !== 'legacy' && p.confidence != null}
+                    {#if method !== 'legacy' && method !== 'llm' && p.confidence != null}
                       <span class="prod-conf" title="Confianza">{pct(p.confidence)}</span>
                     {/if}
                     <div class="prod-prices">
