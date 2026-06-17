@@ -1,6 +1,5 @@
 <script>
   import { formatUnitPrice, formatPrice, pct } from '../lib/utils.js'
-  import { onMount } from 'svelte'
   import { getProduct } from '../api.js'
   import { addToCart } from '../stores.js'
 
@@ -9,12 +8,10 @@
   let imgError = $state(false)
   let showPreview = $state(false)
 
-  onMount(async () => {
-    try {
-      data = /** @type {any} */ (await getProduct(productId))
-    } catch (e) {
-      data = /** @type {any} */ ({ error: 'Error al cargar producto' })
-    }
+  $effect(() => {
+    if (!productId) return
+    data = null
+    getProduct(productId).then(d => data = d).catch(() => data = { error: 'Error al cargar producto' })
   })
 
   let product = $derived(data?.product)
