@@ -16,7 +16,7 @@
 
   function onNavigate(product) {
     detailId = product.id
-    returnTo = current
+    if (current !== 'detail') returnTo = current
     page.set('detail')
   }
 
