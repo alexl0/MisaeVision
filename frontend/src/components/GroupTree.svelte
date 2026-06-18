@@ -15,38 +15,30 @@
   })
 
   function filterTree(nodes, q) {
-    if (!q) return { filtered: nodes, any: true }
+    if (!q) return null
     const out = []
-    let anyMatch = false
     for (const n of nodes) {
-      let matchHere = false
+      let matchedGroups = []
       if (n.groups) {
         for (const g of n.groups) {
-          if (g.name.toLowerCase().includes(q)) { matchHere = true; break }
+          if (g.name.toLowerCase().includes(q)) matchedGroups.push(g)
         }
       }
-      const childRes = n.children ? filterTree(n.children, q) : { filtered: [], any: false }
-      if (matchHere || childRes.any) {
+      const childRes = n.children ? filterTree(n.children, q) : null
+      if (matchedGroups.length > 0 || childRes) {
         out.push({
           ...n,
-          groups: matchHere ? n.groups : [],
-          children: childRes.any ? childRes.filtered : [],
+          groups: matchedGroups,
+          children: childRes || [],
         })
-        anyMatch = true
       }
     }
-    return { filtered: out, any: anyMatch }
+    return out.length ? out : null
   }
 
   let filteredTree = $derived.by(() => {
     if (!search.trim()) return null
-    const q = search.toLowerCase().trim()
-    return filterTree(tree, q).filtered
-  })
-
-  let allExpanded = $derived.by(() => {
-    if (!filteredTree) return false
-    return true
+    return filterTree(tree, search.toLowerCase().trim())
   })
 
   function toggle(key) {
@@ -69,11 +61,11 @@
       {#snippet TreeNode(cat, level)}
         <div class="tree-cat" style="padding-left: {level * 14 + 4}px">
           <div class="cat-header" onclick={() => toggle(cat.name)} onkeydown={(e) => { if (e.key === 'Enter') toggle(cat.name) }} role="button" tabindex="0">
-            <span class="arrow">{expanded.has(cat.name) || allExpanded ? '▼' : '▶'}</span>
+            <span class="arrow">{expanded.has(cat.name) ? '▼' : '▶'}</span>
             <span class="cat-name">{cat.name !== '_Otros' ? cat.name : 'Otros'}</span>
             <span class="cat-count">{cat.total} prods</span>
           </div>
-          {#if expanded.has(cat.name) || allExpanded}
+          {#if expanded.has(cat.name)}
             {#if cat.groups?.length}
               <div class="cat-groups">
                 {#each cat.groups as g}

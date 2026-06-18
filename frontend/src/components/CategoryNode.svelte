@@ -3,6 +3,8 @@
 
   let { node, selectedId, onSelect, defaultOpen = false } = $props()
 
+  let localOpen = $state(defaultOpen)
+
   function hasActiveChild() {
     if (!selectedId) return false
     if (node.children?.some(c => c.id === selectedId)) return true
@@ -17,14 +19,20 @@
     })
   }
 
-  let isOpen = $derived(defaultOpen || node.id === selectedId || hasActiveChild())
   let isSelected = $derived(node.id === selectedId)
+
+  function handleClick() {
+    if (node.children?.length) {
+      localOpen = !localOpen
+    }
+    if (selectedId) onSelect(node)
+  }
 </script>
 
 <div class="cat-node">
-  <div class={`cat-summary${isSelected ? ' selected' : ''}`} role="button" tabindex="0" onclick={() => onSelect(node)} onkeydown={(e) => { if (e.key === 'Enter') onSelect(node) }}>
+  <div class={`cat-summary${isSelected ? ' selected' : ''}`} role="button" tabindex="0" onclick={handleClick} onkeydown={(e) => { if (e.key === 'Enter') handleClick() }}>
     {#if node.children?.length}
-      <span class="cat-arrow" class:open={isOpen}>▸</span>
+      <span class="cat-arrow" class:open={localOpen}>▸</span>
     {:else}
       <span class="cat-arrow cat-arrow-hidden">▸</span>
     {/if}
@@ -32,7 +40,7 @@
     <span class="cat-count">{node.product_count}</span>
   </div>
   {#if node.children?.length}
-    <div class="cat-children" class:open={isOpen}>
+    <div class="cat-children" class:open={localOpen}>
       {#each node.children as child (child.id)}
         <CategoryNode node={child} {selectedId} {onSelect} {defaultOpen} />
       {/each}
