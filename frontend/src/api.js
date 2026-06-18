@@ -58,9 +58,10 @@ export async function optimizeCart(items) {
 }
 
 export async function getMatchings(page = 1, perPage = 50, opts = {}) {
-  const { q } = { q: '', ...opts }
+  const { q, searchBy } = { q: '', searchBy: 'product', ...opts }
   const params = new URLSearchParams({ page: String(page), per_page: String(perPage) })
   if (q) params.set('q', q)
+  if (searchBy !== 'product') params.set('search_by', searchBy)
   const r = await fetch(`${BASE}/matchings?${params}`)
   return r.json()
 }

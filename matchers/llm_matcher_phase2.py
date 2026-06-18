@@ -2,7 +2,9 @@
 """LLM product matching phase 2 — merge overly specific groups into broader canonical groups.
 
 Usage:
-    python3 matchers/llm_matcher_phase2.py
+    python3 matchers/llm_matcher_phase2.py [--max-size N]
+
+    --max-size N   Only process groups with <= N products (default: 5, 0 = all)
 
 Environment:
     OPENAI_API_KEY, OPENAI_API_BASE (default: openrouter)
@@ -10,9 +12,11 @@ Environment:
 Reads distinct group_name from product_matchings table, sends them in
 batches to DeepSeek V4 Flash to merge overly specific groups into
 broader canonical groups, and updates the table via UPDATE.
+Checkpoint every 10 batches. Resume on restart.
+Final checkpoint saved at end with all merge rules for supervision.
 """
 
-import os, sys, time, json, logging, datetime, re
+import os, sys, time, json, logging, datetime, re, argparse
 import psycopg2, psycopg2.extras
 from openai import OpenAI, APIError, RateLimitError, APITimeoutError
 
@@ -37,17 +41,17 @@ REGLAS (MUY IMPORTANTE):
 5. NO SEPARAR por marca, formato, envase, peso
 6. SEPARAR SOLO diferencias fundamentales: entera/semidesnatada/desnatada, soluble/grano, fresa/natural/integral/blanco, con alcohol/sin alcohol
 7. Los nombres deben ser de 1-4 palabras, en espanol, en minusculas excepto primera letra
-8. Mantener el grupo mas comun como canonico. Si "Leche desnatada" (166 prods) y "Leche desnatada sin lactosa" (8 prods), usar "Leche desnatada"
+8. Mantener el grupo mas comun como canonico. Si "Leche desnatada" (166 prods) y "Leche desnatada sin lactosa" (8 prods), usar "Leche desnatada". Usa el numero de productos como guia.
 
 EJEMPLOS:
-  0: Leche semidesnatada sin lactosa | ejemplo: Hacendado Leche semidesnatada sin lactosa 1L -> Leche semidesnatada
-  1: Aceite de oliva virgen extra | ejemplo: Carbonell Aceite de oliva virgen extra 1L -> Aceite de oliva virgen extra
-  2: Leche desnatada calcio | ejemplo: Central Lechera Leche desnatada con calcio 1L -> Leche desnatada
-  3: Chocolate con leche almendras | ejemplo: Nestle Chocolate con leche y almendras -> Chocolate con leche
-  4: Aceite motor sintetico | ejemplo: Repsol Aceite motor sintetico 5W30 -> Aceite motor
+  0: Leche semidesnatada sin lactosa (12 prods) | ejemplo: Hacendado Leche semidesnatada sin lactosa 1L -> Leche semidesnatada
+  1: Aceite de oliva virgen extra (45 prods) | ejemplo: Carbonell Aceite de oliva virgen extra 1L -> Aceite de oliva virgen extra
+  2: Leche desnatada calcio (4 prods) | ejemplo: Central Lechera Leche desnatada con calcio 1L -> Leche desnatada
+  3: Chocolate con leche almendras (3 prods) | ejemplo: Nestle Chocolate con leche y almendras -> Chocolate con leche
+  4: Aceite motor sintetico (2 prods) | ejemplo: Repsol Aceite motor sintetico 5W30 -> Aceite motor
 
 Formato de entrada (cada linea):
-indice: group_name | ejemplo: sample_product_name
+indice: group_name (N prods) | ejemplo: sample_product_name
 
 Formato de salida: JSON array [[indice, "nuevo grupo"], ...]
 Sin explicaciones ni formato adicional."""
@@ -69,15 +73,21 @@ def setup_logging():
     return logpath
 
 
-def load_groups(conn) -> list[dict]:
+def load_groups(conn, max_size: int = 0) -> list[dict]:
     cur = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+    having = ""
+    params = []
+    if max_size > 0:
+        having = "HAVING COUNT(*) <= %s"
+        params = [max_size]
     cur.execute(f"""
         SELECT pm.group_name, MIN(p.name) AS sample_name, COUNT(*) AS product_count
         FROM {TABLE} pm
         JOIN products p ON p.id = pm.product_id
         GROUP BY pm.group_name
+        {having}
         ORDER BY pm.group_name
-    """)
+    """, params)
     return cur.fetchall()
 
 
@@ -114,7 +124,8 @@ def build_batch_prompt(groups: list[dict]) -> str:
     for i, g in enumerate(groups):
         name = g["group_name"]
         sample = g.get("sample_name", "")
-        lines.append(f"{i}: {name} | ejemplo: {sample}")
+        count = g.get("product_count", 0)
+        lines.append(f"{i}: {name} ({count} prods) | ejemplo: {sample}")
     return "\n".join(lines)
 
 
@@ -250,9 +261,15 @@ def count_groups(conn) -> int:
 
 
 def run():
+    parser = argparse.ArgumentParser(description="Phase 2 — LLM group merging")
+    parser.add_argument("--max-size", type=int, default=5,
+                        help="Only process groups with <= N products (0 = all, default: 5)")
+    args = parser.parse_args()
+
     logpath = setup_logging()
     logging.info("=== LLM Product Matcher Phase 2 — Group Merging ===")
     logging.info(f"Model: {MODEL}, Batch size: {BATCH_SIZE}, Max retries: {MAX_RETRIES}")
+    logging.info(f"Max group size: {'all' if args.max_size == 0 else args.max_size}")
     logging.info(f"Log: {logpath}")
 
     client = OpenAI(
@@ -262,9 +279,9 @@ def run():
     )
 
     conn = psycopg2.connect(DB_DSN)
-    all_groups = load_groups(conn)
+    all_groups = load_groups(conn, args.max_size)
     total_groups = len(all_groups)
-    logging.info(f"Total grupos unicos iniciales: {total_groups}")
+    logging.info(f"Total grupos a procesar: {total_groups}")
 
     existing = load_checkpoint()
     all_processed = set(existing.get("processed", [])) if existing else set()

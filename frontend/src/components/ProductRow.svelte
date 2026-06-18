@@ -1,0 +1,150 @@
+<script>
+  import { formatUnitPrice } from '../lib/utils.js'
+  const sourceLabels = {
+    mercadona_api: 'Mercadona API',
+    alimerka_scraper: 'Alimerka web',
+    alcampo_scraper: 'Alcampo web',
+    lidl_scraper: 'Lidl web',
+    lidl_vision: 'Lidl folleto',
+  }
+  let { product, onNavigate = undefined, onAdd = undefined, size = 'compact', showSource = false } = $props()
+  let imgError = $state(false)
+  let isPromo = $derived(product.old_price && Number(product.old_price) > Number(product.price))
+  let sourceLabel = $derived(showSource ? (sourceLabels[product.source] || product.source) : null)
+</script>
+
+<div
+  class="row"
+  class:size-compact={size === 'compact'}
+  class:size-normal={size === 'normal'}
+  class:size-large={size === 'large'}
+  role="button"
+  tabindex="0"
+  onclick={() => onNavigate?.(product)}
+  onkeydown={(e) => { if (e.key === 'Enter') onNavigate?.(product) }}
+>
+  {#if product.thumbnail_url && !imgError}
+    <img class="thumb" src={product.thumbnail_url} alt="" loading="lazy" onerror={() => imgError = true} />
+  {/if}
+  <div class="info">
+    <span class="name">{product.name}</span>
+    <span class="meta">
+      {#if product.brand}
+        <span class="brand">{product.brand}</span>
+      {/if}
+      {product.chain || product.supermarket}
+      {#if showSource && sourceLabel}
+        <span class="source-badge">{sourceLabel}</span>
+      {/if}
+      {#if product.confidence != null}
+        · confianza {(Number(product.confidence) * 100).toFixed(0)}%
+      {/if}
+      {#if product.unit && !product.unit_price}
+        · {product.unit}
+      {/if}
+    </span>
+  </div>
+  <div class="right">
+    <div class="prices">
+      {#if isPromo}
+        <span class="old-price">{Number(product.old_price).toFixed(2)}€</span>
+      {/if}
+      {#if product.price}
+        <span class="price">{Number(product.price).toFixed(2)}€</span>
+      {/if}
+      {#if product.unit_price}
+        <span class="unit-price">{formatUnitPrice(product.unit_price, product.unit)}</span>
+      {/if}
+      {#if isPromo}
+        <span class="badge badge-promo">Oferta</span>
+      {/if}
+    </div>
+  </div>
+  {#if onAdd}
+    <button class="btn btn-primary btn-sm add-btn" onclick={(e) => { e.stopPropagation(); onAdd(product) }}>
+      +
+    </button>
+  {/if}
+</div>
+
+<style>
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    background: var(--card);
+    border-radius: var(--radius);
+    cursor: pointer;
+    transition: transform 0.1s;
+    box-shadow: var(--shadow);
+  }
+  .row:hover { transform: translateY(-1px); }
+  .size-compact .thumb { width: 36px; height: 36px; }
+  .size-normal .thumb { width: 48px; height: 48px; }
+  .size-large .thumb { width: 56px; height: 56px; border-radius: 8px; }
+  .thumb {
+    object-fit: contain;
+    border-radius: 6px;
+    flex-shrink: 0;
+    background: #fff;
+  }
+  .info {
+    flex: 1;
+    min-width: 0;
+  }
+  .name {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .meta {
+    display: block;
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+    margin-top: 1px;
+  }
+  .brand {
+    font-weight: 500;
+    margin-right: 4px;
+  }
+  .right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .prices {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .price {
+    font-weight: 700;
+    color: var(--green);
+    font-size: 0.9rem;
+  }
+  .old-price {
+    font-size: 0.85rem;
+    color: #999;
+    text-decoration: line-through;
+  }
+  .unit-price {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+  }
+  .add-btn { flex-shrink: 0; }
+  .source-badge {
+    display: inline-block;
+    font-size: 0.7rem;
+    color: #fff;
+    background: #78909c;
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-weight: 600;
+    vertical-align: middle;
+  }
+</style>

@@ -428,6 +428,7 @@ def list_matchings(
     page: int = Query(default=1, ge=1),
     per_page: int = Query(default=50, ge=1, le=200),
     q: str = Query(default=""),
+    search_by: str = Query(default="product", pattern="^(product|group)$"),
 ):
     conn = db()
     try:
@@ -439,14 +440,20 @@ def list_matchings(
         q_where = ""
         q_count_params = []
         if q:
-            q_where = """
-                AND pm.group_name IN (
-                    SELECT pm2.group_name FROM product_matchings pm2
-                    JOIN products p2 ON p2.id = pm2.product_id
-                    WHERE p2.name ILIKE '%%' || %s || '%%'
-                )
-            """
-            q_count_params = [q]
+            if search_by == "group":
+                q_where = """
+                    AND pm.group_name ILIKE '%%' || %s || '%%'
+                """
+                q_count_params = [q]
+            else:
+                q_where = """
+                    AND pm.group_name IN (
+                        SELECT pm2.group_name FROM product_matchings pm2
+                        JOIN products p2 ON p2.id = pm2.product_id
+                        WHERE p2.name ILIKE '%%' || %s || '%%'
+                    )
+                """
+                q_count_params = [q]
 
         cur.execute(f"""
             SELECT pm.group_name,

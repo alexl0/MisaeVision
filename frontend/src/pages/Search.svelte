@@ -4,7 +4,7 @@
   import { search, getSupermarkets, getBrands, getCategories } from '../api.js'
   import { addToCart, searchState, searchCache } from '../stores.js'
   import SearchBar from '../components/SearchBar.svelte'
-  import ProductCard from '../components/ProductCard.svelte'
+  import ProductRow from '../components/ProductRow.svelte'
   import CategoryNode from '../components/CategoryNode.svelte'
 
   let { onNavigate } = $props()
@@ -301,7 +301,7 @@
   {:else}
     <div class="results">
       {#each results as product (product.id)}
-        <ProductCard {product} onAdd={addToCart} onDetail={onDetail} />
+        <ProductRow {product} onNavigate={onDetail} onAdd={addToCart} size="large" showSource={true} />
       {/each}
     </div>
     {#if hasMore}

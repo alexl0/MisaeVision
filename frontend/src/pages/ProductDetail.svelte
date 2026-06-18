@@ -1,7 +1,8 @@
 <script>
-  import { formatUnitPrice, formatPrice, pct } from '../lib/utils.js'
+  import { formatUnitPrice, formatPrice } from '../lib/utils.js'
   import { getProduct } from '../api.js'
   import { addToCart } from '../stores.js'
+  import ProductRow from '../components/ProductRow.svelte'
 
   let { onBack, onNavigate, productId } = $props()
   let data = $state(null)
@@ -122,20 +123,7 @@
         <h2>Recomendados en otros supermercados (por €/kg)</h2>
         <div class="matches">
           {#each matches as m}
-            <div class="match-row" onclick={() => onNavigate(m)} onkeydown={(e) => { if (e.key === 'Enter') onNavigate(m) }} role="button" tabindex="0">
-              {#if m.thumbnail_url}
-                <img class="match-thumb" src={m.thumbnail_url} alt="" loading="lazy" onerror={(e) => e.target.style.display='none'} />
-              {/if}
-              <div class="match-info">
-                <span class="match-name">{m.name}</span>
-                <span class="meta">{m.chain || m.supermarket} {#if m.confidence != null}· confianza {pct(m.confidence)}{/if}</span>
-              </div>
-              <span class="price">{Number(m.price).toFixed(2)}€</span>
-              {#if m.unit_price}
-                <span class="unit-price">{formatUnitPrice(m.unit_price, m.unit)}</span>
-              {/if}
-              <button class="btn btn-sm btn-outline" onclick={(e) => { e.stopPropagation(); addToCart(m) }}>+</button>
-            </div>
+            <ProductRow product={m} {onNavigate} onAdd={addToCart} size="compact" />
           {/each}
         </div>
       {/if}

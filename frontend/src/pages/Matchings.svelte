@@ -2,8 +2,8 @@
   import { onMount } from 'svelte'
   import { get } from 'svelte/store'
   import { getMatchings, getMatchingsStats } from '../api.js'
-  import { formatUnitPrice } from '../lib/utils.js'
   import { matchingsState } from '../stores.js'
+  import ProductRow from '../components/ProductRow.svelte'
 
   let { onNavigate } = $props()
 
@@ -19,6 +19,7 @@
 
   let searchQ = $state('')
   let searchInput = $state('')
+  let searchBy = $state('product')
   let sortProductsBy = $state('unit_price')
   let sortProductsAsc = $state(true)
 
@@ -26,6 +27,7 @@
     const saved = get(matchingsState)
     if (saved.page > 1) currentPage = saved.page
     if (saved.query) { searchQ = saved.query; searchInput = saved.query }
+    if (saved.searchBy) searchBy = saved.searchBy
     fetchStats()
     fetchGroups()
   })
@@ -38,14 +40,14 @@
     loading = true
     expanded = new Set()
     groups = []
-    const data = await getMatchings(currentPage, perPage, { q: searchQ })
+    const data = await getMatchings(currentPage, perPage, { q: searchQ, searchBy })
     groups = data.groups
     total = data.total
     loading = false
   }
 
   function saveState() {
-    matchingsState.set({ page: currentPage, query: searchQ })
+    matchingsState.set({ page: currentPage, query: searchQ, searchBy })
   }
 
   function doSearch() {
@@ -83,6 +85,11 @@
     saveState()
     fetchGroups()
   }
+
+  function changeSearchBy(v) {
+    searchBy = v
+    doSearch()
+  }
 </script>
 
 <div class="page">
@@ -91,7 +98,11 @@
 
   <div class="controls">
     <div class="controls-row">
-      <input class="search-input" type="search" placeholder="Buscar agrupación…" bind:value={searchInput} onkeydown={(e) => { if (e.key === 'Enter') doSearch() }} />
+      <select class="search-mode" bind:value={searchBy} onchange={() => changeSearchBy(searchBy)}>
+        <option value="product">Buscar por: Producto</option>
+        <option value="group">Buscar por: Grupo</option>
+      </select>
+      <input class="search-input" type="search" placeholder={searchBy === 'product' ? 'Buscar producto…' : 'Buscar grupo…'} bind:value={searchInput} onkeydown={(e) => { if (e.key === 'Enter') doSearch() }} />
       <button class="btn btn-sm btn-outline" onclick={doSearch}>Buscar</button>
 
       {#if stats}
@@ -137,29 +148,7 @@
                 </button>
               </div>
               {#each sortProducts(g.products) as p}
-                <div class="product-row" onclick={() => onNavigate(p)} onkeydown={(e) => { if (e.key === 'Enter') onNavigate(p) }} role="button" tabindex="0">
-                  {#if p.thumbnail_url}
-                    <img class="prod-thumb" src={p.thumbnail_url} alt="" loading="lazy" onerror={(e) => e.target.style.display='none'} />
-                  {/if}
-                  <div class="prod-info">
-                    <span class="prod-name">{p.name}</span>
-                    <span class="prod-meta">
-                      {p.brand ? `${p.brand} · ` : ''}{p.supermarket}{p.unit ? ` · ${p.unit}` : ''}
-                    </span>
-                  </div>
-                  <div class="prod-right">
-                    <div class="prod-prices">
-                      {#if p.price}
-                        <span class="price">{Number(p.price).toFixed(2)}€</span>
-                      {:else}
-                        <span class="price dim">—</span>
-                      {/if}
-                      {#if p.unit_price}
-                        <span class="unit-price">{formatUnitPrice(p.unit_price, p.unit)}</span>
-                      {/if}
-                    </div>
-                  </div>
-                </div>
+                <ProductRow product={p} {onNavigate} size="compact" />
               {/each}
             </div>
           {/if}
@@ -214,20 +203,8 @@
     flex: 1; min-width: 120px; padding: 4px 8px; border: 1px solid var(--border);
     border-radius: 6px; background: var(--bg); font-size: 0.8rem;
   }
-  .prod-thumb { width: 36px; height: 36px; object-fit: contain; border-radius: 6px; flex-shrink: 0; background: #fff; }
-
-  .product-row {
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 6px 8px; border-radius: 6px; cursor: pointer; gap: 8px;
+  .search-mode {
+    padding: 4px 8px; border: 1px solid var(--border); border-radius: 6px;
+    background: var(--bg); font-size: 0.8rem; color: var(--text);
   }
-  .product-row:hover { background: var(--bg-secondary); }
-  .prod-info { flex: 1; min-width: 0; }
-  .prod-name { display: block; font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .prod-meta { display: block; font-size: 0.75rem; color: var(--text-secondary); margin-top: 1px; }
-
-  .prod-right { display: flex; align-items: center; gap: 8px; }
-  .prod-prices { text-align: right; white-space: nowrap; }
-  .price { font-weight: 700; color: var(--green); font-size: 0.9rem; display: block; }
-  .unit-price { font-size: 0.75rem; color: var(--text-secondary); }
-  .dim { color: #bbb; }
 </style>
