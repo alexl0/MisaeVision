@@ -41,6 +41,9 @@
       {#if product.confidence != null}
         · confianza {(Number(product.confidence) * 100).toFixed(0)}%
       {/if}
+      {#if product.match_group}
+        <span class="group-badge">{product.match_group}</span>
+      {/if}
       {#if product.unit && !product.unit_price}
         · {product.unit}
       {/if}
@@ -148,5 +151,19 @@
     border-radius: 4px;
     font-weight: 600;
     vertical-align: middle;
+  }
+  .group-badge {
+    display: inline-block;
+    font-size: 0.68rem;
+    color: var(--green);
+    background: var(--green-light);
+    padding: 0 5px;
+    border-radius: 3px;
+    font-weight: 500;
+    vertical-align: middle;
+    max-width: 140px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 </style>

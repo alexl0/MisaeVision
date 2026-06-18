@@ -129,7 +129,8 @@ def search(
         ORDER BY pr.product_id, pr.captured_at DESC
     )
     SELECT p.id, p.name, p.brand, p.category_name, p.category_id, p.unit, p.thumbnail_url, p.source_url,
-           p.supermarket, p.source, lp.price, lp.old_price, lp.unit_price, lp.unit_price_source, lp.chain
+           p.supermarket, p.source, lp.price, lp.old_price, lp.unit_price, lp.unit_price_source, lp.chain,
+           (SELECT group_name FROM product_matchings pm WHERE pm.product_id = p.id LIMIT 1) as match_group
     FROM products p
     LEFT JOIN lp ON lp.product_id = p.id
     WHERE {where}
