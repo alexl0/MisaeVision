@@ -150,7 +150,15 @@ def list_brands(q: str = Query(min_length=1), supermarket: str = None):
 
 
 @app.get("/api/products/{product_id}")
-def product_detail(product_id: str):
+def product_detail(
+    product_id: str,
+    matches_offset: int = Query(default=0, ge=0),
+    matches_limit: int = Query(default=20, ge=1, le=200),
+    matches_q: str = Query(default=""),
+    matches_supermarkets: str = Query(default=""),
+    matches_sort_by: str = Query(default="unit_price", pattern="^(unit_price|price|name|supermarket)$"),
+    matches_order: str = Query(default="asc", pattern="^(asc|desc)$"),
+):
     conn = db()
     try:
         cur = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
@@ -166,8 +174,54 @@ def product_detail(product_id: str):
         )
         prices = cur.fetchall()
         p["chain"] = prices[0]["chain"] if prices else p.get("supermarket")
-        # Get matching products from LLM groups
-        cur.execute("""
+
+        # Build matches query with filters
+        match_conditions = [
+            "pm.group_name = (SELECT group_name FROM product_matchings WHERE product_id = %s)",
+            "p.id != %s",
+        ]
+        match_params = [p["id"], p["id"]]
+
+        if matches_q:
+            match_conditions.append("p.name ILIKE '%%' || %s || '%%'")
+            match_params.append(matches_q)
+
+        if matches_supermarkets:
+            sup_list = [s.strip() for s in matches_supermarkets.split(",") if s.strip()]
+            if sup_list:
+                placeholders = ",".join(["%s"] * len(sup_list))
+                match_conditions.append(f"p.supermarket IN ({placeholders})")
+                match_params.extend(sup_list)
+
+        match_where = " AND ".join(match_conditions)
+
+        match_dir = "ASC" if matches_order == "asc" else "DESC"
+        match_nulls = ""
+        if matches_sort_by == "unit_price":
+            match_sort = "NULLIF(lp.unit_price, 0)"
+            match_nulls = "NULLS LAST"
+        elif matches_sort_by == "price":
+            match_sort = "NULLIF(lp.price, 0)"
+            match_nulls = "NULLS LAST"
+        elif matches_sort_by == "supermarket":
+            match_sort = "p.supermarket"
+        else:
+            match_sort = "p.name"
+
+        # Get total count
+        cur.execute(f"""
+            SELECT COUNT(*) FROM product_matchings pm
+            JOIN products p ON p.id = pm.product_id
+            LEFT JOIN LATERAL (
+                SELECT pr.price, pr.unit_price FROM prices pr
+                WHERE pr.product_id = p.id ORDER BY pr.captured_at DESC LIMIT 1
+            ) lp ON true
+            WHERE {match_where}
+        """, match_params)
+        match_total = cur.fetchone()["count"]
+
+        # Get paginated matches
+        cur.execute(f"""
             SELECT p.id, p.name, p.unit, p.thumbnail_url, p.supermarket, p.brand,
                    lp.price, lp.chain, lp.unit_price, lp.unit_price_source
             FROM product_matchings pm
@@ -180,13 +234,13 @@ def product_detail(product_id: str):
                 ORDER BY pr.captured_at DESC
                 LIMIT 1
             ) lp ON true
-            WHERE pm.group_name = (SELECT group_name FROM product_matchings WHERE product_id = %s)
-            AND p.id != %s
-            ORDER BY lp.unit_price ASC NULLS LAST
-            LIMIT 10
-        """, (p["id"], p["id"]))
+            WHERE {match_where}
+            ORDER BY {match_sort} {match_dir} {match_nulls}
+            LIMIT %s OFFSET %s
+        """, match_params + [matches_limit, matches_offset])
         matches = cur.fetchall()
-        return {"product": p, "prices": prices, "matches": matches}
+
+        return {"product": p, "prices": prices, "matches": matches, "match_total": match_total}
     finally:
         conn.close()
 

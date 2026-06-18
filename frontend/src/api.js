@@ -26,8 +26,14 @@ export async function getCategories(supermarket = null) {
   return data
 }
 
-export async function getProduct(id) {
-  const r = await fetch(`${BASE}/products/${id}`)
+export async function getProduct(id, opts = {}) {
+  const { matches_offset = 0, matches_limit = 20, matches_q = '', matches_supermarkets = '', matches_sort_by = 'unit_price', matches_order = 'asc' } = opts
+  const params = new URLSearchParams({ matches_offset: String(matches_offset), matches_limit: String(matches_limit) })
+  if (matches_q) params.set('matches_q', matches_q)
+  if (matches_supermarkets) params.set('matches_supermarkets', matches_supermarkets)
+  if (matches_sort_by !== 'unit_price') params.set('matches_sort_by', matches_sort_by)
+  if (matches_order !== 'asc') params.set('matches_order', matches_order)
+  const r = await fetch(`${BASE}/products/${id}?${params}`)
   return r.json()
 }
 

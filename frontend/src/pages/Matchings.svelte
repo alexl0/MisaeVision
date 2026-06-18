@@ -53,7 +53,13 @@
   function doSearch() {
     searchQ = searchInput
     currentPage = 1
+    saveState()
     fetchGroups()
+  }
+
+  function handleNavigate(product) {
+    saveState()
+    onNavigate(product)
   }
 
   function sortProducts(products) {
@@ -148,7 +154,7 @@
                 </button>
               </div>
               {#each sortProducts(g.products) as p}
-                <ProductRow product={p} {onNavigate} size="compact" />
+                <ProductRow product={p} onNavigate={handleNavigate} size="compact" />
               {/each}
             </div>
           {/if}

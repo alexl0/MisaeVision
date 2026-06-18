@@ -1,7 +1,7 @@
 <script>
   import CategoryNode from './CategoryNode.svelte'
 
-  let { node, selectedId, onSelect } = $props()
+  let { node, selectedId, onSelect, defaultOpen = false } = $props()
 
   function hasActiveChild() {
     if (!selectedId) return false
@@ -17,7 +17,7 @@
     })
   }
 
-  let isOpen = $derived(node.id === selectedId || hasActiveChild())
+  let isOpen = $derived(defaultOpen || node.id === selectedId || hasActiveChild())
   let isSelected = $derived(node.id === selectedId)
 </script>
 
@@ -34,7 +34,7 @@
   {#if node.children?.length}
     <div class="cat-children" class:open={isOpen}>
       {#each node.children as child (child.id)}
-        <CategoryNode node={child} {selectedId} {onSelect} />
+        <CategoryNode node={child} {selectedId} {onSelect} {defaultOpen} />
       {/each}
     </div>
   {/if}

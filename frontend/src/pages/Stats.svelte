@@ -120,7 +120,7 @@
           {#if !collapsed[store.name]}
             <div class="cat-tree">
               {#each store.categories as node}
-              <CategoryNode {node} selectedId={undefined} onSelect={() => {}} />
+              <CategoryNode {node} selectedId={undefined} onSelect={() => {}} defaultOpen={true} />
               {/each}
             </div>
           {/if}

@@ -1,6 +1,6 @@
 <script>
-  import { formatUnitPrice, formatPrice } from '../lib/utils.js'
-  import { getProduct } from '../api.js'
+  import { formatUnitPrice } from '../lib/utils.js'
+  import { getProduct, getSupermarkets } from '../api.js'
   import { addToCart } from '../stores.js'
   import ProductRow from '../components/ProductRow.svelte'
 
@@ -9,15 +9,41 @@
   let imgError = $state(false)
   let showPreview = $state(false)
 
+  let matchQ = $state('')
+  let matchSupermarkets = $state([])
+  let supermarkets = $state([])
+  let matchSortBy = $state('unit_price')
+  let matchSortAsc = $state(true)
+  let matchOffset = $state(0)
+  let matchLimit = 20
+  let matchesLoaded = $state([])
+  let matchTotal = $state(0)
+  let loadingMatches = $state(false)
+
+  let matchHasMore = $derived(matchesLoaded.length < matchTotal)
+
   $effect(() => {
     if (!productId) return
     data = null
-    getProduct(productId).then(d => data = d).catch(() => data = { error: 'Error al cargar producto' })
+    matchQ = ''
+    matchSupermarkets = []
+    matchSortBy = 'unit_price'
+    matchSortAsc = true
+    matchOffset = 0
+    matchesLoaded = []
+    matchTotal = 0
+    getProduct(productId).then(d => {
+      data = d
+      matchesLoaded = d.matches || []
+      matchTotal = d.match_total || 0
+    }).catch(() => data = { error: 'Error al cargar producto' })
+    getSupermarkets().then(d => {
+      supermarkets = (d.supermarkets || []).map(s => typeof s === 'string' ? { name: s, count: 0 } : s)
+    }).catch(() => {})
   })
 
   let product = $derived(data?.product)
   let prices = $derived(data?.prices || [])
-  let matches = $derived(data?.matches || [])
 
   /** @type {Record<string, string>} */
   const sourceLabels = {
@@ -40,6 +66,70 @@
       unit_price: latestPrice?.unit_price || null,
       chain: latestPrice?.chain || product.chain || product.supermarket,
     })
+  }
+
+  function matchFilterKey() {
+    return JSON.stringify({ q: matchQ, supermarkets: matchSupermarkets, sort_by: matchSortBy, order: matchSortAsc ? 'asc' : 'desc' })
+  }
+
+  function matchesHaveFilters() {
+    return matchQ || matchSupermarkets.length > 0 || matchSortBy !== 'unit_price' || !matchSortAsc
+  }
+
+  async function fetchMatches(append = false) {
+    loadingMatches = true
+    const offset = append ? matchesLoaded.length : 0
+    try {
+      const d = await getProduct(productId, {
+        matches_offset: offset,
+        matches_limit: matchLimit,
+        matches_q: matchQ,
+        matches_supermarkets: matchSupermarkets.join(','),
+        matches_sort_by: matchSortBy,
+        matches_order: matchSortAsc ? 'asc' : 'desc',
+      })
+      if (append) {
+        matchesLoaded = [...matchesLoaded, ...(d.matches || [])]
+      } else {
+        matchesLoaded = d.matches || []
+      }
+      matchTotal = d.match_total || 0
+      data = { ...data, matches: matchesLoaded, match_total: matchTotal }
+    } catch (e) {
+      // ignore
+    } finally {
+      loadingMatches = false
+    }
+  }
+
+  function doMatchSearch() {
+    fetchMatches(false)
+  }
+
+  function loadMoreMatches() {
+    fetchMatches(true)
+  }
+
+  function toggleMatchSupermarket(name) {
+    if (matchSupermarkets.includes(name)) {
+      matchSupermarkets = matchSupermarkets.filter(s => s !== name)
+    } else {
+      matchSupermarkets = [...matchSupermarkets, name]
+    }
+    fetchMatches(false)
+  }
+
+  function toggleMatchSort() {
+    matchSortAsc = !matchSortAsc
+    fetchMatches(false)
+  }
+
+  function clearMatchFilters() {
+    matchQ = ''
+    matchSupermarkets = []
+    matchSortBy = 'unit_price'
+    matchSortAsc = true
+    fetchMatches(false)
   }
 </script>
 
@@ -119,13 +209,54 @@
         {/each}
       </div>
 
-      {#if matches.length > 0}
-        <h2>Recomendados en otros supermercados (por €/kg)</h2>
+      {#if matchTotal > 0}
+        <h2>Recomendados en otros supermercados ({matchTotal})</h2>
+
+        <div class="match-filters">
+          <input class="filter-input" type="search" placeholder="Buscar producto…" bind:value={matchQ} onkeydown={(e) => { if (e.key === 'Enter') doMatchSearch() }} />
+
+          <details class="sup-details">
+            <summary class="sup-summary">
+              <span class="summary-inner">Supermercados {#if matchSupermarkets.length > 0}({matchSupermarkets.length}){/if}</span>
+            </summary>
+            <div class="supermarket-checks">
+              {#each supermarkets as s}
+                <label class="check-label">
+                  <input type="checkbox" checked={matchSupermarkets.includes(s.name)} onchange={() => toggleMatchSupermarket(s.name)} />
+                  <span class="check-name">{s.name}</span>
+                </label>
+              {/each}
+            </div>
+          </details>
+
+          <div class="sort-bar">
+            <span class="sort-label">Ordenar:</span>
+            <button class="sort-btn" class:active={matchSortBy === 'unit_price'} onclick={() => { matchSortBy = 'unit_price'; fetchMatches(false) }}>
+              €/kg {matchSortBy === 'unit_price' ? (matchSortAsc ? '↑' : '↓') : ''}
+            </button>
+            <button class="sort-btn" class:active={matchSortBy === 'price'} onclick={() => { matchSortBy = 'price'; fetchMatches(false) }}>
+              Precio {matchSortBy === 'price' ? (matchSortAsc ? '↑' : '↓') : ''}
+            </button>
+          </div>
+
+          {#if matchesHaveFilters()}
+            <button class="btn btn-outline btn-sm" onclick={clearMatchFilters}>✕ Limpiar</button>
+          {/if}
+        </div>
+
         <div class="matches">
-          {#each matches as m}
+          {#each matchesLoaded as m}
             <ProductRow product={m} {onNavigate} onAdd={addToCart} size="compact" />
           {/each}
         </div>
+
+        {#if matchHasMore}
+          <div class="load-more-wrap">
+            <button class="btn btn-primary load-more" onclick={loadMoreMatches} disabled={loadingMatches}>
+              {loadingMatches ? 'Cargando…' : `Cargar más (${matchesLoaded.length} de ${matchTotal})`}
+            </button>
+          </div>
+        {/if}
       {/if}
     </div>
   {/if}
@@ -164,13 +295,6 @@
   .detail-meta { display: flex; flex-direction: column; gap: 3px; }
   .meta-line { font-size: 0.85rem; color: var(--text); }
   .label { color: var(--text-secondary); font-weight: 500; }
-  .meta-row { margin-bottom: 4px; }
-  .meta {
-    display: inline-block;
-    color: var(--text-secondary);
-    font-size: 0.85rem;
-    margin-right: 8px;
-  }
   .source {
     display: inline-block;
     font-size: 0.75rem;
@@ -207,28 +331,92 @@
   .source-link:hover { text-decoration: underline; }
   .add-btn { margin-top: 12px; }
   .matches { display: flex; flex-direction: column; gap: 6px; }
-  .match-row {
+
+  .match-filters {
     display: flex;
+    gap: 8px;
     align-items: center;
-    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
     padding: 8px 12px;
     background: var(--card);
     border-radius: 8px;
-    box-shadow: var(--shadow);
-    cursor: pointer;
-    transition: transform 0.1s;
+    border: 1px solid var(--border);
   }
-  .match-row:hover { transform: translateY(-1px); }
-  .match-thumb { width: 36px; height: 36px; object-fit: contain; border-radius: 6px; flex-shrink: 0; background: #fff; }
-  .match-info { flex: 1; min-width: 0; }
-  .match-name {
-    display: block;
+  .filter-input {
+    flex: 1;
+    min-width: 120px;
+    padding: 4px 8px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg);
     font-size: 0.85rem;
-    font-weight: 600;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    color: var(--text);
   }
+  .filter-input:focus {
+    outline: none;
+    border-color: var(--green);
+  }
+  .sup-details {
+    font-size: 0.8rem;
+  }
+  .sup-details summary::-webkit-details-marker { display: none; }
+  .sup-details summary { list-style: none; cursor: pointer; user-select: none; }
+  .sup-summary {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 0.8rem;
+    color: var(--text);
+    background: var(--bg);
+  }
+  .sup-summary:hover { border-color: var(--green); }
+  .summary-inner { white-space: nowrap; }
+  .supermarket-checks {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    margin-top: 4px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 10px;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 150px;
+    box-shadow: var(--shadow);
+  }
+  .sup-details { position: relative; }
+  .check-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.8rem;
+    cursor: pointer;
+    color: var(--text);
+  }
+  .check-label input { accent-color: var(--green); }
+  .check-name { text-transform: capitalize; }
+  .sort-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .sort-label { font-size: 0.75rem; color: var(--text-secondary); white-space: nowrap; }
+  .sort-btn {
+    font-size: 0.75rem; padding: 2px 8px; border: 1px solid var(--border); border-radius: 4px;
+    background: var(--bg); cursor: pointer; color: var(--text-secondary);
+  }
+  .sort-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .sort-btn:hover:not(.active) { background: var(--bg-secondary); }
+  .load-more-wrap { text-align: center; margin-top: 12px; }
+  .load-more { padding: 8px 24px; }
+
   .badge-up-source {
     font-size: 0.65rem;
     padding: 1px 5px;
