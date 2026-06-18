@@ -133,7 +133,7 @@ def search(
     FROM products p
     LEFT JOIN lp ON lp.product_id = p.id
     WHERE {where}
-    ORDER BY {sort_col} {dir} {nulls}
+    ORDER BY {sort_col} {dir} {nulls}, p.id
     LIMIT %s OFFSET %s
     """
     params.append(str(limit))
@@ -504,7 +504,7 @@ def list_matchings(
     page: int = Query(default=1, ge=1),
     per_page: int = Query(default=50, ge=1, le=200),
     q: str = Query(default=""),
-    search_by: str = Query(default="product", pattern="^(product|group)$"),
+    search_by: str = Query(default="group", pattern="^(product|group)$"),
 ):
     conn = db()
     try:
@@ -616,6 +616,17 @@ def matchings_stats():
         }
     finally:
         conn.close()
+
+
+_group_tree_cache = None
+
+@app.get("/api/groups/tree")
+def groups_tree():
+    global _group_tree_cache
+    if _group_tree_cache is None:
+        from group_tree import get_group_tree
+        _group_tree_cache = get_group_tree()
+    return {"tree": _group_tree_cache}
 
 
 @app.get("/api/health")

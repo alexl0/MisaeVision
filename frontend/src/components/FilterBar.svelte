@@ -1,8 +1,9 @@
 <script>
   import { onMount, untrack } from 'svelte'
-  import { getAllBrands, suggestMatchingsGroups } from '../api.js'
+  import { getAllBrands } from '../api.js'
   import SearchBar from './SearchBar.svelte'
   import StoreIcon from './StoreIcon.svelte'
+  import GroupTree from './GroupTree.svelte'
 
   let {
     supermarkets = [],
@@ -16,10 +17,9 @@
   let allBrands = $state([])
   let brandInput = $state('')
   let brandSuggestions = $state([])
-  let groupInput = $state('')
-  let groupSuggestions = $state([])
-  let groupTimer
-  let groupCache = $state(new Map())
+
+
+
 
   $effect(() => {
     const q = filters.q
@@ -63,8 +63,6 @@
   function clearAll() {
     brandInput = ''
     brandSuggestions = []
-    groupInput = ''
-    groupSuggestions = []
     onChange?.({
       q: '', supermarkets: [], sort_by: 'unit_price', sort_order: 'asc', brand: '', group: '',
     })
@@ -91,35 +89,11 @@
     emit({ brand: '' })
   }
 
-  function handleGroupInput() {
-    clearTimeout(groupTimer)
-    const v = groupInput.trim()
-    if (v.length < 2) { groupSuggestions = []; return }
-    if (groupCache.has(v)) {
-      groupSuggestions = groupCache.get(v).filter(g => g.group_name !== filters.group)
-      return
-    }
-    groupTimer = setTimeout(async () => {
-      try {
-        const data = await suggestMatchingsGroups(v)
-        const results = data.groups || []
-        groupCache.set(v, results)
-        if (groupInput.trim() === v) {
-          groupSuggestions = results.filter(g => g.group_name !== filters.group)
-        }
-      } catch { groupSuggestions = [] }
-    }, 150)
-  }
-
   function selectGroup(g) {
-    groupInput = g.group_name
-    groupSuggestions = []
-    emit({ group: g.group_name })
+    emit({ group: g.name })
   }
 
   function clearGroup() {
-    groupInput = ''
-    groupSuggestions = []
     emit({ group: '' })
   }
 </script>
@@ -158,21 +132,16 @@
   {/if}
 
   {#if showGroup}
-    <div class="autocomplete-wrapper">
+    <div class="group-dropdown-wrapper">
       {#if filters.group}
         <button class="chip" onclick={clearGroup}>{filters.group} ✕</button>
       {:else}
-        <input class="filter-input" type="text" placeholder="Tipo de producto…" bind:value={groupInput} oninput={handleGroupInput} onkeydown={(e) => { if (e.key === 'Enter' && groupInput.trim()) selectGroup({group_name: groupInput.trim()}) }} />
-        {#if groupSuggestions.length > 0}
-          <div class="suggestions">
-            {#each groupSuggestions as g}
-              <button class="suggestion suggestion-with-count" onclick={() => selectGroup(g)}>
-                <span class="sg-name">{g.group_name}</span>
-                <span class="sg-count">{g.product_count} prods</span>
-              </button>
-            {/each}
+        <details class="group-dropdown">
+          <summary class="group-summary">Tipo de producto</summary>
+          <div class="group-menu">
+            <GroupTree onSelect={(g) => selectGroup(g)} />
           </div>
-        {/if}
+        </details>
       {/if}
     </div>
   {/if}
@@ -281,6 +250,38 @@
     outline: none;
     border-color: var(--green);
   }
+  .group-dropdown-wrapper { display: flex; }
+  .group-dropdown { position: relative; font-size: 0.8rem; }
+  .group-dropdown summary::-webkit-details-marker { display: none; }
+  .group-dropdown summary { list-style: none; }
+  .group-summary {
+    cursor: pointer;
+    user-select: none;
+    padding: 4px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 0.8rem;
+    color: var(--text);
+    background: var(--bg);
+    white-space: nowrap;
+  }
+  .group-summary:hover { border-color: var(--green); }
+  .group-menu {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    margin-top: 4px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 8px;
+    z-index: 10;
+    min-width: 280px;
+    max-height: 420px;
+    overflow-y: auto;
+    box-shadow: var(--shadow);
+  }
+
   .chip {
     display: inline-flex;
     align-items: center;
@@ -322,14 +323,6 @@
     color: var(--text);
   }
   .suggestion:hover { background: var(--green-light); }
-  .suggestion-with-count {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-  }
-  .sg-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .sg-count { font-size: 0.7rem; color: var(--text-secondary); white-space: nowrap; flex-shrink: 0; }
 
   .sort-group {
     display: flex;

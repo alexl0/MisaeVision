@@ -21,7 +21,7 @@
   let totalPages = $derived(Math.ceil(total / perPage))
 
   let searchQ = $state('')
-  let searchBy = $state('product')
+  let searchBy = $state('group')
   let sortProductsBy = $state('unit_price')
   let sortProductsAsc = $state(true)
 
@@ -122,10 +122,10 @@
   <div class="controls">
     <div class="controls-row">
       <select class="search-mode" bind:value={searchBy} onchange={() => changeSearchBy(searchBy)}>
-        <option value="product">Buscar por: Producto</option>
-        <option value="group">Buscar por: Grupo</option>
+        <option value="product">Buscar por: nombre de producto</option>
+        <option value="group">Buscar por: tipo de producto</option>
       </select>
-      <FilterBar {supermarkets} bind:filters onChange={handleFilterChange} showGroup={true} />
+      <FilterBar {supermarkets} bind:filters onChange={handleFilterChange} />
       {#if stats}
         <span class="stat-count">
           {stats.total_groups} grupos

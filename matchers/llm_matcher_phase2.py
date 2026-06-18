@@ -245,10 +245,9 @@ def update_batch(conn, changes: dict[str, str]) -> int:
     cur = conn.cursor()
     total_affected = 0
     for old_group, new_group in changes.items():
-        cur.execute(
-            f"UPDATE {TABLE} SET group_name = %s WHERE group_name = %s",
-            (new_group, old_group),
-        )
+        sql = f"UPDATE {TABLE} SET group_name = %s WHERE group_name = %s"
+        logging.debug(f"SQL: {cur.mogrify(sql, (new_group, old_group)).decode()}")
+        cur.execute(sql, (new_group, old_group))
         total_affected += cur.rowcount
     conn.commit()
     return total_affected
@@ -319,7 +318,11 @@ def run():
         if changes:
             affected = update_batch(conn, changes)
             all_changes.update(changes)
-            logging.info(f"  -> {len(changes)} reglas, {affected} filas afectadas")
+            # Log sample merge rules for visibility
+            sample_items = list(changes.items())[:3]
+            sample_log = "; ".join(f'"{o}" → "{n}"' for o, n in sample_items)
+            more = len(changes) - len(sample_items)
+            logging.info(f"  -> {len(changes)} reglas, {affected} filas afectadas: {sample_log}{f' (+{more} más)' if more > 0 else ''}")
         else:
             failed_count += 1
 
@@ -328,12 +331,14 @@ def run():
         elapsed = time.time() - start_time
         rate = (idx + 1) / (elapsed / 60) if elapsed > 0 else 0
 
+        first_g = batch_group_names[0] if batch_group_names else "?"
+        last_g = batch_group_names[-1] if batch_group_names else "?"
         logging.info(
             f"[{batch_num}/{len(batches)}] +{len(changes)} reglas -> "
-            f"{rate:.1f} batches/min"
+            f"{rate:.1f} batches/min | {first_g} … {last_g}"
         )
 
-        if batch_num % 10 == 0:
+        if batch_num % 5 == 0:
             groups_now = count_groups(conn)
             save_checkpoint({
                 "merged": all_changes,

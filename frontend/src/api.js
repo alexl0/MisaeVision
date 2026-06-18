@@ -74,10 +74,10 @@ export async function optimizeCart(items) {
 }
 
 export async function getMatchings(page = 1, perPage = 50, opts = {}) {
-  const { q, searchBy } = { q: '', searchBy: 'product', ...opts }
+  const { q, searchBy } = { q: '', searchBy: 'group', ...opts }
   const params = new URLSearchParams({ page: String(page), per_page: String(perPage) })
   if (q) params.set('q', q)
-  if (searchBy !== 'product') params.set('search_by', searchBy)
+  params.set('search_by', searchBy)
   const r = await fetch(`${BASE}/matchings?${params}`)
   return r.json()
 }
@@ -85,6 +85,16 @@ export async function getMatchings(page = 1, perPage = 50, opts = {}) {
 export async function getMatchingsStats() {
   const r = await fetch(`${BASE}/matchings/stats`)
   return r.json()
+}
+
+let _groupTreeCache = null
+
+export async function getGroupTree(force = false) {
+  if (_groupTreeCache && !force) return _groupTreeCache
+  const r = await fetch(`${BASE}/groups/tree`)
+  const data = await r.json()
+  _groupTreeCache = data.tree
+  return data.tree
 }
 
 export async function suggestMatchingsGroups(q, limit = 10) {
