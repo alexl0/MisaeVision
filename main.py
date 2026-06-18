@@ -553,6 +553,26 @@ def list_matchings(
         conn.close()
 
 
+@app.get("/api/matchings/suggest")
+def matchings_suggest(q: str = Query(default="", min_length=1), limit: int = Query(default=10, ge=1, le=50)):
+    conn = db()
+    conn.set_session(readonly=True)
+    try:
+        cur = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+        cur.execute("""
+            SELECT group_name, COUNT(*) as product_count
+            FROM product_matchings
+            WHERE group_name ILIKE '%%' || %s || '%%'
+            GROUP BY group_name
+            ORDER BY COUNT(*) DESC
+            LIMIT %s
+        """, (q.strip(), limit))
+        groups = [dict(r) for r in cur.fetchall()]
+        return {"groups": groups}
+    finally:
+        conn.close()
+
+
 @app.get("/api/matchings/stats")
 def matchings_stats():
     conn = db()

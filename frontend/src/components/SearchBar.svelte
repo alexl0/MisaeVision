@@ -1,5 +1,5 @@
 <script>
-  let { value = '', onchange } = $props()
+  let { value = $bindable(''), onchange } = $props()
   let timer
 
   function handleInput() {

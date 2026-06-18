@@ -77,6 +77,12 @@ export async function getMatchingsStats() {
   return r.json()
 }
 
+export async function suggestMatchingsGroups(q, limit = 10) {
+  const params = new URLSearchParams({ q, limit: String(limit) })
+  const r = await fetch(`${BASE}/matchings/suggest?${params}`)
+  return r.json()
+}
+
 export async function getStats() {
   const r = await fetch(`${BASE}/stats`)
   return r.json()

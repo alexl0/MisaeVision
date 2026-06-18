@@ -2,6 +2,7 @@
   import { formatUnitPrice } from '../lib/utils.js'
   import { getProduct, getSupermarkets } from '../api.js'
   import { addToCart } from '../stores.js'
+  import FilterBar from '../components/FilterBar.svelte'
   import ProductRow from '../components/ProductRow.svelte'
 
   let { onBack, onNavigate, productId } = $props()
@@ -9,27 +10,21 @@
   let imgError = $state(false)
   let showPreview = $state(false)
 
-  let matchQ = $state('')
-  let matchSupermarkets = $state([])
   let supermarkets = $state([])
-  let matchSortBy = $state('unit_price')
-  let matchSortAsc = $state(true)
-  let matchOffset = $state(0)
   let matchLimit = 20
   let matchesLoaded = $state([])
   let matchTotal = $state(0)
   let loadingMatches = $state(false)
+  let matchFilters = $state({
+    q: '', supermarkets: [], sort_by: 'unit_price', sort_order: 'asc', brand: '', group: '',
+  })
 
   let matchHasMore = $derived(matchesLoaded.length < matchTotal)
 
   $effect(() => {
     if (!productId) return
     data = null
-    matchQ = ''
-    matchSupermarkets = []
-    matchSortBy = 'unit_price'
-    matchSortAsc = true
-    matchOffset = 0
+    matchFilters = { q: '', supermarkets: [], sort_by: 'unit_price', sort_order: 'asc', brand: '', group: '' }
     matchesLoaded = []
     matchTotal = 0
     getProduct(productId).then(d => {
@@ -68,14 +63,6 @@
     })
   }
 
-  function matchFilterKey() {
-    return JSON.stringify({ q: matchQ, supermarkets: matchSupermarkets, sort_by: matchSortBy, order: matchSortAsc ? 'asc' : 'desc' })
-  }
-
-  function matchesHaveFilters() {
-    return matchQ || matchSupermarkets.length > 0 || matchSortBy !== 'unit_price' || !matchSortAsc
-  }
-
   async function fetchMatches(append = false) {
     loadingMatches = true
     const offset = append ? matchesLoaded.length : 0
@@ -83,10 +70,10 @@
       const d = await getProduct(productId, {
         matches_offset: offset,
         matches_limit: matchLimit,
-        matches_q: matchQ,
-        matches_supermarkets: matchSupermarkets.join(','),
-        matches_sort_by: matchSortBy,
-        matches_order: matchSortAsc ? 'asc' : 'desc',
+        matches_q: matchFilters.q,
+        matches_supermarkets: matchFilters.supermarkets.join(','),
+        matches_sort_by: matchFilters.sort_by,
+        matches_order: matchFilters.sort_order,
       })
       if (append) {
         matchesLoaded = [...matchesLoaded, ...(d.matches || [])]
@@ -102,34 +89,13 @@
     }
   }
 
-  function doMatchSearch() {
+  function handleMatchFilterChange(newFilters) {
+    matchFilters = newFilters
     fetchMatches(false)
   }
 
   function loadMoreMatches() {
     fetchMatches(true)
-  }
-
-  function toggleMatchSupermarket(name) {
-    if (matchSupermarkets.includes(name)) {
-      matchSupermarkets = matchSupermarkets.filter(s => s !== name)
-    } else {
-      matchSupermarkets = [...matchSupermarkets, name]
-    }
-    fetchMatches(false)
-  }
-
-  function toggleMatchSort() {
-    matchSortAsc = !matchSortAsc
-    fetchMatches(false)
-  }
-
-  function clearMatchFilters() {
-    matchQ = ''
-    matchSupermarkets = []
-    matchSortBy = 'unit_price'
-    matchSortAsc = true
-    fetchMatches(false)
   }
 </script>
 
@@ -212,37 +178,7 @@
       {#if matchTotal > 0}
         <h2>Recomendados en otros supermercados ({matchTotal})</h2>
 
-        <div class="match-filters">
-          <input class="filter-input" type="search" placeholder="Buscar producto…" bind:value={matchQ} onkeydown={(e) => { if (e.key === 'Enter') doMatchSearch() }} />
-
-          <details class="sup-details">
-            <summary class="sup-summary">
-              <span class="summary-inner">Supermercados {#if matchSupermarkets.length > 0}({matchSupermarkets.length}){/if}</span>
-            </summary>
-            <div class="supermarket-checks">
-              {#each supermarkets as s}
-                <label class="check-label">
-                  <input type="checkbox" checked={matchSupermarkets.includes(s.name)} onchange={() => toggleMatchSupermarket(s.name)} />
-                  <span class="check-name">{s.name}</span>
-                </label>
-              {/each}
-            </div>
-          </details>
-
-          <div class="sort-bar">
-            <span class="sort-label">Ordenar:</span>
-            <button class="sort-btn" class:active={matchSortBy === 'unit_price'} onclick={() => { matchSortBy = 'unit_price'; fetchMatches(false) }}>
-              €/kg {matchSortBy === 'unit_price' ? (matchSortAsc ? '↑' : '↓') : ''}
-            </button>
-            <button class="sort-btn" class:active={matchSortBy === 'price'} onclick={() => { matchSortBy = 'price'; fetchMatches(false) }}>
-              Precio {matchSortBy === 'price' ? (matchSortAsc ? '↑' : '↓') : ''}
-            </button>
-          </div>
-
-          {#if matchesHaveFilters()}
-            <button class="btn btn-outline btn-sm" onclick={clearMatchFilters}>✕ Limpiar</button>
-          {/if}
-        </div>
+        <FilterBar {supermarkets} filters={matchFilters} onChange={handleMatchFilterChange} />
 
         <div class="matches">
           {#each matchesLoaded as m}
@@ -331,89 +267,6 @@
   .source-link:hover { text-decoration: underline; }
   .add-btn { margin-top: 12px; }
   .matches { display: flex; flex-direction: column; gap: 6px; }
-
-  .match-filters {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-    flex-wrap: wrap;
-    margin-bottom: 10px;
-    padding: 8px 12px;
-    background: var(--card);
-    border-radius: 8px;
-    border: 1px solid var(--border);
-  }
-  .filter-input {
-    flex: 1;
-    min-width: 120px;
-    padding: 4px 8px;
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    background: var(--bg);
-    font-size: 0.85rem;
-    color: var(--text);
-  }
-  .filter-input:focus {
-    outline: none;
-    border-color: var(--green);
-  }
-  .sup-details {
-    font-size: 0.8rem;
-  }
-  .sup-details summary::-webkit-details-marker { display: none; }
-  .sup-details summary { list-style: none; cursor: pointer; user-select: none; }
-  .sup-summary {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    padding: 2px 8px;
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    font-size: 0.8rem;
-    color: var(--text);
-    background: var(--bg);
-  }
-  .sup-summary:hover { border-color: var(--green); }
-  .summary-inner { white-space: nowrap; }
-  .supermarket-checks {
-    position: absolute;
-    top: 100%;
-    left: 0;
-    margin-top: 4px;
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 6px 10px;
-    z-index: 10;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    min-width: 150px;
-    box-shadow: var(--shadow);
-  }
-  .sup-details { position: relative; }
-  .check-label {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 0.8rem;
-    cursor: pointer;
-    color: var(--text);
-  }
-  .check-label input { accent-color: var(--green); }
-  .check-name { text-transform: capitalize; }
-  .sort-bar {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .sort-label { font-size: 0.75rem; color: var(--text-secondary); white-space: nowrap; }
-  .sort-btn {
-    font-size: 0.75rem; padding: 2px 8px; border: 1px solid var(--border); border-radius: 4px;
-    background: var(--bg); cursor: pointer; color: var(--text-secondary);
-  }
-  .sort-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
-  .sort-btn:hover:not(.active) { background: var(--bg-secondary); }
   .load-more-wrap { text-align: center; margin-top: 12px; }
   .load-more { padding: 8px 24px; }
 
