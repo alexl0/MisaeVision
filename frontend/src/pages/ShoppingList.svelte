@@ -1,48 +1,28 @@
 <script>
   import { cart, page, addToCart, removeFromCart, updateQuantity, clearCart } from '../stores.js'
-  import { optimizeCart } from '../api.js'
+  import StoreIcon from '../components/StoreIcon.svelte'
 
   let { onNavigate } = $props()
 
   let items = $derived($cart)
   let total = $derived(items.reduce((s, i) => s + (i.price || 0) * i.quantity, 0))
   let imgErrors = $state({})
+  let groupByStore = $state(true)
 
-  const sourceLabels = {
-    mercadona_api: 'Mercadona API',
-    alimerka_scraper: 'Alimerka web',
-    alcampo_scraper: 'Alcampo web',
-    lidl_scraper: 'Lidl web',
-    lidl_vision: 'Lidl folleto',
-  }
-
-  let optimizing = $state(false)
-  let optimized = $state(null)
-  let optError = $state('')
+  let byStore = $derived.by(() => {
+    const groups = {}
+    for (const item of items) {
+      const store = item.chain || item.supermarket || 'Otro'
+      if (!groups[store]) groups[store] = { store, items: [], subtotal: 0 }
+      groups[store].items.push(item)
+      groups[store].subtotal += (item.price || 0) * item.quantity
+    }
+    return Object.values(groups).sort((a, b) => b.subtotal - a.subtotal)
+  })
 
   function handleImgError(id) {
     imgErrors[id] = true
   }
-
-  async function handleOptimize() {
-    optimizing = true
-    optError = ''
-    optimized = null
-    try {
-      const payload = $cart.map(i => ({ id: i.id, name: i.name, price: i.price, quantity: i.quantity }))
-      const data = await optimizeCart(payload)
-      optimized = data
-    } catch (e) {
-      optError = 'Error al optimizar'
-    } finally {
-      optimizing = false
-    }
-  }
-
-  let originalTotal = $derived(
-    optimized ? optimized.results.reduce((s, r) => s + (r.best?.price || 0) * (r.quantity || 1), 0) : 0
-  )
-  let savings = $derived(total > 0 ? total - originalTotal : 0)
 </script>
 
 <div class="page">
@@ -54,93 +34,87 @@
       Buscar productos
     </button>
   {:else}
-    <div class="items">
-      {#each items as item (item.id)}
-        <div class="item" onclick={() => onNavigate(item)} onkeydown={(e) => { if (e.key === 'Enter') onNavigate(item) }} role="button" tabindex="0">
-          {#if item.thumbnail_url && !imgErrors[item.id]}
-            <img
-              class="thumb"
-              src={item.thumbnail_url}
-              alt=""
-              loading="lazy"
-              onerror={() => handleImgError(item.id)}
-            />
-          {/if}
-          <div class="info">
-            <strong>{item.name}</strong>
-            <div class="meta-row">
-              <span class="meta">{item.chain || item.supermarket}</span>
-              <span class="source-badge">{sourceLabels[item.source] || item.source}</span>
-            </div>
+    <div class="view-toggle">
+      <span class="toggle-label">Agrupar por supermercado:</span>
+      <button class="toggle-btn" class:active={groupByStore} onclick={() => groupByStore = true}>Sí</button>
+      <button class="toggle-btn" class:active={!groupByStore} onclick={() => groupByStore = false}>No</button>
+    </div>
+
+    {#if groupByStore}
+      {#each byStore as g}
+        <div class="store-group">
+          <div class="store-header">
+            <StoreIcon name={g.store} />
+            <span class="store-name">{g.store}</span>
+            <span class="store-subtotal">{g.subtotal.toFixed(2)}€</span>
           </div>
-          <div class="controls">
-            <button class="btn btn-outline btn-sm" onclick={() => updateQuantity(item.id, item.quantity - 1)}>−</button>
-            <span class="qty">{item.quantity}</span>
-            <button class="btn btn-outline btn-sm" onclick={() => updateQuantity(item.id, item.quantity + 1)}>+</button>
-            <span class="price">{(item.price * item.quantity).toFixed(2)}€</span>
-            <button class="btn btn-danger btn-sm" onclick={() => removeFromCart(item.id)}>✕</button>
+          <div class="store-items">
+            {#each g.items as item (item.id)}
+              <div class="item" onclick={() => onNavigate(item)} onkeydown={(e) => { if (e.key === 'Enter') onNavigate(item) }} role="button" tabindex="0">
+                {#if item.thumbnail_url && !imgErrors[item.id]}
+                  <img class="thumb" src={item.thumbnail_url} alt="" loading="lazy" onerror={() => handleImgError(item.id)} />
+                {/if}
+                <div class="info">
+                  <strong>{item.name}</strong>
+                  {#if item.brand}<div class="brand">{item.brand}</div>{/if}
+                </div>
+                <div class="controls">
+                  <button class="btn btn-outline btn-sm" onclick={() => updateQuantity(item.id, item.quantity - 1)}>−</button>
+                  <span class="qty">{item.quantity}</span>
+                  <button class="btn btn-outline btn-sm" onclick={() => updateQuantity(item.id, item.quantity + 1)}>+</button>
+                  <span class="price">{(item.price * item.quantity).toFixed(2)}€</span>
+                  <button class="btn btn-danger btn-sm" onclick={() => removeFromCart(item.id)}>✕</button>
+                </div>
+              </div>
+            {/each}
           </div>
         </div>
       {/each}
-    </div>
+    {:else}
+      <div class="items">
+        {#each items as item (item.id)}
+          <div class="item" onclick={() => onNavigate(item)} onkeydown={(e) => { if (e.key === 'Enter') onNavigate(item) }} role="button" tabindex="0">
+            {#if item.thumbnail_url && !imgErrors[item.id]}
+              <img class="thumb" src={item.thumbnail_url} alt="" loading="lazy" onerror={() => handleImgError(item.id)} />
+            {/if}
+            <div class="info">
+              <strong>{item.name}</strong>
+              <div class="meta-row">
+                <StoreIcon name={item.chain || item.supermarket} />
+                <span class="meta">{item.chain || item.supermarket}</span>
+              </div>
+              {#if item.brand}<div class="brand">{item.brand}</div>{/if}
+            </div>
+            <div class="controls">
+              <button class="btn btn-outline btn-sm" onclick={() => updateQuantity(item.id, item.quantity - 1)}>−</button>
+              <span class="qty">{item.quantity}</span>
+              <button class="btn btn-outline btn-sm" onclick={() => updateQuantity(item.id, item.quantity + 1)}>+</button>
+              <span class="price">{(item.price * item.quantity).toFixed(2)}€</span>
+              <button class="btn btn-danger btn-sm" onclick={() => removeFromCart(item.id)}>✕</button>
+            </div>
+          </div>
+        {/each}
+      </div>
+    {/if}
 
     <div class="total">
       <strong>Total:</strong>
       <span class="total-price">{total.toFixed(2)}€</span>
     </div>
 
-    <div class="actions">
-      <button class="btn btn-primary" onclick={handleOptimize} disabled={optimizing}>
-        {optimizing ? 'Optimizando…' : 'Optimizar (combinación más barata)'}
-      </button>
-    </div>
-
-    {#if optError}
-      <p class="error">{optError}</p>
-    {/if}
-
-    {#if optimized}
-      <div class="optimization">
-        <h2>Combinación óptima</h2>
-        {#if savings > 0}
-          <p class="savings">Ahorro: <strong>{savings.toFixed(2)}€</strong></p>
-        {/if}
-        <div class="opt-results">
-          {#each optimized.results as r}
-            {#if r.best}
-              <div class="opt-row">
-                <div class="opt-info">
-                  <span class="opt-name">{r.name}</span>
-                  <span class="meta">{r.best.supermarket} · {r.quantity}x</span>
-                </div>
-                <span class="opt-price">{(r.best.price * r.quantity).toFixed(2)}€</span>
-                {#if r.best.supermarket !== (items.find(i => i.id === r.original_id)?.chain || items.find(i => i.id === r.original_id)?.supermarket)}
-                  <span class="badge badge-promo">Cambiar</span>
-                {/if}
-              </div>
-            {:else}
-              <div class="opt-row opt-row-unmatched">
-                <span class="opt-name">{r.name}</span>
-                <span class="meta">Sin alternativas</span>
-              </div>
-            {/if}
-          {/each}
-        </div>
-        {#if optimized.total_by_store}
-          <h3>Por supermercado</h3>
-          <div class="store-breakdown">
-            {#each Object.entries(optimized.total_by_store) as [store, storeTotal]}
-              <div class="store-row">
-                <span>{store}</span>
-                <span class="price">{Number(storeTotal).toFixed(2)}€</span>
-              </div>
-            {/each}
+    {#if groupByStore}
+      <div class="store-summary">
+        {#each byStore as g}
+          <div class="summary-row">
+            <StoreIcon name={g.store} />
+            <span>{g.store}</span>
+            <span class="summary-price">{g.subtotal.toFixed(2)}€</span>
           </div>
-        {/if}
+        {/each}
       </div>
     {/if}
 
-    <div class="actions" style="margin-top:12px">
+    <div class="actions">
       <button class="btn btn-outline btn-sm" onclick={clearCart}>Vaciar cesta</button>
       <button class="btn btn-primary" onclick={() => page.set('search')}>Seguir añadiendo</button>
     </div>
@@ -150,93 +124,102 @@
 <style>
   h1 { margin: 0 0 16px; font-size: 1.4rem; }
   .empty { text-align: center; color: var(--text-secondary); margin: 48px 0 16px; }
-  .items { display: flex; flex-direction: column; gap: 8px; }
+
+  .view-toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+    font-size: 0.85rem;
+  }
+  .toggle-label { color: var(--text-secondary); }
+  .toggle-btn {
+    padding: 3px 12px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg);
+    cursor: pointer;
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+  }
+  .toggle-btn.active { background: var(--green); color: #fff; border-color: var(--green); }
+
+  .store-group {
+    margin-bottom: 12px;
+    background: var(--card);
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+  .store-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    background: var(--bg-secondary);
+    font-weight: 600;
+    font-size: 0.9rem;
+  }
+  .store-name { flex: 1; }
+  .store-subtotal { color: var(--green); }
+  .store-items { padding: 4px 0; }
+
+  .items { display: flex; flex-direction: column; gap: 6px; }
   .item {
     display: flex;
     align-items: center;
-    gap: 12px;
-    background: var(--card);
-    border-radius: var(--radius);
-    padding: 10px 16px;
-    box-shadow: var(--shadow);
+    gap: 10px;
+    padding: 8px 14px;
+    cursor: pointer;
+    transition: background 0.1s;
   }
+  .item:hover { background: var(--bg-secondary); }
   .thumb {
-    width: 48px;
-    height: 48px;
+    width: 40px;
+    height: 40px;
     object-fit: contain;
-    border-radius: 6px;
+    border-radius: 4px;
     flex-shrink: 0;
     background: #fff;
   }
   .info { flex: 1; min-width: 0; }
-  .meta-row { margin-top: 2px; }
-  .meta {
-    font-size: 0.78rem;
-    color: var(--text-secondary);
-    margin-right: 6px;
-  }
-  .source-badge {
-    display: inline-block;
-    font-size: 0.7rem;
-    color: #fff;
-    background: #78909c;
-    padding: 1px 6px;
-    border-radius: 4px;
-    font-weight: 600;
-  }
-  .controls { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
-  .qty { font-weight: 700; min-width: 20px; text-align: center; }
-  .price { font-weight: 700; color: var(--green); min-width: 60px; text-align: right; }
+  .info strong { font-size: 0.85rem; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .meta-row { display: flex; align-items: center; gap: 4px; margin-top: 2px; }
+  .meta { font-size: 0.75rem; color: var(--text-secondary); }
+  .brand { font-size: 0.72rem; color: var(--text-secondary); margin-top: 1px; }
+  .controls { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .qty { font-weight: 700; min-width: 18px; text-align: center; font-size: 0.85rem; }
+  .price { font-weight: 700; color: var(--green); min-width: 55px; text-align: right; font-size: 0.85rem; }
   .total {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 16px;
-    margin-top: 16px;
-    font-size: 1.2rem;
+    padding: 14px 16px;
+    margin-top: 12px;
+    font-size: 1.15rem;
     background: var(--card);
     border-radius: var(--radius);
     box-shadow: var(--shadow);
   }
-  .total-price { font-size: 1.4rem; color: var(--green); }
-  .actions { display: flex; gap: 8px; margin-top: 12px; justify-content: center; flex-wrap: wrap; }
-  .error { text-align: center; color: #d32f2f; margin-top: 8px; }
-  .optimization {
-    margin-top: 16px;
-    padding: 16px;
-    background: var(--green-light);
+  .total-price { font-size: 1.3rem; color: var(--green); }
+
+  .store-summary {
+    margin-top: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 10px 14px;
+    background: var(--card);
     border-radius: var(--radius);
+    border: 1px solid var(--border);
   }
-  .savings { font-size: 1.1rem; color: var(--green); margin: 0 0 12px; }
-  .opt-results { display: flex; flex-direction: column; gap: 6px; }
-  .opt-row {
+  .summary-row {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 8px 12px;
-    background: var(--card);
-    border-radius: 8px;
-  }
-  .opt-row-unmatched {
-    opacity: 0.5;
-  }
-  .opt-info { flex: 1; min-width: 0; }
-  .opt-name {
-    display: block;
+    gap: 8px;
     font-size: 0.85rem;
-    font-weight: 600;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
-  .opt-price { font-weight: 700; color: var(--green); }
-  h2 { font-size: 1.1rem; margin: 0 0 8px; }
-  h3 { font-size: 0.95rem; margin: 12px 0 6px; }
-  .store-breakdown { display: flex; flex-direction: column; gap: 4px; }
-  .store-row {
-    display: flex;
-    justify-content: space-between;
-    padding: 4px 8px;
-    font-size: 0.9rem;
-  }
+  .summary-price { margin-left: auto; font-weight: 600; color: var(--green); }
+
+  .actions { display: flex; gap: 8px; margin-top: 12px; justify-content: center; flex-wrap: wrap; }
 </style>
