@@ -1,16 +1,18 @@
 <script>
-  import { onMount } from 'svelte'
+  import { onMount, untrack } from 'svelte'
   import { getAllBrands, suggestMatchingsGroups } from '../api.js'
   import SearchBar from './SearchBar.svelte'
+  import StoreIcon from './StoreIcon.svelte'
 
   let {
     supermarkets = [],
-    filters = { q: '', supermarkets: [], sort_by: 'unit_price', sort_order: 'asc', brand: '', group: '' },
+    filters = $bindable({ q: '', supermarkets: [], sort_by: 'unit_price', sort_order: 'asc', brand: '', group: '' }),
     showBrand = false,
     showGroup = false,
     onChange = undefined,
   } = $props()
 
+  let searchValue = $state(filters.q)
   let allBrands = $state([])
   let brandInput = $state('')
   let brandSuggestions = $state([])
@@ -18,6 +20,11 @@
   let groupSuggestions = $state([])
   let groupTimer
   let groupCache = $state(new Map())
+
+  $effect(() => {
+    const q = filters.q
+    untrack(() => { searchValue = q })
+  })
 
   onMount(async () => {
     if (showBrand) {
@@ -118,7 +125,7 @@
 </script>
 
 <div class="filter-bar">
-  <SearchBar bind:value={filters.q} onchange={handleSearch} />
+  <SearchBar bind:value={searchValue} onchange={handleSearch} />
 
   <details class="sup-dropdown">
     <summary class="sup-summary">Supermercados{filters.supermarkets.length > 0 ? ` (${filters.supermarkets.length})` : ''}</summary>
@@ -126,6 +133,7 @@
       {#each supermarkets as s}
         <label class="sup-option">
           <input type="checkbox" checked={filters.supermarkets.includes(s.name)} onchange={() => toggleSupermarket(s.name)} />
+          <StoreIcon name={s.name} />
           <span>{s.name}</span>
         </label>
       {/each}
@@ -339,9 +347,9 @@
     white-space: nowrap;
   }
   .sort-btn.active {
-    background: var(--accent);
+    background: var(--green);
     color: #fff;
-    border-color: var(--accent);
+    border-color: var(--green);
   }
   .sort-btn:hover:not(.active) { background: var(--bg-secondary); }
 

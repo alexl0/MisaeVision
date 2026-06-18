@@ -1,9 +1,11 @@
 <script>
   import { onMount } from 'svelte'
   import { get } from 'svelte/store'
-  import { getMatchings, getMatchingsStats } from '../api.js'
+  import { getMatchings, getMatchingsStats, getSupermarkets } from '../api.js'
   import { matchingsState } from '../stores.js'
+  import FilterBar from '../components/FilterBar.svelte'
   import ProductRow from '../components/ProductRow.svelte'
+  import StoreIcon from '../components/StoreIcon.svelte'
 
   let { onNavigate } = $props()
 
@@ -13,21 +15,30 @@
   let loading = $state(true)
   let expanded = $state(new Set())
   let stats = $state(null)
+  let supermarkets = $state([])
 
   let perPage = 50
   let totalPages = $derived(Math.ceil(total / perPage))
 
   let searchQ = $state('')
-  let searchInput = $state('')
   let searchBy = $state('product')
   let sortProductsBy = $state('unit_price')
   let sortProductsAsc = $state(true)
 
-  onMount(() => {
+  let filters = $state({
+    q: '', supermarkets: [], sort_by: 'unit_price', sort_order: 'asc', brand: '', group: '',
+  })
+
+  onMount(async () => {
     const saved = get(matchingsState)
     if (saved.page > 1) currentPage = saved.page
-    if (saved.query) { searchQ = saved.query; searchInput = saved.query }
+    if (saved.query) { searchQ = saved.query; filters.q = saved.query }
     if (saved.searchBy) searchBy = saved.searchBy
+    if (saved.group) filters.group = saved.group
+    try {
+      const data = await getSupermarkets()
+      supermarkets = (data.supermarkets || []).map(s => typeof s === 'string' ? { name: s, count: 0 } : s)
+    } catch { /* ignore */ }
     fetchStats()
     fetchGroups()
   })
@@ -40,18 +51,21 @@
     loading = true
     expanded = new Set()
     groups = []
-    const data = await getMatchings(currentPage, perPage, { q: searchQ, searchBy })
+    const q = filters.group || filters.q
+    const data = await getMatchings(currentPage, perPage, { q, searchBy })
     groups = data.groups
     total = data.total
     loading = false
   }
 
   function saveState() {
-    matchingsState.set({ page: currentPage, query: searchQ, searchBy })
+    matchingsState.set({ page: currentPage, query: searchQ, searchBy, group: filters.group })
   }
 
-  function doSearch() {
-    searchQ = searchInput
+  function handleFilterChange(newFilters) {
+    filters = newFilters
+    searchQ = filters.group || filters.q
+    searchBy = filters.group ? 'group' : searchBy
     currentPage = 1
     saveState()
     fetchGroups()
@@ -94,7 +108,10 @@
 
   function changeSearchBy(v) {
     searchBy = v
-    doSearch()
+    searchQ = filters.q
+    currentPage = 1
+    saveState()
+    fetchGroups()
   }
 </script>
 
@@ -108,9 +125,7 @@
         <option value="product">Buscar por: Producto</option>
         <option value="group">Buscar por: Grupo</option>
       </select>
-      <input class="search-input" type="search" placeholder={searchBy === 'product' ? 'Buscar producto…' : 'Buscar grupo…'} bind:value={searchInput} onkeydown={(e) => { if (e.key === 'Enter') doSearch() }} />
-      <button class="btn btn-sm btn-outline" onclick={doSearch}>Buscar</button>
-
+      <FilterBar {supermarkets} bind:filters onChange={handleFilterChange} showGroup={true} />
       {#if stats}
         <span class="stat-count">
           {stats.total_groups} grupos
@@ -139,7 +154,11 @@
             <span class="arrow">{expanded.has(g.group_name) ? '▼' : '▶'}</span>
             <span class="group-name">{g.group_name}</span>
             <span class="group-count">{g.product_count} prods</span>
-            <span class="group-stores">{g.supermarkets || ''}</span>
+            <span class="group-stores">
+              {#each (g.supermarkets || '').split(',').filter(Boolean) as s}
+                <StoreIcon name={s.trim()} />
+              {/each}
+            </span>
           </div>
 
           {#if expanded.has(g.group_name)}
@@ -194,7 +213,7 @@
   .arrow { font-size: 0.7rem; color: var(--text-secondary); width: 12px; flex-shrink: 0; }
   .group-name { flex: 1; font-weight: 600; font-size: 0.9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .group-count { font-size: 0.8rem; color: var(--text-secondary); white-space: nowrap; }
-  .group-stores { font-size: 0.75rem; color: #78909c; max-width: 100px; overflow: hidden; text-overflow: ellipsis; }
+  .group-stores { display: flex; gap: 3px; flex-wrap: wrap; align-items: center; }
 
   .group-products { padding: 4px 8px 8px 32px; display: flex; flex-direction: column; gap: 2px; }
   .sort-bar { display: flex; align-items: center; gap: 6px; padding: 4px 8px; margin-bottom: 4px; }
@@ -203,12 +222,8 @@
     font-size: 0.75rem; padding: 2px 8px; border: 1px solid var(--border); border-radius: 4px;
     background: var(--bg); cursor: pointer; color: var(--text-secondary);
   }
-  .sort-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .sort-btn.active { background: var(--green); color: #fff; border-color: var(--green); }
   .sort-btn:hover:not(.active) { background: var(--bg-secondary); }
-  .search-input {
-    flex: 1; min-width: 120px; padding: 4px 8px; border: 1px solid var(--border);
-    border-radius: 6px; background: var(--bg); font-size: 0.8rem;
-  }
   .search-mode {
     padding: 4px 8px; border: 1px solid var(--border); border-radius: 6px;
     background: var(--bg); font-size: 0.8rem; color: var(--text);

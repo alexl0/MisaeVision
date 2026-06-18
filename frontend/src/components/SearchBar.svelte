@@ -16,7 +16,7 @@
   <span class="icon">🔍</span>
   <input
     type="text"
-    placeholder="Buscar producto… ej. leche, arroz, aceite"
+    placeholder="Buscar…"
     bind:value
     oninput={handleInput}
     onkeydown={handleKeydown}
@@ -30,29 +30,30 @@
   .search-bar {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 6px;
     background: var(--card);
-    border: 2px solid var(--border);
-    border-radius: 12px;
-    padding: 8px 16px;
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    padding: 4px 10px;
     transition: border-color 0.15s;
   }
   .search-bar:focus-within { border-color: var(--green); }
-  .icon { font-size: 1.2rem; }
+  .icon { font-size: 0.9rem; }
   input {
     flex: 1;
     border: none;
     outline: none;
     background: transparent;
-    font-size: 1rem;
-    padding: 4px 0;
+    font-size: 0.85rem;
+    padding: 3px 0;
+    min-width: 0;
   }
   .clear {
     background: none;
     border: none;
     cursor: pointer;
-    font-size: 1rem;
+    font-size: 0.8rem;
     color: var(--text-secondary);
-    padding: 4px;
+    padding: 2px;
   }
 </style>

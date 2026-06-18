@@ -28,14 +28,14 @@
       supermarkets = (data.supermarkets || []).map(s => typeof s === 'string' ? { name: s, count: 0 } : s)
     } catch (e) { /* ignore */ }
     const saved = get(searchState)
-    if (saved.query || saved.filters?.supermarkets?.length || saved.filters?.brand) {
+    if (saved.query || saved.filters?.supermarkets?.length || saved.filters?.brand || saved.filters?.group) {
       filters = {
         q: saved.query || '',
         supermarkets: saved.filters.supermarkets || [],
         sort_by: saved.filters.sort_by || 'unit_price',
         sort_order: saved.filters.order || 'asc',
         brand: saved.filters.brand || '',
-        group: '',
+        group: saved.filters.group || '',
       }
       selectedCategoryId = saved.filters.category_id || ''
       if (filters.supermarkets.length === 1) loadCategories(filters.supermarkets[0])
@@ -44,21 +44,21 @@
   })
 
   function onDetail(product) {
-    searchState.set({ query: filters.q, filters: { supermarkets: filters.supermarkets, brand: filters.brand, sort_by: filters.sort_by, order: filters.sort_order, category_id: selectedCategoryId } })
+    searchState.set({ query: filters.q, filters: { supermarkets: filters.supermarkets, brand: filters.brand, group: filters.group, sort_by: filters.sort_by, order: filters.sort_order, category_id: selectedCategoryId } })
     onNavigate(product)
   }
 
   function cacheKey() {
-    return JSON.stringify({ ...filters, category_id: selectedCategoryId })
+    return JSON.stringify({ ...filters, category_id: selectedCategoryId, group: filters.group || '' })
   }
 
   function hasActive() {
-    return filters.q || filters.supermarkets.length > 0 || filters.brand || !!selectedCategoryId
+    return filters.q || filters.supermarkets.length > 0 || filters.brand || filters.group || !!selectedCategoryId
   }
 
   async function doSearch(q) {
     filters.q = q
-    if (!q && filters.supermarkets.length === 0 && !filters.brand && !selectedCategoryId) {
+    if (!q && filters.supermarkets.length === 0 && !filters.brand && !filters.group && !selectedCategoryId) {
       results = []; hasSearched = false; totalCount = 0
       return
     }
@@ -73,6 +73,7 @@
         const data = await search(q, {
           supermarkets: filters.supermarkets.length > 0 ? filters.supermarkets : undefined,
           brand: filters.brand || undefined,
+          group: filters.group || undefined,
           category_id: selectedCategoryId || undefined,
           sort_by: filters.sort_by,
           order: filters.sort_order,
@@ -96,6 +97,7 @@
       const data = await search(filters.q, {
         supermarkets: filters.supermarkets.length > 0 ? filters.supermarkets : undefined,
         brand: filters.brand || undefined,
+        group: filters.group || undefined,
         category_id: selectedCategoryId || undefined,
         sort_by: filters.sort_by,
         order: filters.sort_order,
@@ -132,7 +134,7 @@
 </script>
 
 <div class="page">
-  <FilterBar {supermarkets} {filters} showBrand={true} onChange={handleFilterChange} />
+  <FilterBar {supermarkets} bind:filters showBrand={true} showGroup={true} onChange={handleFilterChange} />
 
   {#if filters.supermarkets.length === 1}
     <details class="cat-details" open>

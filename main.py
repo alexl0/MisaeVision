@@ -27,6 +27,7 @@ def search(
     brand: str = None,
     category_id: str = None,
     category_name: str = None,
+    group: str = None,
     sort_by: str = Query(default="unit_price", pattern="^(price|unit_price|name|supermarket)$"),
     order: str = Query(default="asc", pattern="^(asc|desc)$"),
     limit: int = 20,
@@ -83,6 +84,17 @@ def search(
     if category_name:
         conditions.append("p.category_name ILIKE %s")
         params.append(category_name)
+
+    group_param = None
+    if group:
+        group_param = f"%{group}%"
+        conditions.append("""
+            EXISTS (
+                SELECT 1 FROM product_matchings pm
+                WHERE pm.product_id = p.id AND pm.group_name ILIKE %s
+            )
+        """)
+        params.append(group_param)
 
     if not conditions:
         conn.close()
@@ -161,6 +173,7 @@ def product_detail(
     matches_limit: int = Query(default=20, ge=1, le=200),
     matches_q: str = Query(default=""),
     matches_supermarkets: str = Query(default=""),
+    matches_group: str = Query(default=""),
     matches_sort_by: str = Query(default="unit_price", pattern="^(unit_price|price|name|supermarket)$"),
     matches_order: str = Query(default="asc", pattern="^(asc|desc)$"),
 ):
@@ -197,6 +210,10 @@ def product_detail(
                 placeholders = ",".join(["%s"] * len(sup_list))
                 match_conditions.append(f"p.supermarket IN ({placeholders})")
                 match_params.extend(sup_list)
+
+        if matches_group:
+            match_conditions.append("pm.group_name ILIKE '%%' || %s || '%%'")
+            match_params.append(matches_group)
 
         match_where = " AND ".join(match_conditions)
 

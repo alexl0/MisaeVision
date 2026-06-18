@@ -1,12 +1,13 @@
 const BASE = '/api'
 
 export async function search(q, opts = {}) {
-  const { supermarkets, brand, category_id, category_name, sort_by, order, limit, offset } = { limit: 20, offset: 0, ...opts }
+  const { supermarkets, brand, category_id, category_name, group, sort_by, order, limit, offset } = { limit: 20, offset: 0, ...opts }
   const params = new URLSearchParams({ q, limit: String(limit), offset: String(offset) })
   if (supermarkets && supermarkets.length > 0) params.set('supermarkets', supermarkets.join(','))
   if (brand) params.set('brand', brand)
   if (category_id) params.set('category_id', category_id)
   if (category_name) params.set('category_name', category_name)
+  if (group) params.set('group', group)
   if (sort_by) params.set('sort_by', sort_by)
   if (order) params.set('order', order)
   const r = await fetch(`${BASE}/search?${params}`)
@@ -27,10 +28,11 @@ export async function getCategories(supermarket = null) {
 }
 
 export async function getProduct(id, opts = {}) {
-  const { matches_offset = 0, matches_limit = 20, matches_q = '', matches_supermarkets = '', matches_sort_by = 'unit_price', matches_order = 'asc' } = opts
+  const { matches_offset = 0, matches_limit = 20, matches_q = '', matches_supermarkets = '', matches_group = '', matches_sort_by = 'unit_price', matches_order = 'asc' } = opts
   const params = new URLSearchParams({ matches_offset: String(matches_offset), matches_limit: String(matches_limit) })
   if (matches_q) params.set('matches_q', matches_q)
   if (matches_supermarkets) params.set('matches_supermarkets', matches_supermarkets)
+  if (matches_group) params.set('matches_group', matches_group)
   if (matches_sort_by !== 'unit_price') params.set('matches_sort_by', matches_sort_by)
   if (matches_order !== 'asc') params.set('matches_order', matches_order)
   const r = await fetch(`${BASE}/products/${id}?${params}`)

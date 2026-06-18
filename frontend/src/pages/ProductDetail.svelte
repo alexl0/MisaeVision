@@ -14,12 +14,18 @@
   let matchLimit = 20
   let matchesLoaded = $state([])
   let matchTotal = $state(0)
+  let initialMatchTotal = $state(0)
   let loadingMatches = $state(false)
   let matchFilters = $state({
     q: '', supermarkets: [], sort_by: 'unit_price', sort_order: 'asc', brand: '', group: '',
   })
 
   let matchHasMore = $derived(matchesLoaded.length < matchTotal)
+  let matchFilterActive = $derived(
+    matchFilters.q !== '' || matchFilters.supermarkets.length > 0 ||
+    matchFilters.sort_by !== 'unit_price' || matchFilters.sort_order !== 'asc' ||
+    matchFilters.brand !== '' || matchFilters.group !== ''
+  )
 
   $effect(() => {
     if (!productId) return
@@ -27,10 +33,12 @@
     matchFilters = { q: '', supermarkets: [], sort_by: 'unit_price', sort_order: 'asc', brand: '', group: '' }
     matchesLoaded = []
     matchTotal = 0
+    initialMatchTotal = 0
     getProduct(productId).then(d => {
       data = d
       matchesLoaded = d.matches || []
       matchTotal = d.match_total || 0
+      initialMatchTotal = d.match_total || 0
     }).catch(() => data = { error: 'Error al cargar producto' })
     getSupermarkets().then(d => {
       supermarkets = (d.supermarkets || []).map(s => typeof s === 'string' ? { name: s, count: 0 } : s)
@@ -72,6 +80,7 @@
         matches_limit: matchLimit,
         matches_q: matchFilters.q,
         matches_supermarkets: matchFilters.supermarkets.join(','),
+        matches_group: matchFilters.group || undefined,
         matches_sort_by: matchFilters.sort_by,
         matches_order: matchFilters.sort_order,
       })
@@ -175,23 +184,31 @@
         {/each}
       </div>
 
-      {#if matchTotal > 0}
+      {#if initialMatchTotal > 0}
         <h2>Recomendados en otros supermercados ({matchTotal})</h2>
 
-        <FilterBar {supermarkets} filters={matchFilters} onChange={handleMatchFilterChange} />
+        <FilterBar {supermarkets} bind:filters={matchFilters} onChange={handleMatchFilterChange} />
 
-        <div class="matches">
-          {#each matchesLoaded as m}
-            <ProductRow product={m} {onNavigate} onAdd={addToCart} size="compact" />
-          {/each}
-        </div>
-
-        {#if matchHasMore}
-          <div class="load-more-wrap">
-            <button class="btn btn-primary load-more" onclick={loadMoreMatches} disabled={loadingMatches}>
-              {loadingMatches ? 'Cargando…' : `Cargar más (${matchesLoaded.length} de ${matchTotal})`}
-            </button>
+        {#if loadingMatches}
+          <p class="hint">Buscando…</p>
+        {:else if matchesLoaded.length === 0 && matchFilterActive}
+          <p class="hint">Sin resultados con esos filtros.</p>
+        {:else if matchesLoaded.length === 0}
+          <p class="hint">Sin recomendaciones disponibles.</p>
+        {:else}
+          <div class="matches">
+            {#each matchesLoaded as m}
+              <ProductRow product={m} {onNavigate} onAdd={addToCart} size="compact" />
+            {/each}
           </div>
+
+          {#if matchHasMore}
+            <div class="load-more-wrap">
+              <button class="btn btn-primary load-more" onclick={loadMoreMatches} disabled={loadingMatches}>
+                {loadingMatches ? 'Cargando…' : `Cargar más (${matchesLoaded.length} de ${matchTotal})`}
+              </button>
+            </div>
+          {/if}
         {/if}
       {/if}
     </div>

@@ -1,5 +1,6 @@
 <script>
   import { formatUnitPrice } from '../lib/utils.js'
+  import StoreIcon from './StoreIcon.svelte'
   const sourceLabels = {
     mercadona_api: 'Mercadona API',
     alimerka_scraper: 'Alimerka web',
@@ -32,6 +33,7 @@
       {#if product.brand}
         <span class="brand">{product.brand}</span>
       {/if}
+      <StoreIcon name={product.chain || product.supermarket || ''} />
       {product.chain || product.supermarket}
       {#if showSource && sourceLabel}
         <span class="source-badge">{sourceLabel}</span>
