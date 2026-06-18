@@ -1,5 +1,6 @@
 <script>
-  import { getBrands, suggestMatchingsGroups } from '../api.js'
+  import { onMount } from 'svelte'
+  import { getAllBrands, suggestMatchingsGroups } from '../api.js'
   import SearchBar from './SearchBar.svelte'
 
   let {
@@ -10,12 +11,19 @@
     onChange = undefined,
   } = $props()
 
+  let allBrands = $state([])
   let brandInput = $state('')
   let brandSuggestions = $state([])
-  let brandTimer
   let groupInput = $state('')
   let groupSuggestions = $state([])
   let groupTimer
+  let groupCache = $state(new Map())
+
+  onMount(async () => {
+    if (showBrand) {
+      try { allBrands = await getAllBrands() } catch { allBrands = [] }
+    }
+  })
 
   function hasActive() {
     return filters.q || filters.supermarkets.length > 0 || filters.brand || filters.group ||
@@ -56,15 +64,12 @@
   }
 
   function handleBrandInput() {
-    clearTimeout(brandTimer)
     const v = brandInput.trim()
     if (v.length < 2) { brandSuggestions = []; return }
-    brandTimer = setTimeout(async () => {
-      try {
-        const data = await getBrands(v, filters.supermarkets.length === 1 ? filters.supermarkets[0] : undefined)
-        brandSuggestions = (data.brands || []).filter(b => b !== filters.brand)
-      } catch { brandSuggestions = [] }
-    }, 200)
+    const q = v.toLowerCase()
+    brandSuggestions = allBrands
+      .filter(b => b !== filters.brand && b.toLowerCase().includes(q))
+      .slice(0, 20)
   }
 
   function selectBrand(b) {
@@ -83,12 +88,20 @@
     clearTimeout(groupTimer)
     const v = groupInput.trim()
     if (v.length < 2) { groupSuggestions = []; return }
+    if (groupCache.has(v)) {
+      groupSuggestions = groupCache.get(v).filter(g => g.group_name !== filters.group)
+      return
+    }
     groupTimer = setTimeout(async () => {
       try {
         const data = await suggestMatchingsGroups(v)
-        groupSuggestions = (data.groups || []).filter(g => g.group_name !== filters.group)
+        const results = data.groups || []
+        groupCache.set(v, results)
+        if (groupInput.trim() === v) {
+          groupSuggestions = results.filter(g => g.group_name !== filters.group)
+        }
       } catch { groupSuggestions = [] }
-    }, 200)
+    }, 150)
   }
 
   function selectGroup(g) {

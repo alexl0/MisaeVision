@@ -48,10 +48,18 @@ export async function getSupermarkets() {
 }
 
 export async function getBrands(q, supermarket = null) {
-  const params = new URLSearchParams({ q })
+  const params = new URLSearchParams(q ? { q } : {})
   if (supermarket) params.set('supermarket', supermarket)
   const r = await fetch(`${BASE}/brands?${params}`)
   return r.json()
+}
+
+let _allBrands = null
+export async function getAllBrands(force = false) {
+  if (_allBrands && !force) return _allBrands
+  const data = await getBrands('')
+  _allBrands = data.brands || []
+  return _allBrands
 }
 
 export async function optimizeCart(items) {

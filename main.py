@@ -134,15 +134,20 @@ def search(
 
 
 @app.get("/api/brands")
-def list_brands(q: str = Query(min_length=1), supermarket: str = None):
+def list_brands(q: str = Query(default=""), supermarket: str = None):
     conn = db()
     cur = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
-    params = [f"%{q}%"]
-    sql = "SELECT DISTINCT brand FROM products WHERE brand IS NOT NULL AND brand != '' AND brand ILIKE %s"
+    params = []
+    sql = "SELECT DISTINCT brand FROM products WHERE brand IS NOT NULL AND brand != ''"
+    if q:
+        params.append(f"%{q}%")
+        sql += " AND brand ILIKE %s"
     if supermarket:
-        sql += " AND supermarket = %s"
         params.append(supermarket)
-    sql += " ORDER BY brand LIMIT 20"
+        sql += " AND supermarket = %s"
+    sql += " ORDER BY brand"
+    if q:
+        sql += " LIMIT 20"
     cur.execute(sql, params)
     results = [r["brand"] for r in cur.fetchall()]
     conn.close()

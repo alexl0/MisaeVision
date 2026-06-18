@@ -158,7 +158,7 @@
     <p class="hint">Buscando…</p>
   {:else if hasSearched && results.length === 0}
     <p class="hint">Sin resultados. Prueba con otro término o cambia los filtros.</p>
-  {:else if !hasSearched && !filtersActive()}
+  {:else if !hasSearched && !hasActive()}
     <p class="hint">Selecciona un supermercado, categoría o escribe un producto para empezar.</p>
   {:else}
     <div class="results">
