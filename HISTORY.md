@@ -306,3 +306,22 @@ Shared module with all unit price logic, based on Alimerka's implementation:
 - **Stats bug fix**: LLM `total_products` was counting groups instead of products — fixed subquery to `SELECT COUNT(*) FROM product_matchings`
 - **Pre-optimization commit**: `f4efc83` — first working run (BATCH_SIZE=500, 60 examples, no parallel)
 - **This commit**: BATCH_SIZE=1000, N_WORKERS=3, 25 examples, JSON format, backend integration, frontend LLM tab, bug fixes
+
+## 2026-06-18 — Rules matcher Phase 2 (→85.6%) + UI fixes
+
+### Rules matcher progress
+- Phase 2 rules matcher run: 3 log dirs created from checkpoint restarts, same run
+- Coverage: 77% → 85.6% (315 rules, 60 categories, 2000+ rules generated total across phases)
+- 8 more categories reached high coverage, let go from Phase 2
+- Phase 2 at batch 31/41 (some categories still pending with few unassigned products)
+- Some large categories (Hogar 2362, Limpieza 2212, Ocio 1074) still pending for rules
+
+### Bug fixes
+- **Group tree not collapsible during search**: `GroupTree.svelte` always expanded groups. Removed `allExpanded` override in `filteredGroup.children` rendering — groups expand/collapse individually now
+- **Stats categories not collapsible**: `CategoryNode.svelte` had no toggle. Added local `expanded` state + click handler. `Stats.svelte` had `defaultOpen={true}` on CategoryNode — removed so categories start collapsed like the group tree
+
+### Visual QA (browse skill)
+- Confirmed search + group tree fully functional: categories collapsed by default, expand smoothly on click, sorting/price filter working
+- Product detail page confirmed working: back nav, price history, recommended products, add to cart
+- Cart page empty (items lost on SPA navigation — in-memory cart expected, but may need persistence)
+- Full design evaluation conducted (see user query response for detailed observations)
