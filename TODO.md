@@ -35,21 +35,6 @@ Al hacer clic en "+" no hay confirmación visual. Propuesta: cambiar el botón b
 ### [P2] Formato inconsistente de precios
 Mezcla de formatos: `0.21€/ud` (punto decimal) y `0,21€/cápsulas` (coma). Los scrapers usan formatos distintos. Normalizar en el backend: siempre punto decimal para almacenamiento, y formatear en frontend según locale.
 
----
-
-## P3 — Datos e infraestructura
-
-### [P3] Optimización del historial de precios
-Actualmente se inserta un precio cada vez que se scrapea, aunque no haya cambiado. Propuesta: antes de insertar, comprobar si el último precio del mismo producto+supermercado+store es idéntico (price + unit_price). Si es igual, saltar el INSERT. Así se reduce el historial a cambios reales y se deduce el precio entre fechas por continuidad.
-
-### [P3] Gadisline: unit_price incorrecto en multi-pack
-Producto "Leche entera DELEITE A2 pack 6 x 200 ml": el precio real es 1.49€/l, pero la app muestra 8.95€/l. El scraper detecta solo 200ml en lugar de 6×200ml = 1.2L. Revisar `extract_unit_price_from_name` para que detecte formatos de multi-pack (`N x M ml/g`).
-
-### [P3] Revisar cobertura de históricos por supermercado
-Alimerka y Mercadona tienen históricos recientes. Alcampo tiene algunos. BonPreu, Eroski, Familia, Gadisline, Lidl, Masymas no. ¿Los scrapers se están ejecutando correctamente? Averiguar: ¿los systemd timers están activos? ¿Los logs muestran ejecución? ¿Los scrapers tienen `clean_old_prices` con commit?
-
----
-
 ## P4 — Matcher y datos (explorar/diseñar)
 
 ### [P4] Refinar grupos del matcher
@@ -58,6 +43,8 @@ Alimerka y Mercadona tienen históricos recientes. Alcampo tiene algunos. BonPre
 - **Jerarquías inconsistente**: "Harina de trigo" y "Harina" deberían estar relacionados.
 - **Aceite de girasol alto oleico**: ¿merece grupo propio o va en "Aceite de girasol"?
 - **Evaluar fase 3**: después de que termine fase 2, ver qué % de productos quedan sin asignar y decidir si usar trigramas de PostgreSQL (`pg_trgm`) o una pasada extra de LLM.
+- **Problema concreto**: "Carne picada mixta", "Carne picada de pollo", "Carne picada", "Carne picada de pavo" son grupos distintos. Productos como "EL POZO Bandeja con preparado de carne picada mixta..." de Alcampo no tiene grupo asignado. Y "Bandeja de preparado de carne picada mixta ROLER" debería tener "Carne picada mixta" pero tiene "Carne picada".
+- **Propuesta para fase 3**: pasar batches ordenados alfabéticamente (en lugar de por categoría) para que el LLM pueda unificar variantes cercanas. Quizá en este caso esté bien que haya "Carne picada de ternera", "Carne picada mixta", etc. Pero si se puede meter en una de esas algún producto, no meterlo en "Carne picada" asecas. dejarlo para cosas que no se sepa mejor no?
 
 ### [P4] Sistema de tags para búsqueda semántica
 Valorar si merece la pena tener una tabla `product_tags` generada por LLM. Ej.: "POLLO 100% BURGER MEAT 280 G." no contiene la palabra "hamburguesa" pero un tag "hamburguesa" haría que apareciera al buscar eso.
@@ -81,6 +68,33 @@ El matcher devuelve UUIDs largos en cada batch. Se podría ahorrar tokens si dev
 - [ ] Verificar que los systemd timers están activos y ejecutándose
 - [ ] Investigar por qué BonPreu, Eroski, Familia, Gadisline, Masymas no tienen históricos recientes
 - [ ] Ejemplo concreto: "GALLETAS 755 G." de Alimerka solo tiene 1 registro (6/16/2026). ¿Error del scraper o producto ya no existe?
+- [ ] Alimerka: revisar unit_price de productos `10022444` (web: 20,12 €/kg) y `10030027` (web: 1,25 €/ud.) mirar a ver si en esos dos el precio€/kg está bien. por que vaya lio, en uno pone en la página (20,12 €/kg) y en otro en la página (1,25 €/ud.) Hay que mirar a ver para manejar lo de €/ud. Lo que se comenta más adelante en p3, si pone (1,25 €/ud.) y en el título: "HELADO CONO PACK 4", pues en este caso en el título no pone el peso. en otros casos si, por lo que se puede de alguna manera parsear. pero claro, aquí no lo pone, así que en estos casos yo creo que habría que dejar el 1,25€/ud, eso si, en los sitios donde esté ordenado por €/kg, ponerlo siempre al final. Primero los €/kg de verdad y luego los €/unidad. Luego ya se mirará si hay manera de que los usuarios puedan modificarlo y evitar el mal uso y el data poisoning y todo eso. O al menos poner que el €/kg es de la fuente "Usuarios" y no "Web". Ya se verá.
+- [ ] Lidl vision: normalizar unit_price — LLM devuelve "0.94€/4 x 2 l" en lugar de €/l estándar
+- [ ] Lidl vision: mejorar prompt para que siempre devuelva €/kg o €/l normalizado
+
+
+#### [P3] Optimización del historial de precios
+Actualmente se inserta un precio cada vez que se scrapea, aunque no haya cambiado. Propuesta: antes de insertar, comprobar si el último precio del mismo producto+supermercado+store es idéntico (price + unit_price). Si es igual, saltar el INSERT. Así se reduce el historial a cambios reales y se deduce el precio entre fechas por continuidad.
+
+#### [P3] Gadisline: unit_price incorrecto en multi-pack
+Producto "Leche entera DELEITE A2 pack 6 x 200 ml": el precio real es 1.49€/l, pero la app muestra 8.95€/l. El scraper detecta solo 200ml en lugar de 6×200ml = 1.2L. Revisar `extract_unit_price_from_name` para que detecte formatos de multi-pack (`N x M ml/g`).
+
+### [P3] Revisar cobertura de históricos por supermercado
+Alimerka y Mercadona tienen históricos recientes. Alcampo tiene algunos. BonPreu, Eroski, Familia, Gadisline, Lidl, Masymas no. ¿Los scrapers se están ejecutando correctamente? Averiguar: ¿los systemd timers están activos? ¿Los logs muestran ejecución? ¿Los scrapers tienen `clean_old_prices` con commit?
+
+#### [P3] Alimerka: unit_price incorrecto en productos concretos
+Ejemplos de Alimerka:
+- `https://www.alimerkaonline.es/10022444.html` — página dice 20,12 €/kg, app muestra otro valor
+- `https://www.alimerkaonline.es/10030027.html` — página dice 1,25 €/ud., app muestra otro valor
+- Las recomendaciones (matching) de estos productos también tienen €/kg mal, por ejemplo:
+"CONO DE VAINILLA Y CHOCOLATE 120 G. PACK 6" tiene 2.40€ 0.40€/kg lo cual está mal, por que en la página web pone: (0,40 €/ud.) y no lo está teniendo en cuenta. Pone en el título:  120 G. PACK 6 por lo que deduzco que son 6 conos de 120g cada uno, es decir, 720g en total. por lo que el precio por kg debería de calcularse. habría que ver si merece la pena hacer un normalizador, o si ya hay alguno para otros scrapers de otros supermercados que se pueda aprovechar, o si es mejor hacer un normalizador para cada supermercado, no lo se. yo creo que en uno podemos meter todas las peculiaridades de cada supermercado no? así cuando hagamos scrapers de nuevos supermercados podemos llamarle y no tener que hacer todo desde el principio. quizá en otro supermercado en vez de  120 G. PACK 6 ponga 120g 6 pack o algo así, pero bueno, sería añadir otra norma más. No lo se.
+- Revisar: ¿el scraper está parseando bien el `unit_price` de la web? ¿Los recomendados del matcher heredan precios incorrectos?
+
+#### [P3] Lidl vision: unit_price no normalizado
+Producto "COCA COLA Coca Cola zero zero" muestra: `0.94€/4 x 2 l`. El LLM de visión extrae el texto literal del flyer sin normalizar. Debería ser `0.94€/l` (o similar). Dos opciones:
+1. Mejorar el prompt del LLM de visión para que siempre devuelva €/kg o €/l normalizado.
+2. Post-procesar en el scraper para detectar y normalizar formatos raros.
+
 
 ---
 
