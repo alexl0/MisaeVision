@@ -59,11 +59,11 @@
                   {#if item.brand}<div class="brand">{item.brand}</div>{/if}
                 </div>
                 <div class="controls">
-                  <button class="btn btn-outline btn-sm" onclick={() => updateQuantity(item.id, item.quantity - 1)}>−</button>
+                  <button class="btn btn-outline btn-sm" onclick={(e) => { e.stopPropagation(); updateQuantity(item.id, item.quantity - 1) }}>−</button>
                   <span class="qty">{item.quantity}</span>
-                  <button class="btn btn-outline btn-sm" onclick={() => updateQuantity(item.id, item.quantity + 1)}>+</button>
+                  <button class="btn btn-outline btn-sm" onclick={(e) => { e.stopPropagation(); updateQuantity(item.id, item.quantity + 1) }}>+</button>
                   <span class="price">{(item.price * item.quantity).toFixed(2)}€</span>
-                  <button class="btn btn-danger btn-sm" onclick={() => removeFromCart(item.id)}>✕</button>
+                  <button class="btn btn-danger btn-sm" onclick={(e) => { e.stopPropagation(); removeFromCart(item.id) }}>✕</button>
                 </div>
               </div>
             {/each}
@@ -86,11 +86,11 @@
               {#if item.brand}<div class="brand">{item.brand}</div>{/if}
             </div>
             <div class="controls">
-              <button class="btn btn-outline btn-sm" onclick={() => updateQuantity(item.id, item.quantity - 1)}>−</button>
+              <button class="btn btn-outline btn-sm" onclick={(e) => { e.stopPropagation(); updateQuantity(item.id, item.quantity - 1) }}>−</button>
               <span class="qty">{item.quantity}</span>
-              <button class="btn btn-outline btn-sm" onclick={() => updateQuantity(item.id, item.quantity + 1)}>+</button>
+              <button class="btn btn-outline btn-sm" onclick={(e) => { e.stopPropagation(); updateQuantity(item.id, item.quantity + 1) }}>+</button>
               <span class="price">{(item.price * item.quantity).toFixed(2)}€</span>
-              <button class="btn btn-danger btn-sm" onclick={() => removeFromCart(item.id)}>✕</button>
+              <button class="btn btn-danger btn-sm" onclick={(e) => { e.stopPropagation(); removeFromCart(item.id) }}>✕</button>
             </div>
           </div>
         {/each}
