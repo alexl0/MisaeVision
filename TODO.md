@@ -23,8 +23,10 @@ Priorities: **P1** (bloqueante/usabilidad crítica), **P2** (importante), **P3**
 - **Verificación**: "Coca-cola" y "coca cola" devuelven ambos 230 resultados idénticos.
 
 
-### [P1] Carrito 
-Cuando se añade al carrito algo, y luego vas al carrito, ves el producto. si clickas, te lleva a su página, lo cual está genial. Pero si clicko en por ejemplo para subir el número de unidades, me lleva también a la página del producto. Si, suma o resta, pero no quiero que me lleve a la página del producto si le estoy dando al + o al -, me entiendes? Incluso si le doy a la x para borrarlo me lleva igual a la página del producto.
+### [P1] Carrito: +/- y ✕ navegaban a la página del producto
+- **Causa**: los onclick de los botones no llamaban `e.stopPropagation()`, el evento subía al `<div class="item">` que navega al producto.
+- **Fix**: añadido `e.stopPropagation()` en los 6 botones (-, +, ✕ en ambas vistas).
+- **Archivo**: `frontend/src/pages/ShoppingList.svelte`
 
 ---
 
@@ -74,6 +76,22 @@ El matcher devuelve UUIDs largos en cada batch. Se podría ahorrar tokens si dev
 - [ ] Subir banner a CDN/almacenamiento externo (Cloudflare Images, Imgur, etc.) para no servirlo desde el PC
 
 ### Tareas para la sesión de pago (scrapers)
+- [ ] El scraper de mercadona no detecta ahora mismo si un producto está en oferta. No se puede coger de su api de algún sitio? Por que hay veces que hay ofertas en el mercadona, y el scraper te trae el precio, pero no la oferta ni el precio anterior ni nada. no se si eso se puede sacar de su api. Y si ya sabemos las fechas de la oferta ya sería buenísimo, pero bueno eso ya es demasiado, sería opcional eso.
+- [ ] El azafrán, por ejemplo: "AZAFRÁN MOLIDO 4 SOBRES" del supermercado Alimerka, es tán caro por kg que no tienen ni la decencia de poner los g en el título. Hay que rebuscarlos en la información del producto, donde pone:
+ Información del producto Alimerka
+    ALIMERKA
+    ALIMERKA
+    Azafrán molido
+    Condiciones de conservación: Conservar en lugar fresco y seco.
+    Estado de preparación: La información del nutriente se aplica cuando el producto está preparado
+    Tamaño de la ración: 100 GRM
+    Nombre del operador: Azafranes La Barraca S.L.
+    Dirección del operador: Pol. Ind. El Fondonet, C/La Serreta 49 - 03660 Novelda- Alicante
+    400 mg
+eso está en un div con class="description-and-detail"
+Para este tipo de productos de los que no disponemos de datos para hayar el €/kg solamente con el nombre y el precio normal, deberíamos marcarlos de alguna manera, o dejarlos con €/ud o lo que sea, pero vaya la idea es que una LLM pueda recorrer manualmente todos estos productos, escanear su descripción, e ir rellenando todos estos casos especiales, calculando el €/kg de verdad. O bueno, ahora que me estoy fijando, siempre dentro de ese div, el último list item siempre es el peso del producto. Por lo tanto, sabiendo eso, al menos en alimerka, no hace falta LLM.
+Luego por ejemplo en "Azafrán en rama POTE, caja 4 sobres" del supermercado Eroski, si que hace falta una LLM ya que el peso no está ni siquiera en la descripción, ya que no hay descripción. Y habría que sacarlo de la segunda imágen, donde aparece la parte trasera del producto, contenido neto total: 400mg. por lo tanto, 2,75€ el precio del producto, y en este caso el "1 UNIDAD A 0,69 €" que no nos sirve para nada, pues nos daría teniendo en cuenta 2,75€ y 400mg, pues 6875€/kg. Eso es lo que el usuario se merece ver, la realidad. Para poder comparar bien el precio real de los alimentos.
+- [ ] Hay muchos casos parecidos, pero vuelvo a lo mismo: Producto: "Semillas ecológicas para sembrar perejil de la variedad hoja grande HA-HUERTO Y JARDIN 3.75 gramos." del supermercado Alcampo, precio €/kg mal calculado por que en web pone: (1,49 € Unidad) y en nuestra app pone 1.49€/kg. Hay muchísimos casos así y hay que valorar si hacer un normalizador comúna a todos los scrapers, o si ya lo hay y hay que añadir estos casos. El usuario se merece saber que está pagando 2516€/kg.
 - [ ] Revisar logs de todos los scrapers (systemd journal + logs propios) para detectar errores
 - [ ] Verificar que los systemd timers están activos y ejecutándose
 - [ ] Investigar por qué BonPreu, Eroski, Familia, Gadisline, Masymas no tienen históricos recientes
