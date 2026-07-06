@@ -4,7 +4,7 @@
 
   function handleInput() {
     clearTimeout(timer)
-    timer = setTimeout(() => onchange(value.trim()), 300)
+    timer = setTimeout(() => onchange(value), 300)
   }
 
   function handleKeydown(e) {

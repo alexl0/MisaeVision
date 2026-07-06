@@ -325,3 +325,20 @@ Shared module with all unit price logic, based on Alimerka's implementation:
 - Product detail page confirmed working: back nav, price history, recommended products, add to cart
 - Cart page empty (items lost on SPA navigation — in-memory cart expected, but may need persistence)
 - Full design evaluation conducted (see user query response for detailed observations)
+
+## 2026-07-06 — Session: triage + TODO.md restructuring
+
+### What happened during the week
+- Scrapers ran 24/7 for ~1 week on the user's PC
+- Alimerka and Mercadona have continuous price history. Alcampo has some. Others have none — may indicate timer/log issues (passed to paid session for investigation)
+- User tested the app extensively and compiled a detailed bug report
+
+### Tasks extracted and organized into TODO.md
+Rewrote TODO.md from scratch (was a verbatim text dump). Now structured with:
+
+- **P1 (3 bugs)**: category filter not working in search, space gets deleted in search input, search too strict (Coca-cola vs coca cola)
+- **P2 (3 features)**: cart persistence (localStorage), visual feedback on add-to-cart, price format normalization
+- **P3 (3 data/infra)**: price history dedup (only store when changed), Gadisline multi-pack unit_price bug, verify scraper historical coverage
+- **P4 (3 matcher)**: refine groups (brand vs category, duplicates), tag system evaluation, LLM matcher optimization (deferred)
+- **User tasks**: banner image optimization
+- **Paid session tasks**: log review, timer verification, per-scraper historical investigation

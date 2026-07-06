@@ -25,7 +25,7 @@
     if (node.children?.length) {
       localOpen = !localOpen
     }
-    if (selectedId) onSelect(node)
+    onSelect(node)
   }
 </script>
 

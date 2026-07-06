@@ -39,7 +39,9 @@ def search(
     conditions = []
     params = []
     if q:
-        words = [w for w in q.split() if w]
+        import re
+        normalized = re.sub(r'[-/\\_()+.,;:!?"\'«»]+', ' ', q)
+        words = [w for w in normalized.split() if w]
         for word in words:
             like = f"%{word}%"
             conditions.append(
