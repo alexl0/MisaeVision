@@ -22,6 +22,10 @@ Priorities: **P1** (bloqueante/usabilidad crítica), **P2** (importante), **P3**
 - **Archivo**: `main.py`
 - **Verificación**: "Coca-cola" y "coca cola" devuelven ambos 230 resultados idénticos.
 
+
+### [P1] Carrito 
+Cuando se añade al carrito algo, y luego vas al carrito, ves el producto. si clickas, te lleva a su página, lo cual está genial. Pero si clicko en por ejemplo para subir el número de unidades, me lleva también a la página del producto. Si, suma o resta, pero no quiero que me lleve a la página del producto si le estoy dando al + o al -, me entiendes? Incluso si le doy a la x para borrarlo me lleva igual a la página del producto.
+
 ---
 
 ## P2 — Funcionalidad
@@ -39,6 +43,7 @@ Priorities: **P1** (bloqueante/usabilidad crítica), **P2** (importante), **P3**
 ### [P2] Formato inconsistente de precios
 - **Fix**: `normalizeUnit()` mapea sinónimos comunes (cápsulas→ud, kilo→kg, litro→l, ml→l, g→kg, etc.) para que el display sea consistente.
 - **Archivo**: `frontend/src/lib/utils.js`
+- **Limitación**: solo arregla sinónimos léxicos. Scrapers que guardan unidades internas (`fop.price.per.kg`, `dc`, `200 g`) necesitan arreglo en los propios scrapers.
 
 ## P4 — Matcher y datos (explorar/diseñar)
 
@@ -77,7 +82,23 @@ El matcher devuelve UUIDs largos en cada batch. Se podría ahorrar tokens si dev
 Por ejemplo, en "Helado Cono de chocolate con barquillo CORNETTO, pack 4x90 ml" del supermercado Familia, pues sería 4x90 ml. Es decir, que de ahí se puede sacar el €/l. o €/kg que viene siendo lo mismo. Actualmente pone en la web: "1 UNIDAD A 0,75 €" pero nuestro scraper lo interpreta como 0.75€/kg.
 - [ ] Lidl vision: normalizar unit_price — LLM devuelve "0.94€/4 x 2 l" en lugar de €/l estándar
 - [ ] Lidl vision: mejorar prompt para que siempre devuelva €/kg o €/l normalizado
+- [ ] **Normalizar `products.unit` en scrapers**: consulta SQL para ver valores actuales:
+  ```sql
+  SELECT unit, COUNT(*) as cnt
+  FROM products
+  WHERE unit IS NOT NULL AND unit != ''
+  GROUP BY unit
+  ORDER BY cnt DESC;
+  ```
+  Problemas detectados:
+  - BonPreu guarda `fop.price.per.kg`, `fop.price.per.each`, `fop.price.per.100ml`, `fop.price.per.dozen`, `fop.price.per.meter` en lugar de `kg`, `ud`, `l`, etc.
+  - Mercadona guarda `dc` (docena) en huevos
+  - Lidl guarda cantidades enteras como unidad (`200 g`, `600 g`, `250 ml`, `1 kg`, `3 variedades. 255 g`) en lugar de solo la etiqueta
+  - `75 cl` debería normalizarse a `l` (con conversión de precio: 75cl = 0.75l)
 
+Además, si busco "champú" en nuestra app, hay un montonazo de ellos que pone el €/l mal, ya sea por que en la página de su supermercado lo pone por 100ml y no lo parsea bien, o por lo que sea. revisar e investigar.
+No puede ser que por ejemplo "Champú familiar EROSKI BASIC, bote 1 litro" de familia tenga de precio 1.40€ y 0.14€/kg.
+Mirar a ver, no se si tratarlo en un scraper individual, o hacer algo común para todos. al fin y al cabo en todos los supermercados te suelen poner precios por 100ml, y eso está muy mal por que obfusca las cosas al comprador y no nos permiten ordenar bien. Tiene que ser todo €/l o €/kg o €/m o lo que sea pero estandarizado.
 
 #### [P3] Optimización del historial de precios
 Actualmente se inserta un precio cada vez que se scrapea, aunque no haya cambiado. Propuesta: antes de insertar, comprobar si el último precio del mismo producto+supermercado+store es idéntico (price + unit_price). Si es igual, saltar el INSERT. Así se reduce el historial a cambios reales y se deduce el precio entre fechas por continuidad.
