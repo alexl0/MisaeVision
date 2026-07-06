@@ -1,7 +1,22 @@
 import { writable } from 'svelte/store'
 
+const CART_KEY = 'misaevision_cart'
+
+function persistedStore(key, initial) {
+  let value = initial
+  try {
+    const saved = localStorage.getItem(key)
+    if (saved) value = JSON.parse(saved)
+  } catch {}
+  const store = writable(value)
+  store.subscribe(v => {
+    try { localStorage.setItem(key, JSON.stringify(v)) } catch {}
+  })
+  return store
+}
+
 export const page = writable('home')
-export const cart = writable([])
+export const cart = persistedStore(CART_KEY, [])
 export const searchState = writable({ query: '', filters: {} })
 export const navHistory = writable({ from: 'search' })
 export const searchCache = writable({})

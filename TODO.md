@@ -26,14 +26,19 @@ Priorities: **P1** (bloqueante/usabilidad crítica), **P2** (importante), **P3**
 
 ## P2 — Funcionalidad
 
+## ✅ Completado
+
 ### [P2] Persistencia de cesta (localStorage)
-Al hacer F5 se pierde la cesta. Migrar el store de Svelte (`cart`) a `localStorage` para que sobreviva a recargas. También elimina el problema de perder la cesta al navegar por el SPA (aunque ya debería persistir en memoria dentro de la sesión SPA de todos modos).
+- **Fix**: `persistedStore(key, initial)` — wrapper de `writable` que lee de `localStorage` al iniciar y escribe en cada cambio vía `subscribe()`.
+- **Archivo**: `frontend/src/stores.js`
 
 ### [P2] Feedback visual al añadir a cesta
-Al hacer clic en "+" no hay confirmación visual. Propuesta: cambiar el botón brevemente a una palomita (✓) o animación. El usuario ya ajustará cantidades dentro de la cesta.
+- **Fix**: estado `justAdded` (800ms) en `ProductRow.svelte` y `ProductDetail.svelte`. El botón muestra ✓ con fondo verde oscuro y escala, luego vuelve a +.
+- **Archivos**: `frontend/src/components/ProductRow.svelte`, `frontend/src/pages/ProductDetail.svelte`
 
 ### [P2] Formato inconsistente de precios
-Mezcla de formatos: `0.21€/ud` (punto decimal) y `0,21€/cápsulas` (coma). Los scrapers usan formatos distintos. Normalizar en el backend: siempre punto decimal para almacenamiento, y formatear en frontend según locale.
+- **Fix**: `normalizeUnit()` mapea sinónimos comunes (cápsulas→ud, kilo→kg, litro→l, ml→l, g→kg, etc.) para que el display sea consistente.
+- **Archivo**: `frontend/src/lib/utils.js`
 
 ## P4 — Matcher y datos (explorar/diseñar)
 
@@ -69,6 +74,7 @@ El matcher devuelve UUIDs largos en cada batch. Se podría ahorrar tokens si dev
 - [ ] Investigar por qué BonPreu, Eroski, Familia, Gadisline, Masymas no tienen históricos recientes
 - [ ] Ejemplo concreto: "GALLETAS 755 G." de Alimerka solo tiene 1 registro (6/16/2026). ¿Error del scraper o producto ya no existe?
 - [ ] Alimerka: revisar unit_price de productos `10022444` (web: 20,12 €/kg) y `10030027` (web: 1,25 €/ud.) mirar a ver si en esos dos el precio€/kg está bien. por que vaya lio, en uno pone en la página (20,12 €/kg) y en otro en la página (1,25 €/ud.) Hay que mirar a ver para manejar lo de €/ud. Lo que se comenta más adelante en p3, si pone (1,25 €/ud.) y en el título: "HELADO CONO PACK 4", pues en este caso en el título no pone el peso. en otros casos si, por lo que se puede de alguna manera parsear. pero claro, aquí no lo pone, así que en estos casos yo creo que habría que dejar el 1,25€/ud, eso si, en los sitios donde esté ordenado por €/kg, ponerlo siempre al final. Primero los €/kg de verdad y luego los €/unidad. Luego ya se mirará si hay manera de que los usuarios puedan modificarlo y evitar el mal uso y el data poisoning y todo eso. O al menos poner que el €/kg es de la fuente "Usuarios" y no "Web". Ya se verá.
+Por ejemplo, en "Helado Cono de chocolate con barquillo CORNETTO, pack 4x90 ml" del supermercado Familia, pues sería 4x90 ml. Es decir, que de ahí se puede sacar el €/l. o €/kg que viene siendo lo mismo. Actualmente pone en la web: "1 UNIDAD A 0,75 €" pero nuestro scraper lo interpreta como 0.75€/kg.
 - [ ] Lidl vision: normalizar unit_price — LLM devuelve "0.94€/4 x 2 l" en lugar de €/l estándar
 - [ ] Lidl vision: mejorar prompt para que siempre devuelva €/kg o €/l normalizado
 

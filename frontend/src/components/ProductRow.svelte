@@ -10,8 +10,16 @@
   }
   let { product, onNavigate = undefined, onAdd = undefined, size = 'compact', showSource = false } = $props()
   let imgError = $state(false)
+  let justAdded = $state(false)
   let isPromo = $derived(product.old_price && Number(product.old_price) > Number(product.price))
   let sourceLabel = $derived(showSource ? (sourceLabels[product.source] || product.source) : null)
+
+  function handleAdd(e) {
+    e.stopPropagation()
+    onAdd(product)
+    justAdded = true
+    setTimeout(() => justAdded = false, 800)
+  }
 </script>
 
 <div
@@ -66,8 +74,8 @@
     </div>
   </div>
   {#if onAdd}
-    <button class="btn btn-primary btn-sm add-btn" onclick={(e) => { e.stopPropagation(); onAdd(product) }}>
-      +
+    <button class="btn btn-primary btn-sm add-btn" class:added={justAdded} onclick={handleAdd}>
+      {justAdded ? '✓' : '+'}
     </button>
   {/if}
 </div>
@@ -141,7 +149,8 @@
     font-size: 0.75rem;
     color: var(--text-secondary);
   }
-  .add-btn { flex-shrink: 0; }
+  .add-btn { flex-shrink: 0; transition: transform 0.1s, background 0.15s; }
+  .add-btn.added { background: var(--green-dark, #2e7d32); transform: scale(1.15); }
   .source-badge {
     display: inline-block;
     font-size: 0.7rem;

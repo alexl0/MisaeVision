@@ -60,6 +60,7 @@
   let sourceLabel = $derived(src && src in sourceLabels ? sourceLabels[src] : src)
   let sourceTrust = $derived(product?.source_trust ? `${(product.source_trust * 100).toFixed(0)}%` : null)
   let latestPrice = $derived(prices[0] || null)
+  let justAdded = $state(false)
 
   function handleAdd() {
     if (!product) return
@@ -69,6 +70,8 @@
       unit_price: latestPrice?.unit_price || null,
       chain: latestPrice?.chain || product.chain || product.supermarket,
     })
+    justAdded = true
+    setTimeout(() => justAdded = false, 800)
   }
 
   async function fetchMatches(append = false) {
@@ -157,8 +160,8 @@
               <a class="source-link" href={product.source_url} target="_blank" rel="noopener">🔗 Ver en web</a>
             {/if}
           </div>
-          <button class="btn btn-primary add-btn" onclick={handleAdd}>
-            + Añadir a la cesta
+          <button class="btn btn-primary add-btn" class:added={justAdded} onclick={handleAdd}>
+            {justAdded ? '✓ Añadido' : '+ Añadir a la cesta'}
           </button>
         </div>
       </div>
