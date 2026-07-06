@@ -26,8 +26,7 @@ export function addToCart(product) {
   cart.update(items => {
     const existing = items.find(i => i.id === product.id)
     if (existing) {
-      existing.quantity += 1
-      return items
+      return items.map(i => i.id === product.id ? { ...i, quantity: i.quantity + 1 } : i)
     }
     return [...items, { ...product, quantity: 1 }]
   })
@@ -40,9 +39,7 @@ export function removeFromCart(productId) {
 export function updateQuantity(productId, qty) {
   cart.update(items => {
     if (qty <= 0) return items.filter(i => i.id !== productId)
-    const item = items.find(i => i.id === productId)
-    if (item) item.quantity = qty
-    return items
+    return items.map(i => i.id === productId ? { ...i, quantity: qty } : i)
   })
 }
 
