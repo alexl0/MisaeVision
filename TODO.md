@@ -280,3 +280,6 @@ Producto "COCA COLA Coca Cola zero zero" muestra: `0.94€/4 x 2 l`. El LLM de v
 ## Historial de cambios
 - 2026-07-06: Versión inicial organizada desde el volcado del usuario
 - 2026-07-07: Diseño completo de normalización de `products.unit` tras análisis BD real
+- 2026-07-07: Implementación de `normalize_unit()` + migración SQL + scrapers actualizados
+- 2026-07-07: Añadido lidl_flyers + lidl_vision a run_all.py
+- 2026-07-07: API: filtrado de ofertas expiradas (promotion_end > NOW())
