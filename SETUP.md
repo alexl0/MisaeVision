@@ -224,7 +224,9 @@ Check propagation status:
 
 ## 9. Daily Scrapers — Systemd Timer
 
-A single systemd timer runs `run_all.py` which launches all scrapers in parallel daily.
+A single systemd `--user` timer runs `run_all.py` daily, which launches all scrapers in parallel.
+
+This runs as your user (no root needed), so Playwright browsers in your home directory work correctly.
 
 ### Install
 
@@ -232,6 +234,16 @@ A single systemd timer runs `run_all.py` which launches all scrapers in parallel
 bash systemd/install.sh
 systemctl --user daemon-reload
 systemctl --user enable --now misaevision-daily.timer
+```
+
+The timer triggers once per day with a random delay of up to 30 minutes (see `systemd/misaevision-daily.timer`).
+
+### Check status
+
+```bash
+systemctl --user list-timers | grep misaevision      # next run
+journalctl --user -u misaevision-daily.service -n 30  # last run output
+journalctl --user -u misaevision-daily.service -f     # follow live
 ```
 
 ### Manual execution
@@ -247,8 +259,11 @@ venv/bin/python3 run_all.py --dry-run          # preview only
 
 ### Logs
 
-Logs saved to `logs/YYYY-MM-DD_HHMMSS.log`.
-View live output while running: `journalctl --user -u misaevision-daily.service -f`
+`run_all.py` writes structured logs to `logs/YYYY-MM-DD/NAME.log` plus `logs/YYYY-MM-DD/summary.json` with per-scraper status.
+
+### If you move the repo
+
+Run `bash systemd/install.sh` again to regenerate the service file with the new paths.
 
 ## 10. Database
 
