@@ -5,6 +5,10 @@ Priorities: **P1** (bloqueante/usabilidad crítica), **P2** (importante), **P3**
 ## IA gratis
 
 ## P2 — Funcionalidad
+
+### [P2] Orden de resultados
+Debería ir primero cualquier precio €/kg o €/l antes que €/ud, aunque sea menor el de €/ud. Busco café, y eso no funciona así ahora.
+
 ### [P2] Formato inconsistente de precios
 - **Fix**: `normalizeUnit()` mapea sinónimos comunes (cápsulas→ud, kilo→kg, litro→l, ml→l, g→kg, etc.) para que el display sea consistente.
 - **Archivo**: `frontend/src/lib/utils.js`

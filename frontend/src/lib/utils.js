@@ -13,26 +13,13 @@ export function formatPrice(val) {
   return rounded.toFixed(Math.max(decimalPlaces, 2))
 }
 
-const UNIT_LABELS = {
-  'ud': 'ud', 'uds': 'ud', 'unidad': 'ud', 'unidades': 'ud',
-  'cápsula': 'ud', 'cápsulas': 'ud', 'capsula': 'ud', 'capsulas': 'ud',
-  'kg': 'kg', 'kilo': 'kg', 'kilos': 'kg', 'kilogramo': 'kg',
-  'l': 'l', 'litro': 'l', 'litros': 'l',
-  'ml': 'l', 'mililitro': 'l', 'cl': 'l',
-  'g': 'kg',
-  'm': 'm', 'metro': 'm',
-  'lavado': 'lavado', 'lavados': 'lavado',
-}
-
-function normalizeUnit(unit) {
-  if (!unit) return 'kg'
-  let key = unit.toLowerCase().replace(/^[./\s]+|[./\s]+$/g, '')
-  key = key.replace(/\.$/, '')
-  return UNIT_LABELS[key] || key
-}
-
 export function formatUnitPrice(val, unit) {
   if (val == null) return ''
   const label = normalizeUnit(unit)
   return `${formatPrice(val)}€/${label}`
+}
+
+function normalizeUnit(unit) {
+  if (!unit) return 'kg'
+  return unit.toLowerCase()
 }

@@ -188,7 +188,9 @@ def product_detail(
         if not p:
             return {"error": "not found"}
         cur.execute(
-            """SELECT pr.price, pr.old_price, pr.unit_price, pr.unit_price_source, pr.is_promotion, pr.promotion_details, pr.captured_at, pr.source, s.chain
+            """SELECT pr.price, pr.old_price, pr.unit_price, pr.unit_price_source,
+                      pr.is_promotion AND (pr.promotion_end IS NULL OR pr.promotion_end > NOW()) AS is_promotion,
+                      pr.promotion_details, pr.captured_at, pr.source, s.chain
                FROM prices pr JOIN stores s ON pr.store_id = s.id
                WHERE pr.product_id = %s ORDER BY pr.captured_at DESC""",
             (p["id"],),
