@@ -2,55 +2,16 @@
 
 Priorities: **P1** (bloqueante/usabilidad crítica), **P2** (importante), **P3** (mejora), **P4** (futuro/explorar)
 
----
-
-## ✅ Completado
-
-### [P1] Categorías en search no filtran al hacer clic
-- **Causa**: `CategoryNode.svelte:28` — `if (selectedId)` impedía que `onSelect` se llamara cuando no había ninguna categoría seleccionada. El primer clic nunca seleccionaba nada, solo expandía/colapsaba.
-- **Fix**: Eliminado el `if (selectedId)` para que `onSelect` se llame siempre.
-- **Archivo**: `frontend/src/components/CategoryNode.svelte`
-
-### [P1] Search: el espacio se borra automáticamente
-- **Causa**: `SearchBar.svelte:7` — `onchange(value.trim())` en el timeout de 300ms. Al ser `bind:value` bidireccional, el input se sobrescribía con el valor sin espacio.
-- **Fix**: Eliminado `.trim()` del timeout. El trim solo se hace en Enter.
-- **Archivo**: `frontend/src/components/SearchBar.svelte`
-
-### [P1] Búsqueda demasiado estricta
-- **Causa**: `main.py:42` — `q.split()` preservaba guiones/puntuación. "Coca-cola" buscaba `%Coca-cola%` literal, sin encontrar productos con "coca cola" (sin guión).
-- **Fix**: Normalizar la query reemplazando `[-/\\_()+.,;:!?"'«»]` con espacios antes de split.
-- **Archivo**: `main.py`
-- **Verificación**: "Coca-cola" y "coca cola" devuelven ambos 230 resultados idénticos.
-
-
-### [P1] Carrito: +/- y ✕ navegaban a la página del producto
-- **Causa**: los onclick de los botones no llamaban `e.stopPropagation()`, el evento subía al `<div class="item">` que navega al producto.
-- **Fix**: añadido `e.stopPropagation()` en los 6 botones (-, +, ✕ en ambas vistas).
-- **Archivo**: `frontend/src/pages/ShoppingList.svelte`
-
----
+## IA gratis
 
 ## P2 — Funcionalidad
-
-## ✅ Completado
-
-### [P2] Persistencia de cesta (localStorage)
-- **Fix**: `persistedStore(key, initial)` — wrapper de `writable` que lee de `localStorage` al iniciar y escribe en cada cambio vía `subscribe()`.
-- **Archivo**: `frontend/src/stores.js`
-
-### [P2] Feedback visual al añadir a cesta
-- **Fix**: estado `justAdded` (800ms) en `ProductRow.svelte` y `ProductDetail.svelte`. El botón muestra ✓ con fondo verde oscuro y escala, luego vuelve a +.
-- **Archivos**: `frontend/src/components/ProductRow.svelte`, `frontend/src/pages/ProductDetail.svelte`
-
 ### [P2] Formato inconsistente de precios
 - **Fix**: `normalizeUnit()` mapea sinónimos comunes (cápsulas→ud, kilo→kg, litro→l, ml→l, g→kg, etc.) para que el display sea consistente.
 - **Archivo**: `frontend/src/lib/utils.js`
 - **Limitación**: solo arregla sinónimos léxicos. Scrapers que guardan unidades internas (`fop.price.per.kg`, `dc`, `200 g`) necesitan arreglo en los propios scrapers.
 
-## P4 — Matcher y datos (explorar/diseñar)
-
 ### [P4] Refinar grupos del matcher
-- **Grupos por marca vs categoría**: ej. "Campurrianas" y "Mini Campurrianas" son marcas, no categorías. Los grupos deberían ser sobre "lo que realmente es el producto" (galletas, aceite, etc.), no la marca. La marca ya se puede filtrar aparte.
+- **Grupos por marca vs categoría**: ej. "Campurrianas" y "Mini Campurrianas" son marcas, no categorías. Los grupos deberían ser sobre "lo que realmente es el producto" (galletas, aceite, etc.), no la marca.
 - **Categorías duplicadas**: "Lima uñas" / "Limas uñas" (singular/plural), "Hamburguesa vegetal" / "Hamburguesa vegana". Unificar.
 - **Jerarquías inconsistente**: "Harina de trigo" y "Harina" deberían estar relacionados.
 - **Aceite de girasol alto oleico**: ¿merece grupo propio o va en "Aceite de girasol"?
@@ -65,17 +26,179 @@ Valorar si merece la pena tener una tabla `product_tags` generada por LLM. Ej.: 
 - Alternativa más barata: usar `pg_trgm` + embeddings simples.
 
 ### [P4] Optimización del matcher LLM (NO PRIORITARIO)
-El matcher devuelve UUIDs largos en cada batch. Se podría ahorrar tokens si devolviera solo los group names en orden (1 por línea, mismo orden que la entrada). Pero el coste actual (~$0.44 por ejecución completa) ya es muy barato. Dejarlo para más adelante.
+El matcher devuelve UUIDs largos en cada batch. Se podría ahorrar tokens si devolviera solo los group names en orden (1 por línea, mismo orden que la entrada). Pero el coste actual (~$0.44 por ejecución completa) ya es muy barato.
+
+## IA de pago
+
+## P2 — Funcionalidad
+
+### [P2] Normalización completa de `products.unit` — diseño e implementación
+- **Diagnóstico**: Estado actual en BD (2026-07-07):
+  | Categoría | Valores | Productos | Causa |
+  |---|---|---|---|
+  | ✅ Normalizados | `kg`, `l`, `ud.`, `lavado`, `cápsulas`, `m` | ~40.000 | Scrapers correctos |
+  | 🔴 Códigos BonPreu | `fop.price.per.kg`, `.each`, `.100ml`, `.dozen`, `.meter` | ~3.785 | `guess_unit_label()` no se aplica |
+  | 🔴 `ud` (sin punto) | `ud` | 762 | Alcampo guarda sin normalizar |
+  | 🔴 `dc`/`dz` (Mercadona) | `dc` | 8 | Docena de huevos, raw API |
+  | 🔴 Cantidades Lidl Vision | `200 g`, `75 cl`, `1 kg`, `4 x 120 g`, ... (209 valores distintos) | ~502 | LLM guarda `unit_size` raw |
+  | 🔴 `75 cl` (Lidl Vision) | `75 cl` | 19 | Sin normalizar cl→l |
+  | ❌ NULL/Eroski | NULL | 25.179 | INSERT no incluye `unit` |
+  | ❌ NULL/Familia | NULL | 8.022 | INSERT no incluye `unit` |
+  | ❌ NULL/Alcampo | NULL | 6.539 | Fallback no encuentra label |
+  | ❌ NULL/Gadisline | NULL | 1.561 | Fallback no encuentra label |
+  | ❌ NULL/Masymas | NULL | 834 | Fallback no encuentra label |
+  | ❌ NULL/Lidl | NULL | 96 | Fallback no encuentra label |
+  | ❌ NULL/Alimerka | NULL | 50 | Fallback no encuentra label |
+- **Diseño**: Una función central `normalize_unit()` en `lib/unit_price.py` que todo scraper llama antes del INSERT.
+  - **Canonical**: `kg`, `l`, `ud.`, `docena`, `m`, `lavado`, `cápsulas`
+  - **Orden para frontend**: `docena` (1º) → `kg`/`l` (2º) → `ud.`/`lavado`/`cápsulas`/`m` (3º, per-unit)
+  - **Multi-pack**: `N x M g/ml/cl` → total = N×M, escalar unit_price
+  - **`cl`**: `75 cl` → `0.75 l`, escalar unit_price ÷0.75
+  - **`Aprox.`**: ignorar prefijo "Aprox."
+  - **Fallback**: si no se puede normalizar, `parse_unit_label(name)` (lo que ya existe)
+- **Implementación**: Ver [P3] Diseño de `normalize_unit()` más abajo.
 
 ---
 
-## Otras notas
+## P3 — Mejoras
 
-### Tareas para el usuario (no IA)
-- [ ] Reducir resolución del banner de la página de inicio
-- [ ] Subir banner a CDN/almacenamiento externo (Cloudflare Images, Imgur, etc.) para no servirlo desde el PC
+### [P3] Diseño de `normalize_unit()` — función central en `lib/unit_price.py`
+
+```python
+CANONICAL_UNITS = {"kg", "l", "ud.", "docena", "m", "lavado", "cápsulas"}
+
+def normalize_unit(raw: str, *, name: str = "", price: float = 0,
+                   unit_price: float | None = None) -> dict:
+    """
+    Normaliza cualquier formato de unidad a un label canónico.
+    Devuelve: {"unit_label": str, "unit_price": float | None, "quantity": float | None}
+    
+    - quantity: la cantidad en la unidad canónica (ej: 0.75 para 75cl → l)
+    - Si quantity != None, unit_price debe recalcularse como price / quantity
+    """
+```
+
+**Pipeline de normalización** (en orden):
+
+1. **BonPreu fop.code** → mapping directo:
+   ```python
+   FOP_MAP = {
+       "fop.price.per.kilogram": ("kg", None),
+       "fop.price.per.litre": ("l", None),
+       "fop.price.per.each": ("ud.", None),
+       "fop.price.per.100grams": ("kg", 10),     # precio ×10
+       "fop.price.per.100.millilitres": ("l", 10),
+       "fop.price.per.dozen": ("docena", None),
+       "fop.price.per.meter": ("m", None),
+   }
+   ```
+
+2. **Mercadona codes**: `dc`/`dz` → `docena`, `lv` → `lavado`
+
+3. **Cantidad + unidad** (regex `(\d+[.,]?\d*)\s*(g|kg|ml|l|cl)\b`):
+   - Extraer quantity y unit
+   - `cl` → `l` (quantity ÷ 100)
+   - `g` → `kg` (quantity ÷ 1000)
+   - `ml` → `l` (quantity ÷ 1000)
+   - Si quantity > 1 y unit es kg/l, quantity ya está bien
+
+4. **Multi-pack** (`N x M unit` o `M unit pack N` → total = N×M)
+
+5. **`ud`/`uds`/`unidad`** → `ud.`
+
+6. **Fallback**: `parse_unit_label(name)` si name está disponible
+
+**Scrapers que modifican**:
+| Scraper | Cambio |
+|---------|--------|
+| **BonPreu** | `guess_unit_label()` → `normalize_unit(api_code)` |
+| **Mercadona** | Pasar `raw_unit` por `normalize_unit()` |
+| **Lidl Vision** | `normalize_unit(unit_size, name=name, price=price)` |
+| **Lidl scraper** | Ya correcto (usa parse_unit_label) |
+| **Alcampo** | `ud` sin punto → `normalize_unit(unit_label)` |
+| **Eroski/Familia** | AÑADIR `unit` al INSERT SQL |
+| **Gadisline/Masymas** | Garantizar fallback a `parse_unit_label` |
+
+### [P3] Migración one-time SQL
+```sql
+-- 1. BonPreu fop.codes
+UPDATE products SET unit = 'kg' WHERE unit = 'fop.price.per.kg';
+UPDATE products SET unit = 'l' WHERE unit = 'fop.price.per.litre';
+UPDATE products SET unit = 'ud.' WHERE unit = 'fop.price.per.each';
+UPDATE products SET unit = 'l' WHERE unit = 'fop.price.per.100ml';
+UPDATE products SET unit = 'l' WHERE unit = 'fop.price.per.100.millilitres';
+UPDATE products SET unit = 'docena' WHERE unit = 'fop.price.per.dozen';
+UPDATE products SET unit = 'm' WHERE unit = 'fop.price.per.meter';
+
+-- 2. Mercadona dc → docena
+UPDATE products SET unit = 'docena' WHERE unit = 'dc';
+
+-- 3. ud (sin punto) → ud.
+UPDATE products SET unit = 'ud.' WHERE unit = 'ud';
+
+-- 4. Lidl Vision raw quantities → kg/l (solo label, no escalamos precio aquí)
+UPDATE products SET unit = 'kg' WHERE supermarket='lidl' AND source='lidl_vision'
+  AND unit ~ '^\d+[.,]?\d*\s*g\b' AND unit !~ '(ml|cl)\b';
+UPDATE products SET unit = 'l' WHERE supermarket='lidl' AND source='lidl_vision'
+  AND unit ~ '^\d+[.,]?\d*\s*(ml|cl|l)\b';
+
+-- 5. 75 cl → l
+UPDATE products SET unit = 'l' WHERE unit ILIKE '%cl%';
+
+-- 6. Eroski/Familia: unit faltante → parsear del nombre (se hace en scraper)
+```
+
+### [P3] Productos sin peso en nombre (azafrán, especias, etc.)
+- **Alimerka**: el último `<li>` del div `.description-and-detail` siempre es el peso. Ej: "400 mg". Se puede scrapear directamente sin LLM.
+- **Eroski/Familia**: peso solo en imagen del producto (parte trasera). Necesita LLM.
+- **Alcampo**: a veces en nombre ("3.75 gramos"), a veces no.
+- **Propuesta**: Primero scrapear Alimerka (fácil, deterministico). Luego batch de productos sin unit_price calculable → LLM con la imagen.
+- **Marcar productos**: `unit_price_source = 'none'` cuando no podemos calcular. Luego el frontend sabe que no tiene €/kg real.
+- **Futuro**: tabla `product_details` con peso bruto extraído, para no depender de LLM cada vez.
+
+### [P3] Ordenación: per-unit al final
+- `is_per_unit()` ya existe en `unit_price.py`: devuelve True para `ud.`, `lavado`, `cápsulas`, `m`
+- Añadir `docena` → False (va primero)
+- Frontend: al ordenar por €/kg, los per-unit van después. Verificar que se usa.
+
+### [P3] Gadisline: multi-pack en `extract_unit_price_from_name`
+- Producto "Leche entera DELEITE A2 pack 6 x 200 ml": detecta solo 200ml
+- Ampliar `parse_quantity()` para detectar `N x M unit` y `M unit pack N`
+
+### [P3] Lidl vision: normalizar unit_price del LLM
+- LLM devuelve "0.94€/4 x 2 l" → debe ser 0.94€/l o 0.47€/l
+- Dos opciones: (1) mejorar prompt, (2) post-procesar
+- Hacer ambas: mejorar prompt + post-procesar con `normalize_unit()`
+
+### [P3] Optimización del historial de precios
+- Antes de insertar precio, comprobar si el último precio del mismo producto+store es idéntico
+- Si es igual, saltar INSERT
+- Se reduce historial a cambios reales
+
+### [P3] Revisar cobertura de históricos por supermercado
+- Alimerka y Mercadona tienen históricos recientes
+- Alcampo tiene algunos
+- BonPreu, Eroski, Familia, Gadisline, Lidl, Masymas: ¿los scrapers se ejecutan? Ver logs
+
+---
+
+## P4 — Matcher y datos (explorar/diseñar)
+
+
+
+---
 
 ### Tareas para la sesión de pago (scrapers)
+- [ ] El scraper de mercadona no detecta ofertas. ¿Se puede sacar de su API?
+- [ ] Alimerka: revisar unit_price de productos `10022444` (web: 20,12 €/kg) y `10030027` (web: 1,25 €/ud.)
+- [ ] Verificar que todos los systemd timers están activos (ya cambiado a `--user` single timer)
+- [ ] Confirmar que `run_all.py` funciona correctamente con todos los scrapers
+
+---
+
+
+
+### Otras notas que tomé
 - [ ] El scraper de mercadona no detecta ahora mismo si un producto está en oferta. No se puede coger de su api de algún sitio? Por que hay veces que hay ofertas en el mercadona, y el scraper te trae el precio, pero no la oferta ni el precio anterior ni nada. no se si eso se puede sacar de su api. Y si ya sabemos las fechas de la oferta ya sería buenísimo, pero bueno eso ya es demasiado, sería opcional eso.
 - [ ] El azafrán, por ejemplo: "AZAFRÁN MOLIDO 4 SOBRES" del supermercado Alimerka, es tán caro por kg que no tienen ni la decencia de poner los g en el título. Hay que rebuscarlos en la información del producto, donde pone:
  Información del producto Alimerka
@@ -124,7 +247,7 @@ Actualmente se inserta un precio cada vez que se scrapea, aunque no haya cambiad
 #### [P3] Gadisline: unit_price incorrecto en multi-pack
 Producto "Leche entera DELEITE A2 pack 6 x 200 ml": el precio real es 1.49€/l, pero la app muestra 8.95€/l. El scraper detecta solo 200ml en lugar de 6×200ml = 1.2L. Revisar `extract_unit_price_from_name` para que detecte formatos de multi-pack (`N x M ml/g`).
 
-### [P3] Revisar cobertura de históricos por supermercado
+#### [P3] Revisar cobertura de históricos por supermercado
 Alimerka y Mercadona tienen históricos recientes. Alcampo tiene algunos. BonPreu, Eroski, Familia, Gadisline, Lidl, Masymas no. ¿Los scrapers se están ejecutando correctamente? Averiguar: ¿los systemd timers están activos? ¿Los logs muestran ejecución? ¿Los scrapers tienen `clean_old_prices` con commit?
 
 #### [P3] Alimerka: unit_price incorrecto en productos concretos
@@ -141,7 +264,15 @@ Producto "COCA COLA Coca Cola zero zero" muestra: `0.94€/4 x 2 l`. El LLM de v
 2. Post-procesar en el scraper para detectar y normalizar formatos raros.
 
 
----
+
+
+## Tareas para el usuario (no IA)
+- [ ] Reducir resolución del banner de la página de inicio
+- [ ] Subir banner a CDN/almacenamiento externo (Cloudflare Images, Imgur, etc.) para no servirlo desde el PC
+
+
+
 
 ## Historial de cambios
 - 2026-07-06: Versión inicial organizada desde el volcado del usuario
+- 2026-07-07: Diseño completo de normalización de `products.unit` tras análisis BD real
