@@ -27,7 +27,7 @@ SCRAPERS = {
     "mercadona": {"cmd": ["mercadona/scraper.py"], "timeout": 2400},
     "alimerka":  {"cmd": ["alimerka/scraper.py", "--all"], "timeout": 600},
     "lidl":      {"cmd": ["lidl/scraper.py"], "timeout": 600},
-    "lidl_flyers": {"cmd": ["lidl/flyers.py", "--daily"], "timeout": 300},
+    "lidl_flyers": {"cmd": ["lidl/flyers.py", "--daily"], "timeout": 900},
     "lidl_vision": {"cmd": ["lidl/vision.py", "--daily"], "timeout": 600},
     "eroski":    {"cmd": ["eroski/scraper.py"], "timeout": 21600},
     "familia":   {"cmd": ["familia/scraper.py"], "timeout": 7200},
@@ -69,6 +69,7 @@ def read_stream(stream, name, buf, log_fh, stats_target):
         buf.append(line)
         if log_fh:
             log_fh.write(line + "\n")
+            log_fh.flush()
         if line.startswith("__STATS__ "):
             try:
                 parsed = json.loads(line[10:])
