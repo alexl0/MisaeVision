@@ -127,6 +127,7 @@ def run_scrapers(scraper_list, force, parallel, log_subdir):
             p = subprocess.Popen(
                 cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                 text=True, cwd=str(SCRAPERS_DIR),
+                env={**os.environ, "PYTHONUNBUFFERED": "1"},
             )
             buf = LineBuffer()
             stats_target = {}
