@@ -182,6 +182,9 @@
             {#if p.is_promotion}
               <span class="badge badge-promo">Oferta</span>
             {/if}
+            {#if p.promotion_start && p.promotion_end}
+              <span class="promo-dates">{new Date(p.promotion_start).toLocaleDateString()}–{new Date(p.promotion_end).toLocaleDateString()}</span>
+            {/if}
             <span class="date">{new Date(p.captured_at).toLocaleDateString()}</span>
           </div>
         {/each}
@@ -276,6 +279,7 @@
   .price { font-weight: 700; color: var(--green); }
   .old-price { font-size: 0.85rem; color: #999; text-decoration: line-through; margin-right: 6px; }
   .unit-price { font-size: 0.8rem; color: var(--text-secondary); }
+  .promo-dates { font-size: 0.75rem; color: #e65100; background: #fff3e0; padding: 1px 6px; border-radius: 4px; }
   .date { font-size: 0.8rem; color: var(--text-secondary); }
   .source-link {
     display: inline-block;

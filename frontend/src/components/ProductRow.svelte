@@ -11,7 +11,10 @@
   let { product, onNavigate = undefined, onAdd = undefined, size = 'compact', showSource = false } = $props()
   let imgError = $state(false)
   let justAdded = $state(false)
-  let isPromo = $derived(product.old_price && Number(product.old_price) > Number(product.price))
+  let isPromo = $derived(product.old_price && Number(product.old_price) > Number(product.price) || product.is_promotion)
+  let promoRange = $derived(product.promotion_start && product.promotion_end
+    ? `Oferta válida del ${new Date(product.promotion_start).toLocaleDateString()} al ${new Date(product.promotion_end).toLocaleDateString()}`
+    : null)
   let sourceLabel = $derived(showSource ? (sourceLabels[product.source] || product.source) : null)
 
   function handleAdd(e) {
@@ -69,7 +72,7 @@
         <span class="unit-price">{formatUnitPrice(product.unit_price, product.unit)}</span>
       {/if}
       {#if isPromo}
-        <span class="badge badge-promo">Oferta</span>
+        <span class="badge badge-promo" title={promoRange || ''}>Oferta</span>
       {/if}
     </div>
   </div>

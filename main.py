@@ -111,7 +111,10 @@ def search(
     elif sort_by == "name":
         sort_col = "p.name"
     elif sort_by == "unit_price":
-        sort_col = "NULLIF(lp.unit_price, 0)"
+        sort_col = """
+                CASE WHEN p.unit IN ('ud.', 'cápsulas', 'lavado', 'm') THEN 1 ELSE 0 END,
+            NULLIF(lp.unit_price, 0)
+        """
         nulls = "NULLS LAST"
     elif sort_by == "price":
         sort_col = "NULLIF(lp.price, 0)"
@@ -125,13 +128,16 @@ def search(
 
     query = f"""
     WITH lp AS (
-        SELECT DISTINCT ON (pr.product_id) pr.product_id, pr.price, pr.old_price, pr.unit_price, pr.unit_price_source, s.chain
+        SELECT DISTINCT ON (pr.product_id) pr.product_id, pr.price, pr.old_price, pr.unit_price, pr.unit_price_source,
+               s.chain, pr.promotion_start, pr.promotion_end, pr.is_promotion
         FROM prices pr
         JOIN stores s ON pr.store_id = s.id
         ORDER BY pr.product_id, pr.captured_at DESC
     )
     SELECT p.id, p.name, p.brand, p.category_name, p.category_id, p.unit, p.thumbnail_url, p.source_url,
            p.supermarket, p.source, lp.price, lp.old_price, lp.unit_price, lp.unit_price_source, lp.chain,
+           lp.is_promotion AND (lp.promotion_end IS NULL OR lp.promotion_end > NOW()) AS is_promotion,
+           lp.promotion_start, lp.promotion_end,
            (SELECT group_name FROM product_matchings pm WHERE pm.product_id = p.id LIMIT 1) as match_group
     FROM products p
     LEFT JOIN lp ON lp.product_id = p.id
@@ -190,7 +196,8 @@ def product_detail(
         cur.execute(
             """SELECT pr.price, pr.old_price, pr.unit_price, pr.unit_price_source,
                       pr.is_promotion AND (pr.promotion_end IS NULL OR pr.promotion_end > NOW()) AS is_promotion,
-                      pr.promotion_details, pr.captured_at, pr.source, s.chain
+                      pr.promotion_details, pr.promotion_start, pr.promotion_end,
+                      pr.captured_at, pr.source, s.chain
                FROM prices pr JOIN stores s ON pr.store_id = s.id
                WHERE pr.product_id = %s ORDER BY pr.captured_at DESC""",
             (p["id"],),
@@ -225,7 +232,10 @@ def product_detail(
         match_dir = "ASC" if matches_order == "asc" else "DESC"
         match_nulls = ""
         if matches_sort_by == "unit_price":
-            match_sort = "NULLIF(lp.unit_price, 0)"
+            match_sort = """
+            CASE WHEN p.unit IN ('ud.', 'cápsulas', 'lavado', 'm') THEN 1 ELSE 0 END,
+                NULLIF(lp.unit_price, 0)
+            """
             match_nulls = "NULLS LAST"
         elif matches_sort_by == "price":
             match_sort = "NULLIF(lp.price, 0)"
