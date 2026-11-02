@@ -170,14 +170,17 @@ Si en el futuro se necesita rendimiento o semántica temporal explícita, migrar
 
 ## 4. P1 — Reparar scrapers (repo privado, sesión de pago)
 
+> **Estudio completo de fuentes y antibots: ver [`DATA_SOURCES.md`](DATA_SOURCES.md).**
+
 | Scraper | Acción |
 |---|---|
-| alcampo | Revisar por qué solo procesa ~4/336 categorías; el bucle corta antes de tiempo |
-| bonpreu | La web ya no expone `__INITIAL_STATE__`; buscar el nuevo payload/API |
-| aldi | Sustituir fechas de oferta hardcodeadas (2026-06) por las actuales del sitio |
-| lidl_vision | Arreglar `OPENROUTER_API_KEY` (401); verificar en `run_all.py`/env |
-| eroski/familia | Revisar duplicación de filas y tiempo (1,9 h / 15 min) |
-| lidl | Decidir si se amplía (catálogo) o se deja solo portada |
+| aldi | ✅ **arreglado** (JSON Next.js `__NEXT_DATA__`, 310 ofertas, sin Playwright) |
+| alcampo | ⚠️ AWS WAF: ~4/336 categorías. Rotación + checkpoint + prioridad de ofertas |
+| bonpreu | ⚠️ AWS WAF: ~3 categorías/día. Depriorizable (regional) o rotación |
+| carrefour | ❌ Cloudflare Turnstile. Evaluar app móvil / API de terceros |
+| dia | ❌ Akamai. Evaluar app móvil / API de terceros |
+| eroski/familia | Funcionan pero lentos (1,9 h / 15 min) |
+| lidl_vision | ❌ 401 OpenRouter (clave API) — último |
 
 > Esto es trabajo de la **sesión de pago** (`MisaeVision-scrapers`).
 

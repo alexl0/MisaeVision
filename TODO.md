@@ -39,12 +39,13 @@ Priorities: **P1** (bloqueante/usabilidad crítica), **P2** (importante), **P3**
 - [ ] Sustituir INSERTs en los 12 scrapers.
 - [ ] Gráfica (step chart) en `ProductDetail.svelte`.
 
-### Tareas P1 — Scrapers caídos (sesión de pago)
-- [ ] alcampo: solo procesa ~4/336 categorías; corta el bucle.
-- [ ] bonpreu: nuevo payload/API (ya no hay `__INITIAL_STATE__`).
-- [ ] aldi: fechas de oferta hardcodeadas obsoletas.
+### Tareas P1 — Scrapers caídos (repo privado)
+- [x] **aldi**: reescrito con el JSON de Next.js (`__NEXT_DATA__`); 310 ofertas, sin Playwright.
+- [ ] alcampo: AWS WAF (~4/336 categorías) → rotación + checkpoint + prioridad de ofertas.
+- [ ] bonpreu: AWS WAF (~3 categorías/día) → depriorizar (regional) o rotación.
 - [ ] lidl_vision: `OPENROUTER_API_KEY` 401.
 - [ ] eroski/familia: revisar duplicación de filas y duración.
+- [ ] Estudio de fuentes para Carrefour/DIA/Consum: ver `DATA_SOURCES.md`.
 
 ### Tareas P2 — Listas compartidas
 - [ ] Diseño BD (lists / list_items / list_members) — ver ROADMAP §5.
