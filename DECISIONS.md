@@ -1,5 +1,27 @@
 # Project Decisions
 
+## 2026-11-02 — Replanificación: entornos, historial de precios, scrapers
+
+### Producción = PC local (confirmado)
+- Producción corre en este PC: PostgreSQL local + uvicorn `:8000` + cloudflared → `misaevision.com`.
+- **No existe despliegue en OpenShift/K8s** en ninguno de los dos repos. Descartado por ahora.
+- Si en el futuro se quiere salir del PC de casa, se valorará containerizar + OpenShift (ROADMAP §2 opción C).
+
+### Historial de precios: Opción A (tabla única + `last_seen_at`)
+- Se mantiene la tabla `prices`; se añade `last_seen_at`.
+- Los scrapers insertan fila **solo si cambia** `(price, old_price, unit_price, is_promotion, promotion_end)`;
+  si no cambia, solo actualizan `last_seen_at`.
+- Motivo: el 98 % de las 3,25 M filas consecutivas son idénticas. Se pasa de ~3,35 M filas a ~67 k.
+- Alternativas descartadas: `current_prices`+`price_history` (más cambios en API/scrapers) y SCD2 (complejidad).
+
+### Separación de entornos: Opción A (dos BD + puertos, sin Docker)
+- Prod: BD `misaevision`, uvicorn `:8000`, cloudflared (intacto).
+- Dev: BD `misaevision_dev`, uvicorn `:8001`, Vite `:5173` con proxy a `:8001`.
+- DSN por variable `MISAE_DB_DSN` (fallback al actual) en `main.py`, `group_tree.py` y scrapers.
+- Datos en dev = copia periódica de prod (`scripts/dev-db-refresh.sh`).
+- Scrapers diarios siguen escribiendo en prod; tests manuales usan `MISAE_DB_DSN=…dev`.
+- Motivo: mínimo cambio, bajo riesgo, Playwright nativo. Docker no aporta ventaja en un solo host.
+
 ## 2026-06-15 — Dual-repo split
 - Public repo `MisaeVision` + private repo `MisaeVision-scrapers`
 - All `sources/` code (scrapers, matchers, libs) moved to private repo

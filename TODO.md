@@ -24,11 +24,12 @@ Priorities: **P1** (bloqueante/usabilidad crítica), **P2** (importante), **P3**
 - Producción = este PC + cloudflared (confirmar OpenShift → decisión D1 del ROADMAP).
 
 ### Tareas P0 — Separar entornos
-- [ ] `MISAE_DB_DSN` con fallback en `main.py`, `group_tree.py` y conectores del repo privado.
-- [ ] Crear BD `misaevision_dev` + script `scripts/dev-db-refresh.sh` (dump prod → dev).
-- [ ] Script `scripts/dev-api.sh` (uvicorn `:8001 --reload` contra dev).
-- [ ] `vite.config.js`: proxy configurable (`VITE_API_TARGET`, default `:8000`).
-- [ ] Documentar tabla de entornos en `SETUP.md`.
+- [x] `MISAE_DB_DSN` con fallback en `main.py`, `group_tree.py` y conectores del repo privado (17 ficheros).
+- [x] Crear BD `misaevision_dev` + script `scripts/dev-db-refresh.sh` (dump prod → dev).
+- [x] Script `scripts/dev-api.sh` (uvicorn `:8001 --reload` contra dev).
+- [x] `vite.config.js`: proxy configurable (`VITE_API_TARGET`, default `:8000`).
+- [x] Documentar tabla de entornos en `SETUP.md` (§2b) y `README.md`.
+- [x] Verificado: prod `:8000` intacto; dev `:8001` sirve datos de `misaevision_dev`.
 
 ### Tareas P1 — Historial de precios
 - [ ] Decidir esquema (ROADMAP D3): Opción A `last_seen_at` (recomendada).

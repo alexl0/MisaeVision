@@ -25,8 +25,50 @@ sudo -u postgres initdb --locale=C.UTF-8 -D /var/lib/postgres/data
 sudo systemctl enable --now postgresql
 sudo -u postgres psql -c "CREATE USER misae WITH PASSWORD 'misae';"
 sudo -u postgres psql -c "CREATE DATABASE misaevision OWNER misae;"
-PGPASSWORD=misae psql -h localhost -U misae -d misaevision -f schema.sql
+PGPASSWORD=misae psql -h localhost -U misae -d misaevision -f bd/schema.sql
 ```
+
+## 2b. Entornos: producción vs desarrollo
+
+Hay dos entornos en el mismo PC. **No tocan la misma base de datos.**
+
+| | Producción | Desarrollo |
+|---|---|---|
+| BD | `misaevision` | `misaevision_dev` |
+| API | uvicorn `:8000` | uvicorn `:8001` |
+| Frontend | build estático servido por `:8000` | Vite `:5173` (proxy → `:8001`) |
+| Público | `cloudflared` → `misaevision.com` | solo local |
+| Scrapers | timer diario (escribe en prod) | manuales con `MISAE_DB_DSN=…dev` |
+
+La base de datos se elige con la variable `MISAE_DB_DSN`; si no existe, se usa
+producción (comportamiento previo):
+
+```bash
+# por defecto → producción
+export MISAE_DB_DSN="host=localhost dbname=misaevision user=misae password=misae"
+# desarrollo
+export MISAE_DB_DSN="host=localhost dbname=misaevision_dev user=misae password=misae"
+```
+
+### Flujo de desarrollo
+
+```bash
+# 1. Copiar prod → dev (recrea misaevision_dev)
+scripts/dev-db-refresh.sh
+
+# 2. API dev en :8001 contra misaevision_dev (auto-reload)
+scripts/dev-api.sh
+
+# 3. Frontend dev (otra terminal) → proxy a :8001
+scripts/dev-frontend.sh
+# → http://localhost:5173
+```
+
+Producción sigue intacta en `:8000` + `misaevision.com`.
+
+### Regla de migraciones
+Aplicar **siempre primero en dev**, verificar, hacer backup de prod
+(`pg_dump`), y solo entonces aplicar a producción.
 
 ## 3. Python Virtual Environment
 

@@ -6,7 +6,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 import psycopg2, psycopg2.extras, os
 
-DB_DSN = "host=localhost dbname=misaevision user=misae password=misae"
+DB_DSN = os.environ.get(
+    "MISAE_DB_DSN",
+    "host=localhost dbname=misaevision user=misae password=misae",
+)
 STATIC_DIR = os.path.join(os.path.dirname(__file__), "frontend", "static")
 
 app = FastAPI(title="MisaeVision API", version="0.1")

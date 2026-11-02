@@ -42,6 +42,16 @@ cd frontend && npm run build
 cloudflared tunnel --url http://localhost:8000
 ```
 
+### Entorno de desarrollo (sin tocar producción)
+
+```bash
+scripts/dev-db-refresh.sh   # copia prod → misaevision_dev
+scripts/dev-api.sh          # API en :8001 contra la BD dev
+scripts/dev-frontend.sh     # Vite en :5173 → proxy a :8001
+```
+
+Ver `SETUP.md` §2b para la tabla completa de entornos.
+
 ## Docs
 
 | Archivo | Propósito |

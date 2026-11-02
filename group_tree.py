@@ -1,7 +1,11 @@
+import os
 import psycopg2
 import psycopg2.extras
 
-DB = "host=localhost dbname=misaevision user=misae password=misae"
+DB = os.environ.get(
+    "MISAE_DB_DSN",
+    "host=localhost dbname=misaevision user=misae password=misae",
+)
 
 CATEGORIES = [
     (["leche", "yogur", "queso", "mantequilla", "kéfir", "nata", "flan",

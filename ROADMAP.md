@@ -219,14 +219,22 @@ Pendiente de la otra línea de trabajo:
 
 ---
 
-## 8. Decisiones pendientes
+## 8. Decisiones tomadas (2026-11-02)
 
-- **D1 — ¿Dónde está producción de verdad?** La evidencia dice "este PC + túnel".
-  Si hay un OpenShift real, documentarlo (URL, repo de despliegue, PVC de BD,
-  cómo llegan los scrapers). Si no, confirmar que producción = PC local.
-- **D2 — ¿Dev y prod comparten datos scrapeados?** Propuesta: dev = copia periódica
-  de prod; scrapers solo escriben en prod. Alternativa: dev con su propia BD vacía.
-- **D3 — Esquema de historial**: Opción A (tabla única + `last_seen_at`) vs B
-  (current + history). Recomendación: A.
-- **D4 — Gráfica**: SVG propio (cero deps) vs `chart.js`. Recomendación: SVG propio.
-- **D5 — ¿Se abandona el PC de casa a medio plazo?** Si sí, planificar OpenShift (C).
+- **D1 — Producción = este PC.** Confirmado. No hay OpenShift. Descartado por ahora.
+- **D2 — Datos dev = copia periódica de prod.** Scrapers diarios escriben en prod;
+  tests manuales con `MISAE_DB_DSN=…dev`.
+- **D3 — Historial de precios: Opción A** (tabla única `prices` + `last_seen_at`).
+- **D4 — Gráfica: SVG propio** (cero dependencias), pendiente de implementar.
+- **D5 — PC de casa**: se mantiene por ahora; OpenShift queda como opción futura.
+
+## 9. Progreso
+
+- ✅ **P0 separación de entornos** (2026-11-02):
+  - `MISAE_DB_DSN` con fallback en `main.py`, `group_tree.py` y los 17 ficheros del repo privado.
+  - BD `misaevision_dev` creada como copia de prod (96.550 productos).
+  - `scripts/dev-db-refresh.sh`, `scripts/dev-api.sh`, `scripts/dev-frontend.sh`.
+  - `vite.config.js` con `VITE_API_TARGET`.
+  - Documentado en `SETUP.md` §2b y `README.md`.
+  - Verificado: prod `:8000` intacto, dev `:8001` sirve datos de `misaevision_dev`.
+- ⏭️ Siguiente: **P1 historial de precios** (migración + `last_seen_at` + helper + gráfica).
