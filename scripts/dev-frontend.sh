@@ -10,4 +10,12 @@ cd "$ROOT/frontend"
 export VITE_API_TARGET="${VITE_API_TARGET:-http://localhost:8001}"
 
 echo "→ Frontend dev (Vite) → API ${VITE_API_TARGET}"
-exec npm run dev
+
+# Invocar Vite directamente con --root explícito: `npm run dev` puede resolver
+# el proyecto al repo principal cuando node_modules es un symlink (worktree).
+VITE_BIN="$ROOT/frontend/node_modules/.bin/vite"
+if [ -x "$VITE_BIN" ]; then
+  exec "$VITE_BIN" "$ROOT/frontend"
+else
+  exec npm run dev
+fi
