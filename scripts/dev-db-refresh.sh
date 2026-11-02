@@ -1,17 +1,21 @@
 #!/usr/bin/env bash
-# Copia la BD de producción (misaevision) a una BD de desarrollo (misaevision_dev).
+# Copia la BD de producción (misaevision) a la BD de desarrollo (misaevision_dev)
+# y re-aplica la migración de historial de precios si existe.
 # Uso:   scripts/dev-db-refresh.sh
 # Requiere que el rol tenga CREATEDB (el usuario `misae` es superusuario).
 #
-# Variables opcionales: PROD_DB, DEV_DB, DB_HOST, DB_USER, PGPASSWORD, DUMP
+# Variables opcionales: PROD_DB, DEV_DB, DB_HOST, DB_USER, PGPASSWORD, DUMP, PYTHON
 set -euo pipefail
 
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 PROD_DB="${PROD_DB:-misaevision}"
 DEV_DB="${DEV_DB:-misaevision_dev}"
 DB_HOST="${DB_HOST:-localhost}"
 DB_USER="${DB_USER:-misae}"
 export PGPASSWORD="${PGPASSWORD:-misae}"
 DUMP="${DUMP:-/tmp/misaevision-${PROD_DB}.dump}"
+PYTHON="${PYTHON:-$ROOT/venv/bin/python3}"
+[ -x "$PYTHON" ] || PYTHON=python3
 
 echo "→ Dump de '${PROD_DB}' en ${DUMP} ..."
 pg_dump -h "$DB_HOST" -U "$DB_USER" -d "$PROD_DB" -Fc -f "$DUMP"
@@ -40,12 +44,20 @@ if [ "$RC" -ne 0 ]; then
 fi
 
 # Validación: mismo número de productos que producción
-export PGPASSWORD
 PROD_N=$(psql -h "$DB_HOST" -U "$DB_USER" -d "$PROD_DB" -tAc "SELECT COUNT(*) FROM products")
 DEV_N=$(psql -h "$DB_HOST" -U "$DB_USER" -d "$DEV_DB" -tAc "SELECT COUNT(*) FROM products")
 if [ "$PROD_N" != "$DEV_N" ]; then
     echo "✗ Conteo distinto: prod=$PROD_N dev=$DEV_N"
     exit 1
+fi
+
+# La copia trae el esquema de producción. Si la migración de historial de precios
+# está presente en esta rama, re-aplicarla para que dev quede en el modelo nuevo.
+MIG="$ROOT/migrations/2026-11-02_price_history/migrate.py"
+if [ -f "$MIG" ]; then
+    echo "→ Re-aplicando migración de historial de precios en '${DEV_DB}' ..."
+    MISAE_DB_DSN="host=${DB_HOST} dbname=${DEV_DB} user=${DB_USER} password=${PGPASSWORD}" \
+        "$PYTHON" "$MIG" --apply
 fi
 
 echo "✓ '${DEV_DB}' lista (copia de '${PROD_DB}', ${DEV_N} productos). Dump en ${DUMP}"
