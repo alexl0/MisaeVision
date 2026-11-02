@@ -40,3 +40,4 @@ matchers/*.json
 
 # opencode session notes
 session-*.md
+venv
