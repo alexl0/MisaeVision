@@ -2,6 +2,59 @@
 
 Priorities: **P1** (bloqueante/usabilidad crítica), **P2** (importante), **P3** (mejora), **P4** (futuro/explorar)
 
+> **Plan estratégico y diagnóstico completo: ver [`ROADMAP.md`](ROADMAP.md).**
+> Este TODO recoge tareas; el ROADMAP explica el porqué, las opciones y el orden.
+
+## OBJETIVOS ACTUALES (Nov 2026) — orden de trabajo
+
+| # | Objetivo | Prioridad | Estado |
+|---|---|---|---|
+| 1 | **Separar entornos prod/dev** (BD + puertos + DSN env) | P0 | pendiente |
+| 2 | **Historial de precios sostenible** (insertar solo al cambiar) + migración + gráfica | P1 | pendiente |
+| 3 | **Reparar scrapers caídos** (alcampo, bonpreu, aldi, lidl_vision) | P1 | pendiente |
+| 4 | **Listas de la compra compartidas** (sustituir "carrito") | P2 | diseño hecho |
+| 5 | Normalización / limpieza de datos | P3 | parcial |
+| 6 | Operación: backups, monitorización, alertas | P3 | pendiente |
+
+### Diagnóstico rápido (2026-11-02)
+- BD: 96.550 productos, **3.346.999 precios** (988 MB). **98 % de filas idénticas a la anterior.**
+- Scrapers OK: alimerka, mercadona, gadisline, masymas. Lentos: eroski, familia.
+- Scrapers ROTOS: **alcampo** (~150/19.333 uds/día), **bonpreu** (SSR desaparecido),
+  **aldi** (0 productos, fechas viejas), **lidl_vision** (401 OpenRouter).
+- Producción = este PC + cloudflared (confirmar OpenShift → decisión D1 del ROADMAP).
+
+### Tareas P0 — Separar entornos
+- [ ] `MISAE_DB_DSN` con fallback en `main.py`, `group_tree.py` y conectores del repo privado.
+- [ ] Crear BD `misaevision_dev` + script `scripts/dev-db-refresh.sh` (dump prod → dev).
+- [ ] Script `scripts/dev-api.sh` (uvicorn `:8001 --reload` contra dev).
+- [ ] `vite.config.js`: proxy configurable (`VITE_API_TARGET`, default `:8000`).
+- [ ] Documentar tabla de entornos en `SETUP.md`.
+
+### Tareas P1 — Historial de precios
+- [ ] Decidir esquema (ROADMAP D3): Opción A `last_seen_at` (recomendada).
+- [ ] Backup `pg_dump` antes de migrar.
+- [ ] Migración: colapsar tramos idénticos consecutivos + `last_seen_at`.
+- [ ] Helper `lib/price_history.py::record_price()` en repo privado.
+- [ ] Sustituir INSERTs en los 12 scrapers.
+- [ ] Gráfica (step chart) en `ProductDetail.svelte`.
+
+### Tareas P1 — Scrapers caídos (sesión de pago)
+- [ ] alcampo: solo procesa ~4/336 categorías; corta el bucle.
+- [ ] bonpreu: nuevo payload/API (ya no hay `__INITIAL_STATE__`).
+- [ ] aldi: fechas de oferta hardcodeadas obsoletas.
+- [ ] lidl_vision: `OPENROUTER_API_KEY` 401.
+- [ ] eroski/familia: revisar duplicación de filas y duración.
+
+### Tareas P2 — Listas compartidas
+- [ ] Diseño BD (lists / list_items / list_members) — ver ROADMAP §5.
+- [ ] Endpoints API + polling.
+- [ ] UI "Mis listas" + compartir por URL.
+- [ ] Rate limit + cron de limpieza.
+
+---
+
+## Backlog detallado (heredado)
+
 ## IA gratis
 
 ## P2 — Funcionalidad
@@ -278,6 +331,7 @@ Producto "COCA COLA Coca Cola zero zero" muestra: `0.94€/4 x 2 l`. El LLM de v
 
 
 ## Historial de cambios
+- 2026-11-02: Replanificación completa → `ROADMAP.md` con diagnóstico real (BD 3,3M filas, 98% sin cambios; scrapers caídos), objetivos priorizados y opciones prod/dev. TODO reorganizado por objetivos.
 - 2026-07-06: Versión inicial organizada desde el volcado del usuario
 - 2026-07-07: Diseño completo de normalización de `products.unit` tras análisis BD real
 - 2026-07-07: Implementación de `normalize_unit()` + migración SQL + scrapers actualizados
