@@ -4,6 +4,7 @@
   import { addToCart } from '../stores.js'
   import FilterBar from '../components/FilterBar.svelte'
   import ProductRow from '../components/ProductRow.svelte'
+  import PriceChart from '../components/PriceChart.svelte'
 
   let { onBack, onNavigate, productId } = $props()
   let data = $state(null)
@@ -167,28 +168,36 @@
       </div>
 
       <h2>Historial de precios</h2>
-      <div class="price-list">
-        {#each prices as p}
-          <div class="price-row">
-            <span class="chain">{p.chain}</span>
-            {#if p.old_price && Number(p.old_price) > Number(p.price)}
-              <span class="old-price">{Number(p.old_price).toFixed(2)}€</span>
-            {/if}
-            <span class="price">{Number(p.price).toFixed(2)}€</span>
-            {#if p.unit_price}
-              <span class="unit-price">{formatUnitPrice(p.unit_price, product?.unit)}</span>
-              <span class="badge badge-up-source badge-{p.unit_price_source || 'unknown'}">{p.unit_price_source === 'web' ? 'Web' : p.unit_price_source === 'calculated' ? 'Calc' : ''}</span>
-            {/if}
-            {#if p.is_promotion}
-              <span class="badge badge-promo">Oferta</span>
-            {/if}
-            {#if p.promotion_start && p.promotion_end}
-              <span class="promo-dates">{new Date(p.promotion_start).toLocaleDateString()}–{new Date(p.promotion_end).toLocaleDateString()}</span>
-            {/if}
-            <span class="date">{new Date(p.captured_at).toLocaleDateString()}</span>
+      <PriceChart prices={prices} unit={product?.unit} />
+      {#if prices.length}
+        <details class="changes">
+          <summary>Ver cambios ({prices.length})</summary>
+          <div class="price-list">
+            {#each prices as p}
+              <div class="price-row">
+                <span class="chain">{p.chain}</span>
+                {#if p.old_price && Number(p.old_price) > Number(p.price)}
+                  <span class="old-price">{Number(p.old_price).toFixed(2)}€</span>
+                {/if}
+                <span class="price">{Number(p.price).toFixed(2)}€</span>
+                {#if p.unit_price}
+                  <span class="unit-price">{formatUnitPrice(p.unit_price, product?.unit)}</span>
+                  <span class="badge badge-up-source badge-{p.unit_price_source || 'unknown'}">{p.unit_price_source === 'web' ? 'Web' : p.unit_price_source === 'calculated' ? 'Calc' : ''}</span>
+                {/if}
+                {#if p.is_promotion}
+                  <span class="badge badge-promo">Oferta</span>
+                {/if}
+                {#if p.promotion_start && p.promotion_end}
+                  <span class="promo-dates">{new Date(p.promotion_start).toLocaleDateString()}–{new Date(p.promotion_end).toLocaleDateString()}</span>
+                {/if}
+                <span class="date">
+                  {new Date(p.captured_at).toLocaleDateString()}{#if p.last_seen_at && new Date(p.last_seen_at).toDateString() !== new Date(p.captured_at).toDateString()} – {new Date(p.last_seen_at).toLocaleDateString()}{/if}
+                </span>
+              </div>
+            {/each}
           </div>
-        {/each}
-      </div>
+        </details>
+      {/if}
 
       {#if initialMatchTotal > 0}
         <h2>Recomendados en otros supermercados ({matchTotal})</h2>
@@ -264,6 +273,8 @@
     font-weight: 600;
   }
   h2 { margin: 16px 0 8px; font-size: 1.1rem; }
+  .changes { margin-top: 12px; }
+  .changes summary { cursor: pointer; font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 8px; }
   .price-list { display: flex; flex-direction: column; gap: 6px; }
   .price-row {
     display: flex;

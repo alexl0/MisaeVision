@@ -13,6 +13,14 @@
   si no cambia, solo actualizan `last_seen_at`.
 - Motivo: el 98 % de las 3,25 M filas consecutivas son idénticas. Se pasa de ~3,35 M filas a ~67 k.
 - Alternativas descartadas: `current_prices`+`price_history` (más cambios en API/scrapers) y SCD2 (complejidad).
+- **Implementación del invariante: trigger `trg_prices_change_only`** en `prices` (`BEFORE INSERT`).
+  Si la fila nueva es idéntica a la última del mismo producto+tienda, actualiza `last_seen_at`
+  y descarta el INSERT; si cambia, inserta. Ventaja: ningún scraper (ni futuro) puede
+  romper la regla. Se elimina el índice único por día y 4 scrapers pasan de
+  `ON CONFLICT (…, captured_at::date)` a `ON CONFLICT DO NOTHING`.
+- **Migración one-time**: `migrations/2026-11-02_price_history/migrate.py`. En dev:
+  3.345.999 → 173.356 filas (−94,8 %), 0 discrepancias en el precio actual.
+
 
 ### Separación de entornos: Opción A (dos BD + puertos, sin Docker)
 - Prod: BD `misaevision`, uvicorn `:8000`, cloudflared (intacto).

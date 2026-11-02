@@ -56,10 +56,50 @@ CREATE TABLE prices (
     source VARCHAR(50) NOT NULL,
     source_trust DECIMAL(2,1) NOT NULL DEFAULT 0.8,
     captured_at TIMESTAMP NOT NULL,
-    created_at TIMESTAMP DEFAULT NOW()
+    created_at TIMESTAMP DEFAULT NOW(),
+    -- Last time this same price was still observed unchanged.
+    last_seen_at TIMESTAMP NOT NULL DEFAULT NOW()
 );
 
-CREATE UNIQUE INDEX idx_prices_unique_per_day ON prices(product_id, store_id, (captured_at::date));
+-- Change-only history invariant: never store a price row identical to the
+-- latest row of the same product+store. If unchanged, bump `last_seen_at`
+-- and skip the INSERT. This keeps the history to real changes regardless of
+-- which scraper (or future scraper) writes the data.
+CREATE OR REPLACE FUNCTION prices_change_only() RETURNS trigger AS $$
+DECLARE
+    prev RECORD;
+BEGIN
+    SELECT id, price, old_price, unit_price, old_unit_price, is_promotion,
+           promotion_start, promotion_end
+      INTO prev
+      FROM prices
+     WHERE product_id = NEW.product_id AND store_id = NEW.store_id
+     ORDER BY captured_at DESC, id DESC
+     LIMIT 1;
+
+    IF FOUND
+       AND NEW.price           IS NOT DISTINCT FROM prev.price
+       AND NEW.old_price       IS NOT DISTINCT FROM prev.old_price
+       AND NEW.unit_price      IS NOT DISTINCT FROM prev.unit_price
+       AND NEW.old_unit_price  IS NOT DISTINCT FROM prev.old_unit_price
+       AND NEW.is_promotion    IS NOT DISTINCT FROM prev.is_promotion
+       AND NEW.promotion_start IS NOT DISTINCT FROM prev.promotion_start
+       AND NEW.promotion_end   IS NOT DISTINCT FROM prev.promotion_end
+    THEN
+        UPDATE prices SET last_seen_at = GREATEST(last_seen_at, NEW.captured_at)
+         WHERE id = prev.id;
+        RETURN NULL;  -- skip the redundant INSERT
+    END IF;
+
+    NEW.last_seen_at := NEW.captured_at;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_prices_change_only
+BEFORE INSERT ON prices
+FOR EACH ROW EXECUTE FUNCTION prices_change_only();
+
 
 CREATE TABLE users (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
