@@ -31,7 +31,7 @@ SCRAPERS = {
     "lidl_vision": {"cmd": ["lidl/vision.py", "--daily"], "timeout": 600},
     "eroski":    {"cmd": ["eroski/scraper.py"], "timeout": 21600},
     "familia":   {"cmd": ["familia/scraper.py"], "timeout": 7200},
-    "alcampo":   {"cmd": ["alcampo/scraper.py"], "timeout": 1800},
+    "alcampo":   {"cmd": ["alcampo/scraper.py"], "timeout": 1800, "waf": True},
     "bonpreu":   {"cmd": ["bonpreu/scraper.py"], "timeout": 600},
     "aldi":      {"cmd": ["aldi/scraper.py"], "timeout": 600},
     "gadisline": {"cmd": ["gadisline/scraper.py"], "timeout": 900},
@@ -116,6 +116,10 @@ def run_scrapers(scraper_list, force, parallel, log_subdir):
             cmd = [str(VENV_PYTHON)] + s["cmd"]
             if force and name in ("mercadona", "alimerka"):
                 cmd.append("--force")
+            if s.get("waf"):
+                cmd += ["--wait",
+                        "--max-runtime", str(s.get("waf_runtime", 32400)),
+                        "--max-requests", str(s.get("waf_max_requests", 0))]
 
             log_path = log_subdir / f"{name}.log"
             log_fh = open(log_path, "w", encoding="utf-8")
@@ -212,6 +216,10 @@ def main():
     parser.add_argument("--force", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--parallel", type=int, default=0, help="Max parallel (0 = 2)")
+    parser.add_argument("--waf-runtime", type=int, default=32400,
+                        help="Max seconds for WAF scrapers (default 32400 = 9h)")
+    parser.add_argument("--waf-max-requests", type=int, default=0,
+                        help="Max requests for WAF scrapers (0 = unlimited)")
     args = parser.parse_args()
 
     if not SCRAPERS_DIR.exists():
@@ -231,12 +239,24 @@ def main():
 
     scraper_list = [{**SCRAPERS[n], "name": n} for n in names]
 
+    # WAF scrapers are long-running (they wait through blocks): give them their
+    # own runtime/timeout and run them last so the fast scrapers finish first.
+    for s in scraper_list:
+        if s.get("waf"):
+            s["waf_runtime"] = args.waf_runtime
+            s["waf_max_requests"] = args.waf_max_requests
+            s["timeout"] = args.waf_runtime + 600
+    scraper_list.sort(key=lambda s: 1 if s.get("waf") else 0)
+
     if args.dry_run:
         print(f"Would run {len(scraper_list)} scrapers:")
         for s in scraper_list:
             cmd = [str(VENV_PYTHON)] + s["cmd"]
             if args.force and s["name"] in ("mercadona", "alimerka"):
                 cmd.append("--force")
+            if s.get("waf"):
+                cmd += ["--wait", "--max-runtime", str(args.waf_runtime),
+                        "--max-requests", str(args.waf_max_requests)]
             print(f"  {s['name']:12s} {' '.join(cmd)}")
         return
 
