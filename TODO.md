@@ -25,6 +25,8 @@ Priorities: **P1** (bloqueante/usabilidad crítica), **P2** (importante), **P3**
 - [x] **Unidades desde el nombre**: `_backfill/units_from_name.py` (483 productos con unidad y €/kg·l·ud. en prod); guardas contra “peso recomendado 15 kg”.
 - [ ] **Matcher v2**: `matcher/verify.py` (pares trigram + juez LLM con guarda de tamaño, tabla `product_matchings_v2`). Run lanzada en prod; falta evaluar (`check_quality.py`) y hacer el swap.
 - [x] **Operación diaria**: `EnvironmentFile` con las claves en el servicio systemd (Lidl Vision daba 401); Alcampo y Aldi ya usan el código nuevo; **Bonpreu** pasa al scheduler WAF (AWS challenge 202).
+- [x] **Backups automáticos**: `scripts/backup-db.sh` + `misaevision-backup.timer` (03:30, retención 14 dumps/30 días, verificado: dump de 29 MB).
+- [x] **Ofertas en la UI**: precio vigente y vigencia en la ficha; aviso en las filas; las caducadas ya no se marcan (usa `is_promotion` del API).
 
 | # | Objetivo | Prioridad | Estado |
 |---|---|---|---|

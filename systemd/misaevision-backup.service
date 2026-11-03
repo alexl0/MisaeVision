@@ -1,0 +1,10 @@
+[Unit]
+Description=MisaeVision daily PostgreSQL backup
+
+[Service]
+Type=oneshot
+EnvironmentFile=%h/.config/misaevision/env
+WorkingDirectory=%h/Projects/MisaeVision-global/MisaeVision
+ExecStart=%h/Projects/MisaeVision-global/MisaeVision/scripts/backup-db.sh
+Nice=10
+IOSchedulingClass=idle

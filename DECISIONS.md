@@ -34,6 +34,17 @@
   “máximo”, “talla”… Resultado: **483 productos** con unidad y €/kg·l·ud.
 - Se mantiene como herramienta puntual: los scrapers ya envían la unidad.
 
+### Ofertas en la UI y backups automáticos
+- La ficha de producto no mostraba el precio actual (solo el historial) y la
+  vigencia de la oferta solo salía en un tooltip. Ahora:
+  - `/api/products/{id}` devuelve `current` (última fila con oferta vigente).
+  - La ficha muestra precio actual, tachado, €/kg·l y “Oferta del X al Y”.
+  - Las filas de resultado muestran “Oferta del X al Y”/“Oferta hasta el X”.
+  - `isPromo` usa `is_promotion` del API: una promo caducada ya **no** se marca.
+- **Backups**: `scripts/backup-db.sh` (`pg_dump -Fc`) + `misaevision-backup.timer`
+  a las 03:30 (retención 14 dumps / 30 días, `RandomizedDelaySec=15m`).
+  Verificado: 29 MB comprimidos; el servicio usa `~/.config/misaevision/env`.
+
 ### Operación diaria (2026-11-04)
 - El servicio systemd no tenía las claves → `lidl_vision` daba 401. Se añade
   `EnvironmentFile=%h/.config/misaevision/env` (600) y se recarga systemd.
