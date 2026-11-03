@@ -1,0 +1,10 @@
+[Unit]
+Description=MisaeVision weekly matcher (Sunday 04:00)
+
+[Timer]
+OnCalendar=Sun *-*-* 04:00:00
+Persistent=true
+RandomizedDelaySec=30m
+
+[Install]
+WantedBy=default.target
