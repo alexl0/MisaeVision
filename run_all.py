@@ -28,6 +28,7 @@ SCRAPERS = {
     "consum":    {"cmd": ["consum/scraper.py"], "timeout": 900},
     "froiz":     {"cmd": ["froiz/scraper.py"], "timeout": 900},
     "spar":      {"cmd": ["spar/scraper.py"], "timeout": 600},
+    "ahorramas": {"cmd": ["ahorramas/scraper.py"], "timeout": 1200},
     "alimerka":  {"cmd": ["alimerka/scraper.py", "--all"], "timeout": 600},
     "lidl":      {"cmd": ["lidl/scraper.py"], "timeout": 600},
     "lidl_flyers": {"cmd": ["lidl/flyers.py", "--daily"], "timeout": 900},
