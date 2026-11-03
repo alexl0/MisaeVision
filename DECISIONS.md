@@ -19,6 +19,21 @@
 - SPAR es una franquicia: esto cubre **Gran Canaria**. Las demás regionales
   (Sureste → `tienda.upper.es`, Comerzzia/Liferay) son sitios y plataformas distintos.
 
+### Ofertas caducadas y precio actual
+- La API elegía siempre la última fila de `prices`, aunque su `promotion_end`
+  hubiera vencido → una oferta vieja se mostraba como precio actual.
+- Nuevo `CURRENT_PRICE_ORDER`: primero filas con promo vigente o sin promo,
+  luego la más reciente; si todas vencieron se usa la última (mejor que nada).
+- Aplicado en `search`, detalle + alternativas, `cart/optimize`, matchings y listas.
+- `is_promotion` usa `>= CURRENT_DATE` (el día de fin sigue siendo válido).
+
+### Unidades desde el nombre (backfill)
+- `_backfill/units_from_name.py`: rellena `products.unit` y el `unit_price` del
+  último precio cuando el nombre indica tamaño de forma fiable.
+- Guardas: exige cantidad en kg/l o “N uds”; descarta “peso recomendado”,
+  “máximo”, “talla”… Resultado: **483 productos** con unidad y €/kg·l·ud.
+- Se mantiene como herramienta puntual: los scrapers ya envían la unidad.
+
 ## 2026-11-03 — Varias listas, helper de unidades y matcher incremental
 
 ### Varias listas por usuario (“Mis listas”)

@@ -21,7 +21,9 @@ Priorities: **P1** (bloqueante/usabilidad crítica), **P2** (importante), **P3**
 - [x] Parser de unidades compartido: `resolve_unit_price()` en `lib/unit_price.py` (web vs nombre); Alimerka lo usa.
 - [x] **Varias listas por usuario** (“Mis listas”): crear/abrir/renombrar/eliminar, copiar enlace, lista activa visible en la cesta. E2E en dev y prod.
 - [x] **SPAR Gran Canaria**: scraper GraphQL (TisaOne), 5.157 productos, 93 % con unidad, 0 errores (~86 s). En prod.
-- [ ] Matcher: run incremental en prod (jul 2026) para los ~37 k sin grupo; al terminar, medir precisión y cobertura.
+- [x] **Ofertas caducadas**: `CURRENT_PRICE_ORDER` en la API; no se usa como precio actual una fila con `promotion_end` vencido si hay otra válida.
+- [x] **Unidades desde el nombre**: `_backfill/units_from_name.py` (483 productos con unidad y €/kg·l·ud. en prod); guardas contra “peso recomendado 15 kg”.
+- [ ] **Matcher v2**: `matcher/verify.py` (pares trigram + juez LLM con guarda de tamaño, tabla `product_matchings_v2`). Run lanzada en prod; falta evaluar (`check_quality.py`) y hacer el swap.
 
 | # | Objetivo | Prioridad | Estado |
 |---|---|---|---|
