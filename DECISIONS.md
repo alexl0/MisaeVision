@@ -1,5 +1,37 @@
 # Project Decisions
 
+## 2026-11-03 — Scheduler WAF, auditoría de datos y diseño de listas
+
+### Scheduler WAF (Alcampo) — implementado
+- `lib/waf.py` + `alcampo/scraper.py`: checkpoint, backoff adaptativo, caché de categorías, prioridad de ofertas y `--status`.
+- Medición real: **~9,5 peticiones/hora** (el WAF es más agresivo y adaptativo que la primera medición de 3/5 min). 10 h → 95 categorías; ciclo completo ~1,5 días. **Ofertas a diario**.
+- `run_all.py` soporta scrapers WAF (`waf: true`, `--waf-runtime` 9 h, `--waf-max-requests`); **un solo timer**.
+- **Paginación aparcada**: la página SSR trae 284 IDs pero solo 50 detalles; el resto exige una API interna (`nextPageToken`, `/api/product-listing-pages`) detrás del mismo WAF. Se acepta **50/categoría** + ofertas completas. Reescalar paginación no compensa (~2.000 peticiones → semanas).
+- **Bonpreu**: misma plataforma/WAF; adaptar el scheduler cuando Alcampo lleve ~1 semana estable. Regional, prioridad baja.
+
+### Auditoría de datos (dev)
+- BD: **122 MB** (antes 1.088 MB); `prices` 176.442 filas; **0 duplicados de clave completa** (el trigger funciona).
+- Unidades canónicas: kg 42.288, l 26.917, ud. 13.892; vacías 10.688, NULL 3.563.
+- **Inconsistencia detectada**: 9.160 precios de Alcampo con `unit_price` pero `products.unit` vacío (Gadisline 2.876, Bonpreu 2.365, Lidl 820, Eroski 697, Familia 150, Alimerka 146). **Regla propuesta**: si no hay unidad, no exponer `unit_price` (o derivarla); `unit_price_source='none'`.
+- Extremos: iPhone 89.800 €/kg, maquillaje 24.142 €/kg → ruido no alimentario; filtrar categorías no-food.
+- Mercadona: impecable (todas las unidades, 9.170 precios `web`).
+
+### Listas compartidas (diseño acordado)
+- **Servidor con token de capacidad** de 128 bits; en BD se guarda SHA-256; URL `/l/<token>`; **sin cuentas**.
+- Local-first en **IndexedDB**; lista compartida en servidor.
+- **Polling cada 10 s** con `?since=` y pausa al ocultar la pestaña; **SSE** anotado para futuro si escala.
+- **Sin contraseña**: el token es el secreto.
+- **Expiración 90 días**, reiniciada con cada actualización.
+- **Sin export/import**: el enlace es la llave de recuperación (avisar en la UI).
+- Nombres de dispositivo opcionales para listas compartidas (>2 personas).
+- Futuro: QR (prioridad baja), PWA/offline, alertas de precio. **Descartado**: escáner de barras, reportes de comunidad, multi-idioma.
+
+### Repo privado de scrapers
+- Se mantiene **privado** para no revelar técnicas y que las cadenas no las corrijan. Tradeoff: menos contribución comunitaria; el repo público documenta arquitectura e interfaz, pero los scrapers concretos no se publican.
+
+### Base de datos
+- **PostgreSQL** (no MySQL). `pg_trgm` + GIN para búsqueda de productos como optimización futura. Elasticsearch no aporta para este caso.
+
 ## 2026-11-02 — Replanificación: entornos, historial de precios, scrapers
 
 ### Producción = PC local (confirmado)

@@ -41,17 +41,28 @@ Priorities: **P1** (bloqueante/usabilidad crítica), **P2** (importante), **P3**
 
 ### Tareas P1 — Scrapers caídos (repo privado)
 - [x] **aldi**: reescrito con el JSON de Next.js (`__NEXT_DATA__`); 310 ofertas, sin Playwright.
-- [ ] alcampo: AWS WAF (~4/336 categorías) → rotación + checkpoint + prioridad de ofertas.
-- [ ] bonpreu: AWS WAF (~3 categorías/día) → depriorizar (regional) o rotación.
-- [ ] lidl_vision: `OPENROUTER_API_KEY` 401.
+- [x] **alcampo**: scheduler WAF (`lib/waf.py` + checkpoint + backoff + prioridad de ofertas). ~9,5 peticiones/h; ciclo ~1,5 días. Corriendo en dev.
+- [x] **run_all.py**: soporte de scrapers WAF (`waf: true`, `--waf-runtime`, `--waf-max-requests`); un solo timer.
+- [ ] alcampo: paginación (50/categoría por ahora; API interna tras WAF). **Aparcado**.
+- [ ] bonpreu: adaptar el scheduler cuando Alcampo lleve ~1 semana estable (misma plataforma/WAF).
+- [ ] lidl_vision: `OPENROUTER_API_KEY` 401 (usuario; no urgente).
 - [ ] eroski/familia: revisar duplicación de filas y duración.
-- [ ] Estudio de fuentes para Carrefour/DIA/Consum: ver `DATA_SOURCES.md`.
+- [ ] nuevas cadenas: probe de Consum/SPAR/Froiz (spike de viabilidad).
+- [ ] Carrefour/DIA: spike de app móvil (requiere al usuario + emulador). Más adelante.
+
+### Tareas P1 — Auditoría de datos (hecha 2026-11-03)
+- [x] Auditoría dev: 122 MB, 176k precios, 0 duplicados de clave completa, unidades canónicas.
+- [ ] **Corregir `unit_price` sin unidad**: 9.160 Alcampo, 2.876 Gadisline, 2.365 Bonpreu, 820 Lidl, 697 Eroski... Regla: si no hay unidad, no exponer `unit_price`.
+- [ ] Filtrar ruido no-food que genera €/kg absurdos (iPhone 89.800 €/kg, maquillaje 24.142 €/kg).
+- [ ] Futuro: índice `pg_trgm` + GIN para búsqueda de productos.
 
 ### Tareas P2 — Listas compartidas
-- [ ] Diseño BD (lists / list_items / list_members) — ver ROADMAP §5.
-- [ ] Endpoints API + polling.
-- [ ] UI "Mis listas" + compartir por URL.
-- [ ] Rate limit + cron de limpieza.
+- [x] Diseño acordado (ver DECISIONS 2026-11-03): token de capacidad 128 bits (hash en BD), sin cuentas, polling 10 s con `?since=`, 90 días reiniciables, sin contraseña, IndexedDB local.
+- [ ] Tabla `lists` + `list_items` (tombstones, LWW por ítem).
+- [ ] Endpoints: crear lista, obtener por token, upsert/borrar ítem, polling `?since=`.
+- [ ] UI "Mis listas" + copiar enlace + nombres de dispositivo opcionales.
+- [ ] Rate limit de creación + cron de expiración (90 días).
+- [ ] Futuro: SSE, QR (baja prioridad), PWA/offline.
 
 ---
 

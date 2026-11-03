@@ -233,11 +233,13 @@ Pendiente de la otra línea de trabajo:
 
 ## 9. Progreso
 
-- ✅ **P0 separación de entornos** (2026-11-02):
-  - `MISAE_DB_DSN` con fallback en `main.py`, `group_tree.py` y los 17 ficheros del repo privado.
-  - BD `misaevision_dev` creada como copia de prod (96.550 productos).
-  - `scripts/dev-db-refresh.sh`, `scripts/dev-api.sh`, `scripts/dev-frontend.sh`.
-  - `vite.config.js` con `VITE_API_TARGET`.
-  - Documentado en `SETUP.md` §2b y `README.md`.
-  - Verificado: prod `:8000` intacto, dev `:8001` sirve datos de `misaevision_dev`.
-- ⏭️ Siguiente: **P1 historial de precios** (migración + `last_seen_at` + helper + gráfica).
+- ✅ **P0 separación de entornos** (2026-11-02).
+- ✅ **P1 historial de precios** en dev: migración 3,35 M → 173 k filas (−94,8 %), trigger change-only, gráfica. Pendiente: aplicar a prod.
+- ✅ **Aldi arreglado**: JSON de Next.js, 310 ofertas, sin Playwright.
+- ✅ **Alcampo: scheduler WAF** con checkpoint, backoff y prioridad de ofertas. ~9,5 peticiones/h; ciclo ~1,5 días; ofertas a diario. `run_all.py` adaptado (un solo timer).
+- ✅ **Auditoría de datos** (dev): 122 MB, 0 duplicados de clave completa, unidades canónicas. Pendiente: coherencia `unit_price` sin unidad (9.160 en Alcampo) y ruido no-food.
+- ⏸️ **Paginación Alcampo**: aparcada (API interna tras WAF; 50/categoría por ahora).
+- ⏳ **Bonpreu**: adaptar scheduler cuando Alcampo lleve ~1 semana estable.
+- 📝 **Listas compartidas**: diseño acordado (token de capacidad, polling, 90 días). Implementación pendiente.
+- 🔎 **Nuevas cadenas**: probar Consum/SPAR/Froiz (spike de viabilidad).
+- ⏭️ Siguiente: implementar listas compartidas + corregir `unit_price` sin unidad.
