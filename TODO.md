@@ -48,6 +48,7 @@ Priorities: **P1** (bloqueante/usabilidad crítica), **P2** (importante), **P3**
 - [ ] lidl_vision: `OPENROUTER_API_KEY` 401 (usuario; no urgente).
 - [ ] eroski/familia: revisar duplicación de filas y duración.
 - [ ] nuevas cadenas: probe de Consum/SPAR/Froiz (spike de viabilidad).
+  - Probe inicial: **Consum** prometedora (`tienda.consum.es/consum/` 200, con precios); Froiz/SPAR requieren localizar su tienda online (los enlaces salen a redes sociales). Siguiente: spike de Consum.
 - [ ] Carrefour/DIA: spike de app móvil (requiere al usuario + emulador). Más adelante.
 
 ### Tareas P1 — Auditoría de datos (hecha 2026-11-03)
@@ -55,6 +56,7 @@ Priorities: **P1** (bloqueante/usabilidad crítica), **P2** (importante), **P3**
 - [x] **Corregir `unit_price` sin unidad (dev)**: causa en el INSERT de Alcampo (`price` como `unit_price`); limpieza `_backfill/unit_price_cleanup.py` (516 derivados, 12.301 anulados); trigger guard (sin unidad → unit_price NULL); frontend no muestra €/kg sin unidad. Re-audit: 0 filas.
 - [ ] Aplicar la limpieza y el trigger guard a **producción** cuando se migre (el trigger ya está en `schema.sql`/migración).
 - [ ] Filtrar ruido no-food que genera €/kg absurdos (iPhone 89.800 €/kg, maquillaje 24.142 €/kg).
+- [ ] Mejorar `parse_unit_label`/`parse_quantity` para pesos en medio del nombre ("1 Bloque 500G Colores...") — hoy solo detecta la unidad al final.
 - [ ] Futuro: índice `pg_trgm` + GIN para búsqueda de productos.
 
 ### Tareas P2 — Listas compartidas
