@@ -24,6 +24,9 @@ def db():
     return psycopg2.connect(DB_DSN)
 
 
+_stats_cache = {"ts": 0.0, "data": None}
+
+
 @app.get("/api/search")
 def search(
     q: str = Query(default="", min_length=0),
@@ -386,6 +389,8 @@ def list_supermarkets():
 
 @app.get("/api/stats")
 def get_stats():
+    if _stats_cache["data"] is not None and (time.time() - _stats_cache["ts"]) < 600:
+        return _stats_cache["data"]
     conn = db()
     try:
         cur = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
@@ -451,7 +456,10 @@ def get_stats():
 
             by_store.append(info)
 
-        return {"total": total, "by_store": by_store}
+        result = {"total": total, "by_store": by_store}
+        _stats_cache["ts"] = time.time()
+        _stats_cache["data"] = result
+        return result
     finally:
         conn.close()
 

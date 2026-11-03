@@ -150,9 +150,10 @@
     <button
       class="sort-btn"
       class:active={filters.sort_by === 'unit_price'}
+      title="Ordenar por precio por kg o litro (los €/ud. van al final)"
       onclick={() => handleSort('unit_price')}
     >
-      €/kg{filters.sort_by === 'unit_price' ? (filters.sort_order === 'asc' ? ' ↑' : ' ↓') : ''}
+      €/kg·l{filters.sort_by === 'unit_price' ? (filters.sort_order === 'asc' ? ' ↑' : ' ↓') : ''}
     </button>
     <button
       class="sort-btn"
