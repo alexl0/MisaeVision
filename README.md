@@ -2,9 +2,13 @@
 
 Comparador de precios de supermercados open source. El usuario busca productos y arma una lista de la compra; la app encuentra la combinación más barata entre supermercados.
 
-## Estado actual (Junio 2026)
+## Estado actual (Noviembre 2026)
 
-**En desarrollo.** Backend funcional con 23.233 productos de 4 supermercados. Frontend Svelte 5 recién creado (búsqueda, detalle, cesta). Próximo paso: optimizador de cesta + matching semántico entre supermercados.
+**Funcional y en producción** (`misaevision.com`): **141.357 productos de 16 cadenas**.
+Incluye búsqueda con filtros, ficha con precio vigente e historial, ofertas con
+vigencia, cesta optimizada entre supermercados, listas compartidas por enlace
+(sin cuentas) y agrupación de productos equivalentes con verificación por LLM.
+Scrapers diarios, backups automáticos y matcher semanal programados.
 
 ## Stack
 
@@ -14,23 +18,35 @@ Comparador de precios de supermercados open source. El usuario busca productos y
 | Base de datos | PostgreSQL | Concurrente, estándar, probado. |
 | Frontend | Svelte 5 + Vite | MIT. Compila a JS vanilla (sin runtime). Sin vendor lock. |
 | Infra | PC local + Cloudflare Tunnel | Core Ultra 7 + 32GB RAM. Túnel gratuito (Apache 2.0). Sin VPS. |
-| Fuente de datos | Scrapers propios | Mercadona API libre, Alimerka Demandware, Alcampo SSR, Lidl + folletos. |
+| Fuente de datos | Scrapers propios | APIs públicas (Mercadona, Consum, Froiz, SPAR, BM, Hiperdino), SSR (Alcampo, Eroski, Familia, Bonpreu, Ahorramas) y folletos (Lidl). |
 
-## DB actual
+## DB actual (Nov 2026)
 
-| Supermercado | Productos | Método |
-|-------------|-----------|--------|
-| Alcampo | 10.859 | SSR (`__INITIAL_STATE__`) |
-| Alimerka | 7.349 | Demandware (auto-login) |
-| Mercadona | 4.323 | API pública (Algolia) |
-| Lidl | 702 | Homepage SSR + visión Qwen VL en folletos |
-| **Total** | **23.233** | |
+| Cadena | Productos | Método |
+|---|---:|---|
+| Eroski | 27.236 | Apache Tapestry SSR |
+| Alcampo | 19.358 | SSR `__INITIAL_STATE__` + scheduler WAF |
+| Gadisline | 13.121 | Next.js + API de catálogo |
+| Hiperdino | 9.414 | Magento GraphQL |
+| Consum | 9.325 | API REST |
+| Familia | 8.816 | Apache Tapestry SSR |
+| Alimerka | 8.295 | Demandware (auto-login) |
+| BM Supermercados | 8.117 | API JSON |
+| Masymas | 7.750 | SSR |
+| Froiz | 6.387 | EmpathyX |
+| Bon Preu | 6.053 | Next.js + scheduler WAF |
+| Ahorramas | 6.041 | Demandware SSR |
+| SPAR Gran Canaria | 5.157 | GraphQL |
+| Mercadona | 4.912 | API pública (Algolia) |
+| Lidl | 1.065 | SSR + folletos con visión |
+| Aldi | 310 | JSON de ofertas |
+| **Total** | **141.357** | |
 
 ## Arranque rápido
 
 ```bash
 # Backend
-source venv/bin/activate && uvicorn main:app --host 0.0.0.0 --port 8000
+source venv/bin/activate && uvicorn main:app --host 0.0.0.0 --port 8000 --workers 2
 
 # Frontend (desarrollo, hot reload)
 cd frontend && npm run dev
