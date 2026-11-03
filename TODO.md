@@ -7,6 +7,17 @@ Priorities: **P1** (bloqueante/usabilidad crítica), **P2** (importante), **P3**
 
 ## OBJETIVOS ACTUALES (Nov 2026) — orden de trabajo
 
+### Revisión de la app (2026-11-03)
+- [x] `/api/stats` cacheado (4,0 s → 0,08 s).
+- [x] Etiqueta de orden €/kg → €/kg·l.
+- [x] Parser de €/unidad corregido (€/ml, €/g, espacios, miles) + sanity Alimerka.
+- [ ] Alcampo/Bonpreu/Lidl: muchos productos con `last_seen_at` > 30 días (WAF/portada). Esperado; mejorar cobertura.
+- [ ] Alimerka: ~817 productos con `last_seen_at` > 30 días (categorías no re-scrapeadas).
+- [ ] Matchings: 74.998/112.287 productos (67 %); “Recomendados” falta en no emparejados. Futuro run del matcher.
+- [ ] Banner de inicio grande; reducir resolución/peso.
+- [ ] Stats: primera carga ~4 s (el cache ayuda después); valorar lazy-load de categorías.
+- [ ] Extremos de €/kg en formatos pequeños (especias 11-18 g) son legítimos; no tocar.
+
 | # | Objetivo | Prioridad | Estado |
 |---|---|---|---|
 | 1 | **Separar entornos prod/dev** (BD + puertos + DSN env) | P0 | pendiente |

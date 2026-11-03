@@ -51,13 +51,19 @@ if [ "$PROD_N" != "$DEV_N" ]; then
     exit 1
 fi
 
-# La copia trae el esquema de producción. Si la migración de historial de precios
-# está presente en esta rama, re-aplicarla para que dev quede en el modelo nuevo.
-MIG="$ROOT/migrations/2026-11-02_price_history/migrate.py"
-if [ -f "$MIG" ]; then
-    echo "→ Re-aplicando migración de historial de precios en '${DEV_DB}' ..."
-    MISAE_DB_DSN="host=${DB_HOST} dbname=${DEV_DB} user=${DB_USER} password=${PGPASSWORD}" \
-        "$PYTHON" "$MIG" --apply
+# La copia trae el esquema de producción. Si aún no tiene `last_seen_at`,
+# aplicar la migración; si ya viene migrada, no repetirla.
+HAS_LS=$(psql -h "$DB_HOST" -U "$DB_USER" -d "$DEV_DB" -tAc \
+  "SELECT COUNT(*) FROM information_schema.columns WHERE table_name='prices' AND column_name='last_seen_at'")
+if [ "$HAS_LS" != "1" ]; then
+    MIG="$ROOT/migrations/2026-11-02_price_history/migrate.py"
+    if [ -f "$MIG" ]; then
+        echo "→ Migrando historial de precios en '${DEV_DB}' ..."
+        MISAE_DB_DSN="host=${DB_HOST} dbname=${DEV_DB} user=${DB_USER} password=${PGPASSWORD}" \
+            "$PYTHON" "$MIG" --apply
+    fi
+else
+    echo "→ '${DEV_DB}' ya tiene last_seen_at; no se re-migra"
 fi
 
 echo "✓ '${DEV_DB}' lista (copia de '${PROD_DB}', ${DEV_N} productos). Dump en ${DUMP}"
