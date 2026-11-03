@@ -34,6 +34,16 @@
   “máximo”, “talla”… Resultado: **483 productos** con unidad y €/kg·l·ud.
 - Se mantiene como herramienta puntual: los scrapers ya envían la unidad.
 
+### Matcher v2: resultado y swap
+- Run completa: 198.882 pares, 4.958 llamadas (~1,5 h con 4 workers, DeepSeek 4.1 Flash).
+- **88,3 %** de grupos multi-cadena intercambiables (auditoría de 60); la v1 daba **35 %**.
+- 54.835 productos en 18.929 grupos; 99,6 % multi-cadena; sin grupos gigantes (7 omitidos >60).
+- Cobertura 46,6 % (antes 65,6 %, pero con grupos incorrectos). Se acepta el trade-off:
+  mejor sin alternativa que con una equivocada.
+- Swap atómico a `product_matchings`; copia de la v1 en `product_matchings_backup`.
+- Lección: el juez de calidad debe declarar la marca irrelevante; si no, penaliza
+  marcas y subestima la precisión (73,3 % vs 88,3 % real).
+
 ### Ofertas en la UI y backups automáticos
 - La ficha de producto no mostraba el precio actual (solo el historial) y la
   vigencia de la oferta solo salía en un tooltip. Ahora:
