@@ -1,5 +1,16 @@
 # Project Decisions
 
+## 2026-11-03 — Migración a producción (hecha)
+
+- **Backup**: `backups/misaevision_20261103_1258.dump` (200 MB comprimido).
+- **Historial de precios**: 3.409.204 → 174.233 filas (−94,9 %), 0 discrepancias; trigger change-only + guarda de unidad.
+- **Unidades**: 516 derivadas, 11.935 `unit_price` anulados; **0 con unidad vacía**.
+- **Listas**: tablas `lists`/`list_items` creadas en prod; API y frontend nuevos sirviendo en `misaevision.com`.
+- **Consum** (9.325) y **Froiz** (6.387) poblados en prod: **112.287 productos / 189.945 precios / 157 MB**.
+- Dev sigue separado (`misaevision_dev`, `:8001`, `:5173`); el scheduler de Alcampo corre en dev.
+- El **timer diario** de prod usa ya el pipeline nuevo (incluye WAF Alcampo con `waf: true`).
+- **Rollback**: restaurar el dump (`dropdb/createdb/pg_restore`) y volver a `main` anterior si hiciera falta.
+
 ## 2026-11-03 — Scheduler WAF, auditoría de datos y diseño de listas
 
 ### Scheduler WAF (Alcampo) — implementado

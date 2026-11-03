@@ -233,6 +233,7 @@ Pendiente de la otra línea de trabajo:
 
 ## 9. Progreso
 
+- ✅ **Migración a producción (2026-11-03)**: historial 3,41 M → 174 k filas; unidades limpias; listas en prod; Consum + Froiz poblados; `misaevision.com` con el build nuevo. Backup previo guardado.
 - ✅ **P0 separación de entornos** (2026-11-02).
 - ✅ **P1 historial de precios** en dev: migración 3,35 M → 173 k filas (−94,8 %), trigger change-only, gráfica. Pendiente: aplicar a prod.
 - ✅ **Aldi arreglado**: JSON de Next.js, 310 ofertas, sin Playwright.
