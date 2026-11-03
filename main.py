@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """FastAPI backend for MisaeVision"""
-from fastapi import FastAPI, Query, Body, HTTPException, Request
+from fastapi import FastAPI, Query, Body, HTTPException, Request, Response
 from typing import Any
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-import psycopg2, psycopg2.extras, os, hashlib, secrets, time
+import psycopg2, psycopg2.extras, os, hashlib, secrets, time, threading, json
+from psycopg2 import pool as pgpool
 from collections import defaultdict, deque
 
 DB_DSN = os.environ.get(
@@ -22,6 +23,10 @@ CURRENT_PRICE_ORDER = (
     "pr.captured_at DESC"
 )
 
+# Normalized text expression backed by the pg_trgm index
+# (idx_products_name_norm_trgm). Use NORM.format("column") in SQL.
+NORM = "immutable_unaccent(lower({}))"
+
 app = FastAPI(title="MisaeVision API", version="0.1")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
@@ -29,11 +34,48 @@ if os.path.isdir(STATIC_DIR):
     app.mount("/api/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 
+# ── Connection pool ───────────────────────────────────────────────────────
+# One connection per request was fine for low traffic, but opening/closing a
+# TCP+auth connection per query caps throughput and can exhaust PostgreSQL's
+# max_connections under bursts. The wrapper returns the connection to the pool
+# on close() so every existing `conn.close()` keeps working.
+_pool = None
+try:
+    _pool = pgpool.ThreadedConnectionPool(2, 30, DB_DSN)
+except Exception as e:  # DB down at startup: fall back to direct connections
+    print(f"WARN: no se pudo crear el pool ({e}); usando conexiones directas")
+
+
+class _PooledConn:
+    def __init__(self, conn):
+        self._conn = conn
+
+    def __getattr__(self, item):
+        return getattr(self._conn, item)
+
+    def close(self):
+        conn, self._conn = self._conn, None
+        if conn is None:
+            return
+        try:
+            _pool.putconn(conn, close=bool(conn.closed))
+        except Exception:
+            try:
+                conn.close()
+            except Exception:
+                pass
+
+
 def db():
-    return psycopg2.connect(DB_DSN)
+    if _pool is None:
+        return psycopg2.connect(DB_DSN)
+    try:
+        return _PooledConn(_pool.getconn())
+    except pgpool.PoolError:
+        return psycopg2.connect(DB_DSN)
 
 
-_stats_cache = {"ts": 0.0, "data": None}
+_stats_cache = {"ts": 0.0, "data": None, "json": b""}
 
 
 @app.get("/api/search")
@@ -59,9 +101,14 @@ def search(
         normalized = re.sub(r'[-/\\_()+.,;:!?"\'«»]+', ' ', q)
         words = [w for w in normalized.split() if w]
         for word in words:
-            like = f"%{word}%"
+            like = f"%{word.lower()}%"
+            # Normalized expression so the pg_trgm GIN index on
+            # immutable_unaccent(lower(name)) is used (unaccent ILIKE was a
+            # full scan: ~90 ms vs ~13 ms per word).
             conditions.append(
-                "(unaccent(p.name) ILIKE unaccent(%s) OR unaccent(p.brand) ILIKE unaccent(%s) OR unaccent(p.supermarket) ILIKE unaccent(%s))"
+                f"({NORM.format('p.name')} LIKE {NORM.format('%s')} "
+                f"OR {NORM.format('p.brand')} LIKE {NORM.format('%s')} "
+                f"OR {NORM.format('p.supermarket')} LIKE {NORM.format('%s')})"
             )
             params.extend([like, like, like])
 
@@ -73,8 +120,8 @@ def search(
             params.extend(supers)
 
     if brand:
-        conditions.append("p.brand ILIKE %s")
-        params.append(f"%{brand}%")
+        conditions.append(f"{NORM.format('p.brand')} LIKE {NORM.format('%s')}")
+        params.append(f"%{brand.lower()}%")
 
     def is_uuid(s):
         try:
@@ -100,8 +147,8 @@ def search(
             params.append(category_id)
 
     if category_name:
-        conditions.append("p.category_name ILIKE %s")
-        params.append(category_name)
+        conditions.append(f"{NORM.format('p.category_name')} LIKE {NORM.format('%s')}")
+        params.append(category_name.lower())
 
     group_param = None
     if group:
@@ -143,20 +190,20 @@ def search(
     total_count = cur.fetchone()["count"]
 
     query = f"""
-    WITH lp AS (
-        SELECT DISTINCT ON (pr.product_id) pr.product_id, pr.price, pr.old_price, pr.unit_price, pr.unit_price_source,
-               s.chain, pr.promotion_start, pr.promotion_end, pr.is_promotion, pr.last_seen_at
-        FROM prices pr
-        JOIN stores s ON pr.store_id = s.id
-        ORDER BY pr.product_id, {CURRENT_PRICE_ORDER}
-    )
     SELECT p.id, p.name, p.brand, p.category_name, p.category_id, p.unit, p.thumbnail_url, p.source_url,
            p.supermarket, p.source, lp.price, lp.old_price, lp.unit_price, lp.unit_price_source, lp.chain,
            lp.is_promotion AND (lp.promotion_end IS NULL OR lp.promotion_end >= CURRENT_DATE) AS is_promotion,
            lp.promotion_start, lp.promotion_end, lp.last_seen_at,
            (SELECT group_name FROM product_matchings pm WHERE pm.product_id = p.id LIMIT 1) as match_group
     FROM products p
-    LEFT JOIN lp ON lp.product_id = p.id
+    LEFT JOIN LATERAL (
+        SELECT pr.price, pr.old_price, pr.unit_price, pr.unit_price_source, s.chain,
+               pr.promotion_start, pr.promotion_end, pr.is_promotion, pr.last_seen_at
+        FROM prices pr JOIN stores s ON s.id = pr.store_id
+        WHERE pr.product_id = p.id
+        ORDER BY {CURRENT_PRICE_ORDER}
+        LIMIT 1
+    ) lp ON true
     WHERE {where}
     ORDER BY {sort_col} {dir} {nulls}, p.id
     LIMIT %s OFFSET %s
@@ -410,10 +457,22 @@ def list_supermarkets():
     return {"supermarkets": [{"name": r["supermarket"], "count": r["product_count"]} for r in rows]}
 
 
-@app.get("/api/stats")
-def get_stats():
-    if _stats_cache["data"] is not None and (time.time() - _stats_cache["ts"]) < 600:
-        return _stats_cache["data"]
+_stats_lock = threading.Lock()
+
+
+@app.on_event("startup")
+def _warm_stats():
+    """Precompute /api/stats in the background so the first visitor after a
+    restart doesn't wait ~4 s."""
+    def _go():
+        try:
+            _compute_stats()
+        except Exception as e:
+            print(f"WARN: no se pudo precalcular stats: {e}")
+    threading.Thread(target=_go, daemon=True).start()
+
+
+def _compute_stats():
     conn = db()
     try:
         cur = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
@@ -482,9 +541,40 @@ def get_stats():
         result = {"total": total, "by_store": by_store}
         _stats_cache["ts"] = time.time()
         _stats_cache["data"] = result
+        # Pre-serialize: the payload is ~1 MB and encoding it per request cost
+        # ~85 ms (and serialized on the GIL). Cache the bytes instead.
+        _stats_cache["json"] = json.dumps(result, ensure_ascii=False,
+                                          default=str).encode()
         return result
     finally:
         conn.close()
+
+
+@app.get("/api/stats")
+def get_stats():
+    """Cached stats with stale-while-revalidate: one request refreshes, the
+    rest keep serving the previous snapshot instead of stampeding the DB."""
+    now = time.time()
+    data = _stats_cache["data"]
+    if data is not None and (now - _stats_cache["ts"]) < 600:
+        return Response(_stats_cache["json"], media_type="application/json",
+                        headers={"Cache-Control": "public, max-age=60"})
+    if data is not None:
+        # Stale: return it now and refresh once in the background.
+        if _stats_lock.acquire(blocking=False):
+            def _bg():
+                try:
+                    _compute_stats()
+                finally:
+                    _stats_lock.release()
+            threading.Thread(target=_bg, daemon=True).start()
+        return Response(_stats_cache["json"], media_type="application/json",
+                        headers={"Cache-Control": "public, max-age=60"})
+    with _stats_lock:
+        if _stats_cache["data"] is not None:
+            return Response(_stats_cache["json"], media_type="application/json")
+        _compute_stats()
+        return Response(_stats_cache["json"], media_type="application/json")
 
 
 @app.post("/api/cart/optimize")

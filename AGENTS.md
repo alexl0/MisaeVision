@@ -104,7 +104,7 @@ This session (free) is the one running now from `MisaeVision/`.
 ```bash
 # Backend
 source venv/bin/activate
-uvicorn main:app --host 0.0.0.0 --port 8000
+uvicorn main:app --host 0.0.0.0 --port 8000 --workers 2
 
 # Frontend dev (separate terminal)
 cd frontend && npm run dev

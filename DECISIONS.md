@@ -34,6 +34,27 @@
   “máximo”, “talla”… Resultado: **483 productos** con unidad y €/kg·l·ud.
 - Se mantiene como herramienta puntual: los scrapers ya envían la unidad.
 
+### Rendimiento y prueba de carga (2026-11-04)
+- `/api/search` usaba `unaccent(...) ILIKE` (scan completo, ~90 ms/palabra) y una
+  CTE `DISTINCT ON` sobre toda `prices` (~250 ms). Ahora:
+  - condiciones con `immutable_unaccent(lower(col)) LIKE` → índice GIN trigram;
+  - precios con `LATERAL` por producto en vez de la CTE global;
+  - índices trigram en `name`, `brand` y `supermarket` (el `OR` necesita los tres).
+- `/api/stats` devolvía 1,07 MB y se reserializaba en cada request (~85 ms, GIL).
+  Ahora se cachea el JSON ya codificado, con `stale-while-revalidate` y
+  precalentado al arrancar (`startup`), y `Cache-Control: max-age=60`.
+- **Pool de conexiones** `ThreadedConnectionPool(2, 30)` con wrapper que devuelve
+  la conexión al pool en `close()`; fallback a conexión directa si el pool falla.
+- uvicorn con **2 workers** en prod.
+- Antes/después (25 concurrentes, 300 peticiones):
+
+| Endpoint | antes | después |
+|---|---:|---:|
+| search | 12 rps / 1,6 s p50 | **153-282 rps / 79-154 ms** |
+| detalle | 108 rps / 203 ms | **160 rps / 145 ms** |
+| stats | 7 rps / 1,7 s | **266 rps / 79 ms** |
+| health | 654 rps | 685 rps |
+
 ### Matcher v2: resultado y swap
 - Run completa: 198.882 pares, 4.958 llamadas (~1,5 h con 4 workers, DeepSeek 4.1 Flash).
 - **88,3 %** de grupos multi-cadena intercambiables (auditoría de 60); la v1 daba **35 %**.
