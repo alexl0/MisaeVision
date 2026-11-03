@@ -9,7 +9,9 @@ const apiTarget = process.env.VITE_API_TARGET || 'http://localhost:8000'
 
 export default defineConfig({
   plugins: [svelte()],
-  base: '',
+  // Rutas absolutas: el SPA también se sirve en /l/<token>; con rutas
+  // relativas el navegador pediría /l/assets/... y recibiría index.html.
+  base: '/',
   build: {
     outDir: 'static',
     emptyOutDir: true,
