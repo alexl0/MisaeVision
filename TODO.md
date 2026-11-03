@@ -17,6 +17,9 @@ Priorities: **P1** (bloqueante/usabilidad crítica), **P2** (importante), **P3**
 - [ ] Banner de inicio grande; reducir resolución/peso.
 - [ ] Stats: primera carga ~4 s (el cache ayuda después); valorar lazy-load de categorías.
 - [ ] Extremos de €/kg en formatos pequeños (especias 11-18 g) son legítimos; no tocar.
+- [x] Enlace compartido `/l/<token>`: `base: '/'` en Vite (rutas absolutas); arreglado el error MIME. Desplegado y probado en prod.
+- [x] Parser de unidades compartido: `resolve_unit_price()` en `lib/unit_price.py` (web vs nombre); Alimerka lo usa.
+- [ ] Matcher: estudio en `MisaeVision-scrapers/MATCHER.md`. Deriva código/BD, grupos gruesos, ~37 % sin alternativas, Consum/Froiz 0 %. Pendiente decidir A (incremental) / B (tags).
 
 | # | Objetivo | Prioridad | Estado |
 |---|---|---|---|
