@@ -24,6 +24,7 @@ Priorities: **P1** (bloqueante/usabilidad crítica), **P2** (importante), **P3**
 - [x] **Ofertas caducadas**: `CURRENT_PRICE_ORDER` en la API; no se usa como precio actual una fila con `promotion_end` vencido si hay otra válida.
 - [x] **Unidades desde el nombre**: `_backfill/units_from_name.py` (483 productos con unidad y €/kg·l·ud. en prod); guardas contra “peso recomendado 15 kg”.
 - [ ] **Matcher v2**: `matcher/verify.py` (pares trigram + juez LLM con guarda de tamaño, tabla `product_matchings_v2`). Run lanzada en prod; falta evaluar (`check_quality.py`) y hacer el swap.
+- [x] **Operación diaria**: `EnvironmentFile` con las claves en el servicio systemd (Lidl Vision daba 401); Alcampo y Aldi ya usan el código nuevo; **Bonpreu** pasa al scheduler WAF (AWS challenge 202).
 
 | # | Objetivo | Prioridad | Estado |
 |---|---|---|---|

@@ -34,6 +34,16 @@
   “máximo”, “talla”… Resultado: **483 productos** con unidad y €/kg·l·ud.
 - Se mantiene como herramienta puntual: los scrapers ya envían la unidad.
 
+### Operación diaria (2026-11-04)
+- El servicio systemd no tenía las claves → `lidl_vision` daba 401. Se añade
+  `EnvironmentFile=%h/.config/misaevision/env` (600) y se recarga systemd.
+- Alcampo y Aldi fallaban en la run diaria porque usaban **código viejo**
+  (Playwright/SSR); el código nuevo ya está desplegado y probado:
+  Aldi 310 ofertas, Alcampo scheduler con checkpoint.
+- **Bonpreu** devolvía `202` vacío (`x-amzn-waf-action: challenge`) en 146/150
+  categorías. Pasa al scheduler WAF compartido: checkpoint, backoff, prioridad
+  de ofertas y ciclo nuevo al completar. `run_all.py` lo marca `waf: true`.
+
 ## 2026-11-03 — Varias listas, helper de unidades y matcher incremental
 
 ### Varias listas por usuario (“Mis listas”)
