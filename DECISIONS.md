@@ -9,6 +9,12 @@
 - **Paginación aparcada**: la página SSR trae 284 IDs pero solo 50 detalles; el resto exige una API interna (`nextPageToken`, `/api/product-listing-pages`) detrás del mismo WAF. Se acepta **50/categoría** + ofertas completas. Reescalar paginación no compensa (~2.000 peticiones → semanas).
 - **Bonpreu**: misma plataforma/WAF; adaptar el scheduler cuando Alcampo lleve ~1 semana estable. Regional, prioridad baja.
 
+### Consum añadido (API REST)
+- `tienda.consum.es` es una SPA Angular con Incapsula; su API REST (`/api/rest/V1.0/catalog/product`) responde con `requests` tras obtener las cookies del homepage.
+- **9.325 productos, 978 ofertas**, €/kg-€/l-€/ud. ya calculados (`unitPriceUnitType`), en **~2,6 min**. Sin WAF ni CAPTCHA.
+- Scraper `consum/scraper.py` + entrada en `run_all.py` (timeout 900 s).
+- Primera cadena grande no-Mercadona con API limpia; sube la cobertura nacional.
+
 ### Auditoría de datos (dev)
 - BD: **122 MB** (antes 1.088 MB); `prices` 176.442 filas; **0 duplicados de clave completa** (el trigger funciona).
 - Unidades canónicas: kg 42.288, l 26.917, ud. 13.892; vacías 10.688, NULL 3.563.

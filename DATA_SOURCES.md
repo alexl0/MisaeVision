@@ -26,12 +26,17 @@ Bonpreu 2,5 % (8ª). En Cataluña Bonpreu sube a ~9-14 %.
 | **Bonpreu** | 2,5 % | ⚠️ ~3 categorías/día | **AWS WAF** |
 | **Carrefour** | 9,2 % | ❌ bloqueado | **Cloudflare Turnstile** (EmpathyX) |
 | **DIA** | 3,7 % | ❌ bloqueado | **Akamai Bot Manager** |
-| Consum | 3,5 % | ❌ bloqueado | **Incapsula/Imperva** |
+| **Consum** | 3,5 % | ✅ **API REST** (9.325 productos, 2,6 min) | Incapsula (solo cookies del homepage) |
 | Condis | regional | ❌ bloqueado | OAuth2 + EmpathyX |
 | El Corte Inglés | — | ❌ bloqueado | Akamai |
 
 **Conclusión incómoda:** las cadenas que ya funcionan son las fáciles; las que faltan
-(Carrefour, DIA, Consum y en parte Alcampo) son justo las grandes y las mejor protegidas.
+(Carrefour, DIA y en parte Alcampo) son justo las grandes y las mejor protegidas.
+
+> **Consum añadido (2026-11-03)**: su API REST (`/api/rest/V1.0/catalog/product`)
+> responde con `requests` tras obtener las cookies de Incapsula del homepage.
+> 9.325 productos, 978 ofertas, €/kg-€/l-€/ud. ya calculados, en ~2,6 min.
+> Scraper: `consum/scraper.py`. Es la primera cadena grande no-Mercadona con API limpia.
 
 ---
 

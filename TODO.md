@@ -47,8 +47,8 @@ Priorities: **P1** (bloqueante/usabilidad crítica), **P2** (importante), **P3**
 - [ ] bonpreu: adaptar el scheduler cuando Alcampo lleve ~1 semana estable (misma plataforma/WAF).
 - [ ] lidl_vision: `OPENROUTER_API_KEY` 401 (usuario; no urgente).
 - [ ] eroski/familia: revisar duplicación de filas y duración.
-- [ ] nuevas cadenas: probe de Consum/SPAR/Froiz (spike de viabilidad).
-  - Probe inicial: **Consum** prometedora (`tienda.consum.es/consum/` 200, con precios); Froiz/SPAR requieren localizar su tienda online (los enlaces salen a redes sociales). Siguiente: spike de Consum.
+- [x] **consum**: API REST (`/api/rest/V1.0/catalog/product`) con cookies de Incapsula; 9.325 productos, 978 ofertas, €/kg-€/l-€/ud. web, ~2,6 min. Añadido a `run_all.py`.
+- [ ] nuevas cadenas: probe de Froiz/SPAR (Consum ya hecho).
 - [ ] Carrefour/DIA: spike de app móvil (requiere al usuario + emulador). Más adelante.
 
 ### Tareas P1 — Auditoría de datos (hecha 2026-11-03)

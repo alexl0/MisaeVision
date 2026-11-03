@@ -237,7 +237,8 @@ Pendiente de la otra línea de trabajo:
 - ✅ **P1 historial de precios** en dev: migración 3,35 M → 173 k filas (−94,8 %), trigger change-only, gráfica. Pendiente: aplicar a prod.
 - ✅ **Aldi arreglado**: JSON de Next.js, 310 ofertas, sin Playwright.
 - ✅ **Alcampo: scheduler WAF** con checkpoint, backoff y prioridad de ofertas. ~9,5 peticiones/h; ciclo ~1,5 días; ofertas a diario. `run_all.py` adaptado (un solo timer).
-- ✅ **Auditoría de datos** (dev): 122 MB, 0 duplicados de clave completa, unidades canónicas. Pendiente: coherencia `unit_price` sin unidad (9.160 en Alcampo) y ruido no-food.
+- ✅ **Auditoría de datos** (dev): 122 MB, 0 duplicados de clave completa, unidades canónicas. Pendiente: coherencia `unit_price` sin unidad (corregida en dev; trigger guard).
+- ✅ **Consum añadido**: API REST limpia (9.325 productos, 978 ofertas, €/kg-€/l-€/ud. web) en ~2,6 min, sin WAF. Scraper `consum/scraper.py` + `run_all.py`.
 - ⏸️ **Paginación Alcampo**: aparcada (API interna tras WAF; 50/categoría por ahora).
 - ⏳ **Bonpreu**: adaptar scheduler cuando Alcampo lleve ~1 semana estable.
 - 📝 **Listas compartidas**: diseño acordado (token de capacidad, polling, 90 días). Implementación pendiente.
