@@ -26,6 +26,7 @@ Priorities: **P1** (bloqueante/usabilidad crítica), **P2** (importante), **P3**
 - [x] **Matcher v2**: 54.835 productos / 18.929 grupos, **88,3 % precisión** (v1: 35 %), 99,6 % multi-cadena. Swap hecho; v1 en `product_matchings_backup`.
 - [ ] Matcher: subir cobertura (46,6 %) con una 2ª pasada (Jaccard más bajo o candidatos por categoría) y programar una run periódica (p. ej. semanal).
 - [x] **Ahorramas** (Demandware, Madrid): 6.041 productos en ~7 min, 92 % con unidad, 100 % con imagen; en `run_all.py`. Parser: packs, miles, €/KILO y conflicto cápsulas.
+- [x] **BM Supermercados** (Uvesco): API JSON, 8.117 productos en ~6,5 min, 99 % con unidad, 909 ofertas con fechas; en `run_all.py`.
 - [x] **Operación diaria**: `EnvironmentFile` con las claves en el servicio systemd (Lidl Vision daba 401); Alcampo y Aldi ya usan el código nuevo; **Bonpreu** pasa al scheduler WAF (AWS challenge 202).
 - [x] **Backups automáticos**: `scripts/backup-db.sh` + `misaevision-backup.timer` (03:30, retención 14 dumps/30 días, verificado: dump de 29 MB).
 - [ ] **Auditoría de `unit_price`**: caso detectado «Espuma de afeitar aloe vera 300 ml» (0,45 €/l en BD; correcto 4,50). Causa: valor de junio (parser antiguo); el código actual ya calcula 4,5. `_backfill/audit_unit_price.py` añadido (dry-run): 7.089 avisos residuales, sobre todo packs ambiguos y filas antiguas. Pendiente: re-scrape nocturno + revisar residuales y aplicar solo casos de alta confianza.

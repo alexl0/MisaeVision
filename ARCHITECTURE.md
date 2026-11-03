@@ -77,6 +77,7 @@ No Docker for MVP. Direct Python process on Arch.
 | Gadisline | Next.js SSR + catalog API (`/api/v3/catalog/products/search`) | 12,020 | Galicia, no bot protection ✅ |
 | SPAR Gran Canaria | TisaOne GraphQL (`/api/graphql`, sin auth) | 5,157 | Canarias; otras regionales son otros sites |
 | Ahorramas | Salesforce Commerce Cloud (SSR, `?start&sz=100`) | 6,041 | Madrid; sin login |
+| BM Supermercados | API JSON (`/api/rest/V1.0/catalog/product`) | 8,117 | País Vasco/Cantabria/Navarra/La Rioja/Burgos; SPA con API pública |
 | Bon Preu / Esclat | Next.js SSR (`__INITIAL_STATE__`) | 3,280 | Catalan only |
 | Aldi | AEM SSR + Playwright (offers page, 4 date anchors) | 161 | Offers only, no full catalogue |
 | Carrefour | EmpathyX + Cloudflare Turnstile | — | BLOCKED (B2B API key needed) |

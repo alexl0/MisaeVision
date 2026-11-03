@@ -17,6 +17,7 @@
     froiz: '#1565c0',
     spar: '#00a54f',
     ahorramas: '#e30613',
+    bm: '#004b93',
   }
 
   let label = $derived(name.slice(0, 2).toUpperCase())
