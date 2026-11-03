@@ -30,6 +30,7 @@ SCRAPERS = {
     "spar":      {"cmd": ["spar/scraper.py"], "timeout": 600},
     "ahorramas": {"cmd": ["ahorramas/scraper.py"], "timeout": 1200},
     "bm":        {"cmd": ["bm/scraper.py"], "timeout": 1200},
+    "hiperdino": {"cmd": ["hiperdino/scraper.py"], "timeout": 1800},
     "alimerka":  {"cmd": ["alimerka/scraper.py", "--all"], "timeout": 600},
     "lidl":      {"cmd": ["lidl/scraper.py"], "timeout": 600},
     "lidl_flyers": {"cmd": ["lidl/flyers.py", "--daily"], "timeout": 900},
