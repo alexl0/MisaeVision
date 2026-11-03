@@ -221,6 +221,19 @@ def product_detail(
         prices = cur.fetchall()
         p["chain"] = prices[0]["chain"] if prices else p.get("supermarket")
 
+        # Current price: latest row whose promotion is still valid (falls back
+        # to the latest row if every observation is expired).
+        cur.execute(
+            f"""SELECT pr.price, pr.old_price, pr.unit_price, pr.unit_price_source,
+                       pr.is_promotion AND (pr.promotion_end IS NULL OR pr.promotion_end >= CURRENT_DATE) AS is_promotion,
+                       pr.promotion_start, pr.promotion_end, s.chain
+                FROM prices pr JOIN stores s ON pr.store_id = s.id
+                WHERE pr.product_id = %s
+                ORDER BY {CURRENT_PRICE_ORDER} LIMIT 1""",
+            (p["id"],),
+        )
+        current = cur.fetchone()
+
         # Build matches query with filters
         match_conditions = [
             "pm.group_name = (SELECT group_name FROM product_matchings WHERE product_id = %s)",
@@ -293,7 +306,8 @@ def product_detail(
         """, match_params + [matches_limit, matches_offset])
         matches = cur.fetchall()
 
-        return {"product": p, "prices": prices, "matches": matches, "match_total": match_total}
+        return {"product": p, "prices": prices, "current": current,
+                "matches": matches, "match_total": match_total}
     finally:
         conn.close()
 
