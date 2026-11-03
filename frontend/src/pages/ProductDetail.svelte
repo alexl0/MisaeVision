@@ -180,7 +180,7 @@
                   <span class="old-price">{Number(p.old_price).toFixed(2)}€</span>
                 {/if}
                 <span class="price">{Number(p.price).toFixed(2)}€</span>
-                {#if p.unit_price}
+                {#if p.unit_price && product?.unit}
                   <span class="unit-price">{formatUnitPrice(p.unit_price, product?.unit)}</span>
                   <span class="badge badge-up-source badge-{p.unit_price_source || 'unknown'}">{p.unit_price_source === 'web' ? 'Web' : p.unit_price_source === 'calculated' ? 'Calc' : ''}</span>
                 {/if}

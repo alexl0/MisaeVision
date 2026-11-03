@@ -16,10 +16,11 @@ export function formatPrice(val) {
 export function formatUnitPrice(val, unit) {
   if (val == null) return ''
   const label = normalizeUnit(unit)
+  if (!label) return ''
   return `${formatPrice(val)}€/${label}`
 }
 
 function normalizeUnit(unit) {
-  if (!unit) return 'kg'
+  if (!unit) return ''
   return unit.toLowerCase()
 }

@@ -68,7 +68,7 @@
       {#if product.price}
         <span class="price">{Number(product.price).toFixed(2)}€</span>
       {/if}
-      {#if product.unit_price}
+      {#if product.unit_price && product.unit}
         <span class="unit-price">{formatUnitPrice(product.unit_price, product.unit)}</span>
       {/if}
       {#if isPromo}

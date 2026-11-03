@@ -146,7 +146,16 @@ SWAP_SQL = [
 CREATE OR REPLACE FUNCTION prices_change_only() RETURNS trigger AS $$
 DECLARE
     prev RECORD;
+    v_unit VARCHAR(20);
 BEGIN
+    IF NEW.unit_price IS NOT NULL THEN
+        SELECT unit INTO v_unit FROM products WHERE id = NEW.product_id;
+        IF v_unit IS NULL OR v_unit = '' THEN
+            NEW.unit_price := NULL;
+            NEW.unit_price_source := 'none';
+        END IF;
+    END IF;
+
     SELECT id, price, old_price, unit_price, old_unit_price, is_promotion,
            promotion_start, promotion_end
       INTO prev

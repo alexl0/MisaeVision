@@ -12,7 +12,7 @@
 ### Auditoría de datos (dev)
 - BD: **122 MB** (antes 1.088 MB); `prices` 176.442 filas; **0 duplicados de clave completa** (el trigger funciona).
 - Unidades canónicas: kg 42.288, l 26.917, ud. 13.892; vacías 10.688, NULL 3.563.
-- **Inconsistencia detectada**: 9.160 precios de Alcampo con `unit_price` pero `products.unit` vacío (Gadisline 2.876, Bonpreu 2.365, Lidl 820, Eroski 697, Familia 150, Alimerka 146). **Regla propuesta**: si no hay unidad, no exponer `unit_price` (o derivarla); `unit_price_source='none'`.
+- **Inconsistencia corregida (dev)**: 12.817 productos con `unit_price` y sin unidad. Causa raíz: el `INSERT` de Alcampo hacía `unit_price = price` cuando no había unidad, y el frontend asumía `kg`. Fix: (1) el INSERT ya no usa `price` como `unit_price`; (2) `_backfill/unit_price_cleanup.py` deriva la unidad del nombre (516) o anula el `unit_price` (12.301, más 83 posteriores); (3) el trigger `prices_change_only` anula `unit_price` si el producto no tiene unidad (invariante global); (4) el frontend no muestra €/kg si no hay unidad. Re-audit: **0 filas**.
 - Extremos: iPhone 89.800 €/kg, maquillaje 24.142 €/kg → ruido no alimentario; filtrar categorías no-food.
 - Mercadona: impecable (todas las unidades, 9.170 precios `web`).
 

@@ -52,7 +52,8 @@ Priorities: **P1** (bloqueante/usabilidad crítica), **P2** (importante), **P3**
 
 ### Tareas P1 — Auditoría de datos (hecha 2026-11-03)
 - [x] Auditoría dev: 122 MB, 176k precios, 0 duplicados de clave completa, unidades canónicas.
-- [ ] **Corregir `unit_price` sin unidad**: 9.160 Alcampo, 2.876 Gadisline, 2.365 Bonpreu, 820 Lidl, 697 Eroski... Regla: si no hay unidad, no exponer `unit_price`.
+- [x] **Corregir `unit_price` sin unidad (dev)**: causa en el INSERT de Alcampo (`price` como `unit_price`); limpieza `_backfill/unit_price_cleanup.py` (516 derivados, 12.301 anulados); trigger guard (sin unidad → unit_price NULL); frontend no muestra €/kg sin unidad. Re-audit: 0 filas.
+- [ ] Aplicar la limpieza y el trigger guard a **producción** cuando se migre (el trigger ya está en `schema.sql`/migración).
 - [ ] Filtrar ruido no-food que genera €/kg absurdos (iPhone 89.800 €/kg, maquillaje 24.142 €/kg).
 - [ ] Futuro: índice `pg_trgm` + GIN para búsqueda de productos.
 
