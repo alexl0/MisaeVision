@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """FastAPI backend for MisaeVision"""
-from fastapi import FastAPI, Query, Body, HTTPException
+from fastapi import FastAPI, Query, Body, HTTPException, Request
 from typing import Any
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-import psycopg2, psycopg2.extras, os, hashlib, secrets
+import psycopg2, psycopg2.extras, os, hashlib, secrets, time
+from collections import defaultdict, deque
 
 DB_DSN = os.environ.get(
     "MISAE_DB_DSN",
@@ -654,6 +655,27 @@ def health():
 
 # ── Shared shopping lists (capability token, no accounts) ────────────────
 
+_list_creations = defaultdict(deque)  # client ip -> creation timestamps
+
+
+def _client_ip(request: Request) -> str:
+    # Behind Cloudflare Tunnel the real IP is in this header.
+    return (request.headers.get("cf-connecting-ip")
+            or (request.client.host if request.client else "unknown"))
+
+
+def _rate_limit_create(request: Request):
+    """Max 10 lists per IP per hour (in-memory; resets on restart)."""
+    ip = _client_ip(request)
+    now = time.time()
+    q = _list_creations[ip]
+    while q and now - q[0] > 3600:
+        q.popleft()
+    if len(q) >= 10:
+        raise HTTPException(status_code=429, detail="Demasiadas listas creadas; inténtalo más tarde")
+    q.append(now)
+
+
 def _hash_token(token: str) -> bytes:
     return hashlib.sha256(token.encode("utf-8")).digest()
 
@@ -665,7 +687,8 @@ def _touch_list(cur, list_id):
 
 
 @app.post("/api/lists")
-def create_list(body: dict = Body(...)):
+def create_list(request: Request, body: dict = Body(...)):
+    _rate_limit_create(request)
     name = (body.get("name") or "Mi lista")[:120]
     items = body.get("items") or []
     token = secrets.token_urlsafe(24)

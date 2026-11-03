@@ -37,7 +37,8 @@
 - Endpoints: `POST /api/lists`, `GET /api/lists/{token}`, `POST /api/lists/{token}/items`, `DELETE …/items/{product_id}`.
 - Frontend: botón “Compartir lista”, enlace `/l/<token>`, polling cada 10 s (solo con pestaña visible), cambios locales sincronizados, nombre de dispositivo opcional y “Añadido por”.
 - Probado E2E: crear, abrir en otro contexto, editar y ver el cambio a los 10 s, sin errores.
-- Pendiente: varias listas por usuario (“Mis listas”), SSE, rate limit de creación, cron de expiración (limpieza oportunista ya en create).
+- **Rate limit**: máx. 10 listas/hora/IP (en memoria; usa `cf-connecting-ip` detrás del túnel). Probado: la 11ª → 429.
+- Pendiente: varias listas por usuario (“Mis listas”), SSE, cron de expiración (limpieza oportunista ya en create).
 
 ### Repo privado de scrapers
 - Se mantiene **privado** para no revelar técnicas y que las cadenas no las corrijan. Tradeoff: menos contribución comunitaria; el repo público documenta arquitectura e interfaz, pero los scrapers concretos no se publican.

@@ -65,8 +65,9 @@ Priorities: **P1** (bloqueante/usabilidad crítica), **P2** (importante), **P3**
 - [x] Endpoints: crear lista, obtener por token, upsert/borrar ítem.
 - [x] UI: botón “Compartir lista”, enlace `/l/<token>`, polling 10 s, nombre de dispositivo, “Añadido por”.
 - [x] Probado E2E con dos contextos de navegador (crear, unirse, editar, sincronizar).
+- [x] Rate limit de creación: 10 listas/hora/IP (en memoria; `cf-connecting-ip`). 11ª → 429.
 - [ ] Varias listas por usuario (“Mis listas”).
-- [ ] SSE (futuro), rate limit de creación, cron de expiración (limpieza oportunista ya en create).
+- [ ] SSE (futuro), cron de expiración (limpieza oportunista ya en create).
 - [ ] QR (baja prioridad), PWA/offline.
 
 ---
