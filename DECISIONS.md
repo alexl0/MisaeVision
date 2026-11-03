@@ -1,5 +1,32 @@
 # Project Decisions
 
+## 2026-11-03 — Varias listas, helper de unidades y matcher incremental
+
+### Varias listas por usuario (“Mis listas”)
+- El backend ya soporta N listas (token por lista). Faltaba la colección en el cliente.
+- **Cliente**: store `lists` persistido en `localStorage` (`[{token, name, updated_at}]`), tope 30.
+  El token sigue siendo el único secreto; el nombre se guarda también en el servidor.
+- **Página Mis listas**: crear, abrir (activa), copiar enlace, renombrar (`PATCH`) y eliminar (`DELETE`).
+- **Al abrir `/l/<token>`** la lista se añade automáticamente a “Mis listas”.
+- **Cambiar de lista** vacía la cesta local antes de cargar la nueva (evita sincronizar
+  artículos de la lista anterior en la nueva).
+- **Sincronización**: se deja de reintentar tras 5 fallos seguidos (lista borrada/caducada o red).
+- E2E en dev y prod: crear 2 listas, añadir distinto producto, renombrar, abrir cada una,
+  abrir el enlace en contexto limpio, eliminar. Sin errores.
+
+### Helper de unidades
+- `resolve_unit_price(name, price, web)` en `lib/unit_price.py` (repo privado): elige valor web
+  o calculado por nombre; si difieren >10× usa el nombre (bug de display de la tienda).
+- Alimerka lo usa; el resto de scrapers puede adoptarlo cambiando solo la extracción del string.
+
+### Matcher
+- Estudio en `MisaeVision-scrapers/MATCHER.md`.
+- Nuevo `matcher/groups.py`: escribe en **`product_matchings`** (la tabla que lee la API),
+  buckets sin marca, prompt estricto tipo+tamaño, incremental (`--all/--replace` opcional),
+  reintentos y coste por llamada. Modelo `deepseek/deepseek-v4.1-flash`.
+- Run incremental lanzada en prod para los ~37 k sin grupo (incluye Consum/Froiz).
+- Tags trimestrales: opción futura (B), no implementada.
+
 ## 2026-11-03 — Migración a producción (hecha)
 
 - **Backup**: `backups/misaevision_20261103_1258.dump` (200 MB comprimido).
@@ -55,7 +82,7 @@
 - Frontend: botón “Compartir lista”, enlace `/l/<token>`, polling cada 10 s (solo con pestaña visible), cambios locales sincronizados, nombre de dispositivo opcional y “Añadido por”.
 - Probado E2E: crear, abrir en otro contexto, editar y ver el cambio a los 10 s, sin errores.
 - **Rate limit**: máx. 10 listas/hora/IP (en memoria; usa `cf-connecting-ip` detrás del túnel). Probado: la 11ª → 429.
-- Pendiente: varias listas por usuario (“Mis listas”), SSE, cron de expiración (limpieza oportunista ya en create).
+- Pendiente: SSE, cron de expiración (limpieza oportunista ya en create). **Varias listas hechas el 2026-11-03.**
 
 ### Repo privado de scrapers
 - Se mantiene **privado** para no revelar técnicas y que las cadenas no las corrijan. Tradeoff: menos contribución comunitaria; el repo público documenta arquitectura e interfaz, pero los scrapers concretos no se publican.

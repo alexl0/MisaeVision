@@ -19,6 +19,7 @@ Priorities: **P1** (bloqueante/usabilidad crítica), **P2** (importante), **P3**
 - [ ] Extremos de €/kg en formatos pequeños (especias 11-18 g) son legítimos; no tocar.
 - [x] Enlace compartido `/l/<token>`: `base: '/'` en Vite (rutas absolutas); arreglado el error MIME. Desplegado y probado en prod.
 - [x] Parser de unidades compartido: `resolve_unit_price()` en `lib/unit_price.py` (web vs nombre); Alimerka lo usa.
+- [x] **Varias listas por usuario** (“Mis listas”): crear/abrir/renombrar/eliminar, copiar enlace, lista activa visible en la cesta. E2E en dev y prod.
 - [ ] Matcher: estudio en `MisaeVision-scrapers/MATCHER.md`. Deriva código/BD, grupos gruesos, ~37 % sin alternativas, Consum/Froiz 0 %. Pendiente decidir A (incremental) / B (tags).
 
 | # | Objetivo | Prioridad | Estado |
@@ -26,7 +27,7 @@ Priorities: **P1** (bloqueante/usabilidad crítica), **P2** (importante), **P3**
 | 1 | **Separar entornos prod/dev** (BD + puertos + DSN env) | P0 | pendiente |
 | 2 | **Historial de precios sostenible** (insertar solo al cambiar) + migración + gráfica | P1 | pendiente |
 | 3 | **Reparar scrapers caídos** (alcampo, bonpreu, aldi, lidl_vision) | P1 | pendiente |
-| 4 | **Listas de la compra compartidas** (sustituir "carrito") | P2 | diseño hecho |
+| 4 | **Listas de la compra compartidas** (sustituir "carrito") | P2 | hecho (varias listas incluidas) |
 | 5 | Normalización / limpieza de datos | P3 | parcial |
 | 6 | Operación: backups, monitorización, alertas | P3 | pendiente |
 
