@@ -1,5 +1,39 @@
 # Project Decisions
 
+## 2026-11-04 (noche) — Tres cadenas nuevas, matcher semanal y calidad de unidades
+
+### Cadenas añadidas (todas en prod y en `run_all.py`)
+| Cadena | Fuente | Productos | Unidad | Tiempo |
+|---|---|---:|---:|---:|
+| **Ahorramas** (Madrid) | Demandware SSR (`?start&sz=100`) | 6.041 | 92 % | ~7 min |
+| **BM Supermercados** (Uvesco) | API JSON (`/api/rest/V1.0/catalog/product`) | 8.117 | 99 % | ~6,5 min |
+| **Hiperdino** (Canarias) | Magento GraphQL (`/graphql`) | 9.414 | 95 % | ~14 min |
+
+- **BM**: la SPA Angular usa una API pública; `centAmount` es el precio y
+  `centUnitAmount` el €/kg·l·ud ya normalizado. Las ofertas traen fechas.
+- **Hiperdino**: el árbol de `categories(filters:{})` solo devuelve una parte;
+  se reconstruye por BFS (538 nodos, 460 hojas) escaneando los top-level por id.
+- **Ahorramas**: el tile SSR trae €/kg como “8,85€/KILO”; el parser ahora
+  entiende KILO/LITRO/gramos.
+
+### Calidad de unidades (caso “Espuma de afeitar 300 ml”)
+- El valor 0,45 €/l venía de junio (parser antiguo). El código actual calcula 4,5.
+- **Bug real corregido en `parse_quantity`**: ignoraba los packs (`4x100 g` → 0,1
+  en vez de 0,4) y los miles (`1.200 g` → 0,0012 kg). También la guarda de
+  web vs nombre no corregía el caso exacto de 10×.
+- **Conflicto de unidades**: si la web da €/kg y el nombre son cápsulas/lavados,
+  se calcula €/unidad desde el número (“20 cápsulas”, “30 lavados”) o se omite;
+  antes podía mostrar 48,66 €/cápsula.
+- `_backfill/audit_unit_price.py` (dry-run) + `tests/test_unit_price.py` (10 casos).
+- Tras el re-scrape nocturno hay que repetir la auditoría para ver el residual.
+
+### Automatización
+- `misaevision-matcher.timer`: run **semanal** (domingos 04:00) del matcher
+  incremental (solo productos sin grupo) en `product_matchings`.
+- `misaevision-backup.timer`: dump diario a las 03:30 con retención.
+- `tests/api_smoke.py`: health, búsqueda, detalle, stats, matchings, cesta y listas.
+- `scripts/freshness.py`: frescura por cadena (`last_seen_at`).
+
 ## 2026-11-04 — SPAR Gran Canaria (scraper GraphQL)
 
 - `www.spargrancanariaonline.es` es **TisaOne** (Next.js + Apollo). El catálogo está
