@@ -11,7 +11,10 @@
   let { product, onNavigate = undefined, onAdd = undefined, size = 'compact', showSource = false } = $props()
   let imgError = $state(false)
   let justAdded = $state(false)
-  let isPromo = $derived(product.old_price && Number(product.old_price) > Number(product.price) || product.is_promotion)
+  // `is_promotion` ya viene calculado por el API con la fecha de fin; no
+  // deducir una oferta de old_price > price (sería una oferta caducada).
+  let isPromo = $derived(product.is_promotion === true ||
+    (product.is_promotion == null && product.old_price && Number(product.old_price) > Number(product.price)))
   let promoRange = $derived(isPromo && product.promotion_end
     ? promoText(product.promotion_start, product.promotion_end)
     : null)
