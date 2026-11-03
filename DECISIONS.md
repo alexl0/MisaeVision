@@ -1,5 +1,24 @@
 # Project Decisions
 
+## 2026-11-04 — SPAR Gran Canaria (scraper GraphQL)
+
+- `www.spargrancanariaonline.es` es **TisaOne** (Next.js + Apollo). El catálogo está
+  en un GraphQL **mismo origen** (`/api/graphql`) que responde a `requests` sin auth,
+  cookies ni navegador. Introspection desactivada, pero las operaciones se deducen
+  del `apolloState` de las páginas (no hace falta renderizar).
+- `store_id` se autodetecta del `__NEXT_DATA__` de la portada (`props.storeId`).
+- `products(input:{language, store_id, tree:"NAVEO", meta:{pagination}})` devuelve
+  todo el catálogo paginado: **5.157 productos en 52 páginas de 100 (~86 s)**.
+- `prices.comparisonPrices` trae la unidad de comparación (KGM/LTR/UD) y su cantidad:
+  €/kg, €/l y €/ud. **exactos**; se pasan por `resolve_unit_price()` como red de seguridad.
+- Categorías: `categories[]` con `parentExtId` → jerarquía completa en `categories`.
+- `gtin` → `barcode`; `source_url` apunta al buscador por GTIN (la URL de producto
+  necesita slug, que el listado no devuelve).
+- Calidad en dev/prod: 93 % con unidad, **0 precios con `unit_price` y sin unidad**,
+  0 errores. Extremos de €/kg en no-food (insecticidas) son legítimos.
+- SPAR es una franquicia: esto cubre **Gran Canaria**. Las demás regionales
+  (Sureste → `tienda.upper.es`, Comerzzia/Liferay) son sitios y plataformas distintos.
+
 ## 2026-11-03 — Varias listas, helper de unidades y matcher incremental
 
 ### Varias listas por usuario (“Mis listas”)

@@ -20,7 +20,8 @@ Priorities: **P1** (bloqueante/usabilidad crítica), **P2** (importante), **P3**
 - [x] Enlace compartido `/l/<token>`: `base: '/'` en Vite (rutas absolutas); arreglado el error MIME. Desplegado y probado en prod.
 - [x] Parser de unidades compartido: `resolve_unit_price()` en `lib/unit_price.py` (web vs nombre); Alimerka lo usa.
 - [x] **Varias listas por usuario** (“Mis listas”): crear/abrir/renombrar/eliminar, copiar enlace, lista activa visible en la cesta. E2E en dev y prod.
-- [ ] Matcher: estudio en `MisaeVision-scrapers/MATCHER.md`. Deriva código/BD, grupos gruesos, ~37 % sin alternativas, Consum/Froiz 0 %. Pendiente decidir A (incremental) / B (tags).
+- [x] **SPAR Gran Canaria**: scraper GraphQL (TisaOne), 5.157 productos, 93 % con unidad, 0 errores (~86 s). En prod.
+- [ ] Matcher: run incremental en prod (jul 2026) para los ~37 k sin grupo; al terminar, medir precisión y cobertura.
 
 | # | Objetivo | Prioridad | Estado |
 |---|---|---|---|

@@ -75,6 +75,7 @@ No Docker for MVP. Direct Python process on Arch.
 | Alimerka | Salesforce Demandware (auto-login) | 7,201 | None |
 | Alcampo | SSR HTML extraction (`__INITIAL_STATE__`) | 14,286 | None |
 | Gadisline | Next.js SSR + catalog API (`/api/v3/catalog/products/search`) | 12,020 | Galicia, no bot protection ✅ |
+| SPAR Gran Canaria | TisaOne GraphQL (`/api/graphql`, sin auth) | 5,157 | Canarias; otras regionales son otros sites |
 | Bon Preu / Esclat | Next.js SSR (`__INITIAL_STATE__`) | 3,280 | Catalan only |
 | Aldi | AEM SSR + Playwright (offers page, 4 date anchors) | 161 | Offers only, no full catalogue |
 | Carrefour | EmpathyX + Cloudflare Turnstile | — | BLOCKED (B2B API key needed) |
