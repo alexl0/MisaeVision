@@ -13,6 +13,15 @@ DB_DSN = os.environ.get(
 )
 STATIC_DIR = os.path.join(os.path.dirname(__file__), "frontend", "static")
 
+# Latest price, preferring rows whose promotion window has not expired:
+# among valid rows the most recent wins; if every row is expired, the most
+# recent expired row is used (better than showing nothing). `promotion_end`
+# is a DATE, so the end day itself is still valid.
+CURRENT_PRICE_ORDER = (
+    "(pr.promotion_end IS NOT NULL AND pr.promotion_end < CURRENT_DATE), "
+    "pr.captured_at DESC"
+)
+
 app = FastAPI(title="MisaeVision API", version="0.1")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
@@ -139,11 +148,11 @@ def search(
                s.chain, pr.promotion_start, pr.promotion_end, pr.is_promotion, pr.last_seen_at
         FROM prices pr
         JOIN stores s ON pr.store_id = s.id
-        ORDER BY pr.product_id, pr.captured_at DESC
+        ORDER BY pr.product_id, {CURRENT_PRICE_ORDER}
     )
     SELECT p.id, p.name, p.brand, p.category_name, p.category_id, p.unit, p.thumbnail_url, p.source_url,
            p.supermarket, p.source, lp.price, lp.old_price, lp.unit_price, lp.unit_price_source, lp.chain,
-           lp.is_promotion AND (lp.promotion_end IS NULL OR lp.promotion_end > NOW()) AS is_promotion,
+           lp.is_promotion AND (lp.promotion_end IS NULL OR lp.promotion_end >= CURRENT_DATE) AS is_promotion,
            lp.promotion_start, lp.promotion_end, lp.last_seen_at,
            (SELECT group_name FROM product_matchings pm WHERE pm.product_id = p.id LIMIT 1) as match_group
     FROM products p
@@ -202,7 +211,7 @@ def product_detail(
             return {"error": "not found"}
         cur.execute(
             """SELECT pr.price, pr.old_price, pr.unit_price, pr.unit_price_source,
-                      pr.is_promotion AND (pr.promotion_end IS NULL OR pr.promotion_end > NOW()) AS is_promotion,
+                      pr.is_promotion AND (pr.promotion_end IS NULL OR pr.promotion_end >= CURRENT_DATE) AS is_promotion,
                       pr.promotion_details, pr.promotion_start, pr.promotion_end,
                       pr.captured_at, pr.last_seen_at, pr.source, s.chain
                FROM prices pr JOIN stores s ON pr.store_id = s.id
@@ -258,7 +267,7 @@ def product_detail(
             JOIN products p ON p.id = pm.product_id
             LEFT JOIN LATERAL (
                 SELECT pr.price, pr.unit_price FROM prices pr
-                WHERE pr.product_id = p.id ORDER BY pr.captured_at DESC LIMIT 1
+                WHERE pr.product_id = p.id ORDER BY {CURRENT_PRICE_ORDER} LIMIT 1
             ) lp ON true
             WHERE {match_where}
         """, match_params)
@@ -275,7 +284,7 @@ def product_detail(
                 FROM prices pr
                 JOIN stores s ON pr.store_id = s.id
                 WHERE pr.product_id = p.id
-                ORDER BY pr.captured_at DESC
+                ORDER BY {CURRENT_PRICE_ORDER}
                 LIMIT 1
             ) lp ON true
             WHERE {match_where}
@@ -476,7 +485,7 @@ def cart_optimize(items: list[dict] = Body(...)):
         pid = item.get("id")
         qty = item.get("quantity", 1)
 
-        cur.execute("""
+        cur.execute(f"""
             SELECT p.id, p.name, p.unit, p.thumbnail_url, p.supermarket, p.brand,
                    lp.price, lp.unit_price, lp.unit_price_source, s.chain
             FROM product_matchings pm
@@ -486,7 +495,7 @@ def cart_optimize(items: list[dict] = Body(...)):
                 FROM prices pr
                 JOIN stores s ON pr.store_id = s.id
                 WHERE pr.product_id = p.id
-                ORDER BY pr.captured_at DESC LIMIT 1
+                ORDER BY {CURRENT_PRICE_ORDER} LIMIT 1
             ) lp ON true
             LEFT JOIN stores s ON s.chain = p.supermarket
             WHERE pm.group_name = (SELECT group_name FROM product_matchings WHERE product_id = %s)
@@ -572,7 +581,7 @@ def list_matchings(
         groups = cur.fetchall()
 
         for g in groups:
-            cur.execute("""
+            cur.execute(f"""
                 SELECT p.id, p.name, p.unit, p.thumbnail_url, p.supermarket, p.brand,
                        lp.price, lp.unit_price
                 FROM product_matchings pm
@@ -581,7 +590,7 @@ def list_matchings(
                     SELECT pr.price, pr.unit_price
                     FROM prices pr
                     WHERE pr.product_id = p.id
-                    ORDER BY pr.captured_at DESC LIMIT 1
+                    ORDER BY {CURRENT_PRICE_ORDER} LIMIT 1
                 ) lp ON true
                 WHERE pm.group_name = %s
                 ORDER BY p.name
@@ -735,7 +744,7 @@ def get_list(token: str):
         if not row:
             raise HTTPException(status_code=404, detail="Lista no encontrada")
         cur.execute(
-            """SELECT li.product_id AS id, li.quantity, li.checked, li.added_by,
+            f"""SELECT li.product_id AS id, li.quantity, li.checked, li.added_by,
                       li.updated_at, p.name, p.brand, p.unit, p.thumbnail_url,
                       p.supermarket, p.source_url,
                       lp.price, lp.unit_price, lp.chain
@@ -745,7 +754,7 @@ def get_list(token: str):
                    SELECT pr.price, pr.unit_price, s.chain
                    FROM prices pr JOIN stores s ON s.id = pr.store_id
                    WHERE pr.product_id = p.id
-                   ORDER BY pr.captured_at DESC LIMIT 1
+                   ORDER BY {CURRENT_PRICE_ORDER} LIMIT 1
                ) lp ON true
                WHERE li.list_id = %s
                ORDER BY li.updated_at""",
