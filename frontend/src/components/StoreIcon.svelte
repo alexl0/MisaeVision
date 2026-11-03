@@ -13,6 +13,9 @@
     familia: '#2e7d32',
     carrefour: '#e65100',
     dia: '#00838f',
+    consum: '#ef6c00',
+    froiz: '#1565c0',
+    spar: '#00a54f',
   }
 
   let label = $derived(name.slice(0, 2).toUpperCase())
