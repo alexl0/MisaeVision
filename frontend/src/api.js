@@ -107,3 +107,36 @@ export async function getStats() {
   const r = await fetch(`${BASE}/stats`)
   return r.json()
 }
+
+// ── Shared lists ─────────────────────────────────────────────────────────
+
+export async function createList(payload) {
+  const r = await fetch(`${BASE}/lists`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+  return r.json()
+}
+
+export async function getList(token) {
+  const r = await fetch(`${BASE}/lists/${encodeURIComponent(token)}`)
+  if (!r.ok) throw new Error('list not found')
+  return r.json()
+}
+
+export async function upsertListItem(token, item) {
+  const r = await fetch(`${BASE}/lists/${encodeURIComponent(token)}/items`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(item),
+  })
+  return r.json()
+}
+
+export async function deleteListItem(token, productId) {
+  const r = await fetch(`${BASE}/lists/${encodeURIComponent(token)}/items/${encodeURIComponent(productId)}`, {
+    method: 'DELETE',
+  })
+  return r.json()
+}

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """FastAPI backend for MisaeVision"""
-from fastapi import FastAPI, Query, Body
+from fastapi import FastAPI, Query, Body, HTTPException
 from typing import Any
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-import psycopg2, psycopg2.extras, os
+import psycopg2, psycopg2.extras, os, hashlib, secrets
 
 DB_DSN = os.environ.get(
     "MISAE_DB_DSN",
@@ -650,6 +650,127 @@ def groups_tree():
 @app.get("/api/health")
 def health():
     return {"status": "ok"}
+
+
+# ── Shared shopping lists (capability token, no accounts) ────────────────
+
+def _hash_token(token: str) -> bytes:
+    return hashlib.sha256(token.encode("utf-8")).digest()
+
+
+def _touch_list(cur, list_id):
+    cur.execute(
+        "UPDATE lists SET updated_at=NOW(), expires_at=NOW() + INTERVAL '90 days' WHERE id=%s",
+        (list_id,))
+
+
+@app.post("/api/lists")
+def create_list(body: dict = Body(...)):
+    name = (body.get("name") or "Mi lista")[:120]
+    items = body.get("items") or []
+    token = secrets.token_urlsafe(24)
+    conn = db()
+    try:
+        cur = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+        # opportunistic cleanup of expired lists
+        cur.execute("DELETE FROM lists WHERE expires_at < NOW()")
+        cur.execute("INSERT INTO lists (token_hash, name) VALUES (%s, %s) RETURNING id",
+                    (_hash_token(token), name))
+        list_id = cur.fetchone()["id"]
+        for it in items:
+            pid = it.get("product_id")
+            qty = int(it.get("quantity") or 1)
+            if pid and qty > 0:
+                cur.execute(
+                    """INSERT INTO list_items (list_id, product_id, quantity)
+                       VALUES (%s, %s, %s)
+                       ON CONFLICT (list_id, product_id)
+                       DO UPDATE SET quantity=EXCLUDED.quantity, updated_at=NOW()""",
+                    (list_id, pid, qty))
+        conn.commit()
+        return {"token": token, "name": name}
+    finally:
+        conn.close()
+
+
+@app.get("/api/lists/{token}")
+def get_list(token: str):
+    conn = db()
+    try:
+        cur = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+        cur.execute("SELECT id, name, expires_at FROM lists WHERE token_hash=%s AND expires_at > NOW()",
+                    (_hash_token(token),))
+        row = cur.fetchone()
+        if not row:
+            raise HTTPException(status_code=404, detail="Lista no encontrada")
+        cur.execute(
+            """SELECT li.product_id AS id, li.quantity, li.checked, li.added_by,
+                      li.updated_at, p.name, p.brand, p.unit, p.thumbnail_url,
+                      p.supermarket, p.source_url,
+                      lp.price, lp.unit_price, lp.chain
+               FROM list_items li
+               JOIN products p ON p.id = li.product_id
+               LEFT JOIN LATERAL (
+                   SELECT pr.price, pr.unit_price, s.chain
+                   FROM prices pr JOIN stores s ON s.id = pr.store_id
+                   WHERE pr.product_id = p.id
+                   ORDER BY pr.captured_at DESC LIMIT 1
+               ) lp ON true
+               WHERE li.list_id = %s
+               ORDER BY li.updated_at""",
+            (row["id"],))
+        return {"name": row["name"], "items": cur.fetchall(), "expires_at": row["expires_at"]}
+    finally:
+        conn.close()
+
+
+@app.post("/api/lists/{token}/items")
+def upsert_list_item(token: str, body: dict = Body(...)):
+    pid = body.get("product_id")
+    qty = int(body.get("quantity") or 1)
+    checked = bool(body.get("checked"))
+    added_by = (body.get("added_by") or None)
+    if not pid or qty <= 0:
+        raise HTTPException(status_code=400, detail="product_id/quantity inválidos")
+    conn = db()
+    try:
+        cur = conn.cursor()
+        cur.execute("SELECT id FROM lists WHERE token_hash=%s AND expires_at > NOW()",
+                    (_hash_token(token),))
+        row = cur.fetchone()
+        if not row:
+            raise HTTPException(status_code=404, detail="Lista no encontrada")
+        cur.execute(
+            """INSERT INTO list_items (list_id, product_id, quantity, checked, added_by, updated_at)
+               VALUES (%s, %s, %s, %s, %s, NOW())
+               ON CONFLICT (list_id, product_id) DO UPDATE
+                 SET quantity=EXCLUDED.quantity, checked=EXCLUDED.checked,
+                     added_by=EXCLUDED.added_by, updated_at=NOW()""",
+            (row[0], pid, qty, checked, added_by))
+        _touch_list(cur, row[0])
+        conn.commit()
+        return {"ok": True}
+    finally:
+        conn.close()
+
+
+@app.delete("/api/lists/{token}/items/{product_id}")
+def delete_list_item(token: str, product_id: str):
+    conn = db()
+    try:
+        cur = conn.cursor()
+        cur.execute("SELECT id FROM lists WHERE token_hash=%s AND expires_at > NOW()",
+                    (_hash_token(token),))
+        row = cur.fetchone()
+        if not row:
+            raise HTTPException(status_code=404, detail="Lista no encontrada")
+        cur.execute("DELETE FROM list_items WHERE list_id=%s AND product_id=%s",
+                    (row[0], product_id))
+        _touch_list(cur, row[0])
+        conn.commit()
+        return {"ok": True}
+    finally:
+        conn.close()
 
 
 if os.path.isdir(STATIC_DIR):

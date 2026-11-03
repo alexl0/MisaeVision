@@ -134,3 +134,25 @@ CREATE INDEX idx_prices_captured_at ON prices(captured_at);
 CREATE INDEX idx_products_barcode ON products(barcode);
 CREATE INDEX idx_products_name ON products(name);
 CREATE INDEX idx_products_external ON products(source, external_id);
+
+-- ── Shared shopping lists (no accounts; capability token) ────────────────
+CREATE TABLE lists (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    token_hash BYTEA NOT NULL UNIQUE,          -- SHA-256 of the capability token
+    name VARCHAR(120) NOT NULL DEFAULT 'Mi lista',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    expires_at TIMESTAMPTZ NOT NULL DEFAULT NOW() + INTERVAL '90 days'
+);
+
+CREATE TABLE list_items (
+    list_id UUID NOT NULL REFERENCES lists(id) ON DELETE CASCADE,
+    product_id UUID NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+    quantity INT NOT NULL DEFAULT 1,
+    checked BOOLEAN NOT NULL DEFAULT FALSE,
+    added_by VARCHAR(60),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (list_id, product_id)
+);
+
+CREATE INDEX idx_list_items_list ON list_items(list_id);

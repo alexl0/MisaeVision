@@ -241,6 +241,6 @@ Pendiente de la otra línea de trabajo:
 - ✅ **Consum añadido**: API REST limpia (9.325 productos, 978 ofertas, €/kg-€/l-€/ud. web) en ~2,6 min, sin WAF. Scraper `consum/scraper.py` + `run_all.py`.
 - ⏸️ **Paginación Alcampo**: aparcada (API interna tras WAF; 50/categoría por ahora).
 - ⏳ **Bonpreu**: adaptar scheduler cuando Alcampo lleve ~1 semana estable.
-- 📝 **Listas compartidas**: diseño acordado (token de capacidad, polling, 90 días). Implementación pendiente.
+- 📝 **Listas compartidas**: diseño acordado (token de capacidad, polling, 90 días). **MVP implementado y probado E2E** (crear, compartir, unirse, editar, sincronizar). Pendiente: varias listas, SSE, rate limit.
 - 🔎 **Nuevas cadenas**: probar Consum/SPAR/Froiz (spike de viabilidad).
 - ⏭️ Siguiente: implementar listas compartidas + corregir `unit_price` sin unidad.

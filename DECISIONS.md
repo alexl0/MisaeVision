@@ -32,6 +32,13 @@
 - Nombres de dispositivo opcionales para listas compartidas (>2 personas).
 - Futuro: QR (prioridad baja), PWA/offline, alertas de precio. **Descartado**: escáner de barras, reportes de comunidad, multi-idioma.
 
+### Listas compartidas — MVP implementado (dev)
+- Tablas `lists` (token_hash SHA-256, expires_at 90 días) + `list_items` (quantity, checked, added_by).
+- Endpoints: `POST /api/lists`, `GET /api/lists/{token}`, `POST /api/lists/{token}/items`, `DELETE …/items/{product_id}`.
+- Frontend: botón “Compartir lista”, enlace `/l/<token>`, polling cada 10 s (solo con pestaña visible), cambios locales sincronizados, nombre de dispositivo opcional y “Añadido por”.
+- Probado E2E: crear, abrir en otro contexto, editar y ver el cambio a los 10 s, sin errores.
+- Pendiente: varias listas por usuario (“Mis listas”), SSE, rate limit de creación, cron de expiración (limpieza oportunista ya en create).
+
 ### Repo privado de scrapers
 - Se mantiene **privado** para no revelar técnicas y que las cadenas no las corrijan. Tradeoff: menos contribución comunitaria; el repo público documenta arquitectura e interfaz, pero los scrapers concretos no se publican.
 

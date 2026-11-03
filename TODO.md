@@ -60,12 +60,14 @@ Priorities: **P1** (bloqueante/usabilidad crítica), **P2** (importante), **P3**
 - [ ] Futuro: índice `pg_trgm` + GIN para búsqueda de productos.
 
 ### Tareas P2 — Listas compartidas
-- [x] Diseño acordado (ver DECISIONS 2026-11-03): token de capacidad 128 bits (hash en BD), sin cuentas, polling 10 s con `?since=`, 90 días reiniciables, sin contraseña, IndexedDB local.
-- [ ] Tabla `lists` + `list_items` (tombstones, LWW por ítem).
-- [ ] Endpoints: crear lista, obtener por token, upsert/borrar ítem, polling `?since=`.
-- [ ] UI "Mis listas" + copiar enlace + nombres de dispositivo opcionales.
-- [ ] Rate limit de creación + cron de expiración (90 días).
-- [ ] Futuro: SSE, QR (baja prioridad), PWA/offline.
+- [x] Diseño acordado (ver DECISIONS 2026-11-03): token de capacidad 128 bits (hash en BD), sin cuentas, polling 10 s, 90 días reiniciables, sin contraseña, IndexedDB local.
+- [x] Tablas `lists` + `list_items` (quantity, checked, added_by).
+- [x] Endpoints: crear lista, obtener por token, upsert/borrar ítem.
+- [x] UI: botón “Compartir lista”, enlace `/l/<token>`, polling 10 s, nombre de dispositivo, “Añadido por”.
+- [x] Probado E2E con dos contextos de navegador (crear, unirse, editar, sincronizar).
+- [ ] Varias listas por usuario (“Mis listas”).
+- [ ] SSE (futuro), rate limit de creación, cron de expiración (limpieza oportunista ya en create).
+- [ ] QR (baja prioridad), PWA/offline.
 
 ---
 

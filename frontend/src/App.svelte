@@ -1,5 +1,6 @@
 <script>
-  import { cart, page, searchState } from './stores.js'
+  import { onMount } from 'svelte'
+  import { cart, page, searchState, sharedToken } from './stores.js'
   import NavBar from './components/NavBar.svelte'
   import Search from './pages/Search.svelte'
   import ProductDetail from './pages/ProductDetail.svelte'
@@ -13,6 +14,14 @@
   let returnTo = $state('search')
 
   page.subscribe(v => current = v)
+
+  onMount(() => {
+    const m = window.location.pathname.match(/^\/l\/([^/]+)\/?$/)
+    if (m) {
+      sharedToken.set(decodeURIComponent(m[1]))
+      page.set('cart')
+    }
+  })
 
   function onNavigate(product) {
     detailId = product.id

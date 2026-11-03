@@ -1,5 +1,6 @@
 <script>
-  import { cart, page, addToCart, removeFromCart, updateQuantity, clearCart } from '../stores.js'
+  import { cart, page, addToCart, removeFromCart, updateQuantity, clearCart, sharedToken, deviceName, replaceCart } from '../stores.js'
+  import { createList, getList } from '../api.js'
   import StoreIcon from '../components/StoreIcon.svelte'
 
   let { onNavigate } = $props()
@@ -23,10 +24,98 @@
   function handleImgError(id) {
     imgErrors[id] = true
   }
+
+  // ── Shared list (capability token) ──────────────────────────────────────
+  let shareOpen = $state(false)
+  let shareLink = $state('')
+  let copied = $state(false)
+  let shareError = $state('')
+
+  function linkFor(token) {
+    return `${window.location.origin}/l/${token}`
+  }
+
+  // Poll the shared list every 10s while the tab is visible.
+  $effect(() => {
+    const token = $sharedToken
+    if (!token) return
+    let cancelled = false
+    async function refresh() {
+      try {
+        const d = await getList(token)
+        if (!cancelled) replaceCart(d.items)
+      } catch {}
+    }
+    refresh()
+    const t = setInterval(() => {
+      if (document.visibilityState === 'visible') refresh()
+    }, 10000)
+    return () => { cancelled = true; clearInterval(t) }
+  })
+
+  async function shareList() {
+    shareError = ''
+    if ($sharedToken) {
+      shareLink = linkFor($sharedToken)
+      shareOpen = true
+      return
+    }
+    try {
+      const r = await createList({
+        name: 'Mi lista',
+        items: $cart.map(i => ({ product_id: i.id, quantity: i.quantity })),
+      })
+      if (!r.token) throw new Error(r.detail || 'error')
+      sharedToken.set(r.token)
+      shareLink = linkFor(r.token)
+      shareOpen = true
+    } catch {
+      shareError = 'No se pudo compartir la lista. Inténtalo de nuevo.'
+    }
+  }
+
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(shareLink)
+      copied = true
+      setTimeout(() => copied = false, 1500)
+    } catch {}
+  }
+
+  function stopSharing() {
+    sharedToken.set('')
+    shareOpen = false
+    shareLink = ''
+  }
 </script>
 
 <div class="page">
   <h1>Cesta de la compra</h1>
+
+  <div class="share-bar">
+    <button class="btn btn-outline btn-sm" onclick={shareList}>
+      🔗 {$sharedToken ? 'Ver enlace para compartir' : 'Compartir lista'}
+    </button>
+    {#if $sharedToken}<span class="sync">● Sincronizada cada 10 s</span>{/if}
+  </div>
+
+  {#if shareOpen}
+    <div class="share-box">
+      <p>Comparte este enlace. Quien lo abra podrá ver y editar la lista.</p>
+      <div class="share-link">
+        <input readonly value={shareLink} />
+        <button class="btn btn-primary btn-sm" onclick={copyLink}>{copied ? '✓ Copiado' : 'Copiar'}</button>
+      </div>
+      <label class="device">Tu nombre (opcional):
+        <input bind:value={$deviceName} placeholder="Móvil de Ana" />
+      </label>
+      <p class="warn">Guarda el enlace: sin él no podemos recuperar la lista.</p>
+      {#if $sharedToken}
+        <button class="btn btn-outline btn-sm" onclick={stopSharing}>Dejar de sincronizar</button>
+      {/if}
+    </div>
+  {/if}
+  {#if shareError}<p class="error">{shareError}</p>{/if}
 
   {#if items.length === 0}
     <p class="empty">La cesta está vacía. Busca productos para añadirlos.</p>
@@ -57,6 +146,7 @@
                 <div class="info">
                   <strong>{item.name}</strong>
                   {#if item.brand}<div class="brand">{item.brand}</div>{/if}
+                  {#if item.added_by}<div class="added-by">Añadido por {item.added_by}</div>{/if}
                 </div>
                 <div class="controls">
                   <button class="btn btn-outline btn-sm" onclick={(e) => { e.stopPropagation(); updateQuantity(item.id, item.quantity - 1) }}>−</button>
@@ -84,6 +174,7 @@
                 <span class="meta">{item.chain || item.supermarket}</span>
               </div>
               {#if item.brand}<div class="brand">{item.brand}</div>{/if}
+              {#if item.added_by}<div class="added-by">Añadido por {item.added_by}</div>{/if}
             </div>
             <div class="controls">
               <button class="btn btn-outline btn-sm" onclick={(e) => { e.stopPropagation(); updateQuantity(item.id, item.quantity - 1) }}>−</button>
@@ -222,4 +313,41 @@
   .summary-price { margin-left: auto; font-weight: 600; color: var(--green); }
 
   .actions { display: flex; gap: 8px; margin-top: 12px; justify-content: center; flex-wrap: wrap; }
+
+  .share-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+  .sync { font-size: 0.75rem; color: var(--green); }
+  .share-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    margin-bottom: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .share-box p { margin: 0; font-size: 0.85rem; }
+  .share-link { display: flex; gap: 6px; }
+  .share-link input {
+    flex: 1;
+    min-width: 0;
+    padding: 6px 8px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 0.8rem;
+  }
+  .warn { color: var(--text-secondary); font-size: 0.78rem !important; }
+  .error { color: #c62828; font-size: 0.85rem; }
+  .device { font-size: 0.8rem; color: var(--text-secondary); display: flex; align-items: center; gap: 6px; }
+  .device input {
+    flex: 1;
+    padding: 5px 8px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg);
+    color: var(--text);
+  }
+  .added-by { font-size: 0.7rem; color: var(--text-secondary); margin-top: 1px; }
 </style>
