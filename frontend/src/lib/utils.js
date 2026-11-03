@@ -20,6 +20,24 @@ export function formatUnitPrice(val, unit) {
   return `${formatPrice(val)}€/${label}`
 }
 
+export function formatDateShort(d) {
+  if (!d) return ''
+  const dt = new Date(d)
+  if (Number.isNaN(dt.getTime())) return ''
+  const opts = { day: 'numeric', month: 'numeric' }
+  if (dt.getFullYear() !== new Date().getFullYear()) opts.year = '2-digit'
+  return dt.toLocaleDateString('es-ES', opts)
+}
+
+// "Oferta hasta el 12/11" / "Oferta del 1/11 al 12/11"
+export function promoText(start, end) {
+  if (!end) return 'Oferta'
+  const e = formatDateShort(end)
+  const s = formatDateShort(start)
+  if (s && s !== e) return `Oferta del ${s} al ${e}`
+  return `Oferta hasta el ${e}`
+}
+
 function normalizeUnit(unit) {
   if (!unit) return ''
   return unit.toLowerCase()

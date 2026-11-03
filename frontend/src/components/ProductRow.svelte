@@ -1,5 +1,5 @@
 <script>
-  import { formatUnitPrice } from '../lib/utils.js'
+  import { formatUnitPrice, promoText } from '../lib/utils.js'
   import StoreIcon from './StoreIcon.svelte'
   const sourceLabels = {
     mercadona_api: 'Mercadona API',
@@ -12,8 +12,8 @@
   let imgError = $state(false)
   let justAdded = $state(false)
   let isPromo = $derived(product.old_price && Number(product.old_price) > Number(product.price) || product.is_promotion)
-  let promoRange = $derived(product.promotion_start && product.promotion_end
-    ? `Oferta válida del ${new Date(product.promotion_start).toLocaleDateString()} al ${new Date(product.promotion_end).toLocaleDateString()}`
+  let promoRange = $derived(isPromo && product.promotion_end
+    ? promoText(product.promotion_start, product.promotion_end)
     : null)
   let sourceLabel = $derived(showSource ? (sourceLabels[product.source] || product.source) : null)
 
@@ -59,6 +59,9 @@
         · {product.unit}
       {/if}
     </span>
+    {#if promoRange}
+      <span class="promo-line">{promoRange}</span>
+    {/if}
   </div>
   <div class="right">
     <div class="prices">
@@ -116,6 +119,13 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+  .promo-line {
+    display: block;
+    margin-top: 2px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: #c62828;
   }
   .meta {
     display: block;

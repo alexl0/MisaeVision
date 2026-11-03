@@ -1,5 +1,5 @@
 <script>
-  import { formatUnitPrice } from '../lib/utils.js'
+  import { formatUnitPrice, promoText } from '../lib/utils.js'
   import { getProduct, getSupermarkets } from '../api.js'
   import { addToCart } from '../stores.js'
   import FilterBar from '../components/FilterBar.svelte'
@@ -61,15 +61,20 @@
   let sourceLabel = $derived(src && src in sourceLabels ? sourceLabels[src] : src)
   let sourceTrust = $derived(product?.source_trust ? `${(product.source_trust * 100).toFixed(0)}%` : null)
   let latestPrice = $derived(prices[0] || null)
+  // Precio vigente: el backend prefiere la última fila con oferta no caducada.
+  let currentPrice = $derived(data?.current || latestPrice)
+  let currentPromo = $derived(currentPrice?.is_promotion
+    ? promoText(currentPrice.promotion_start, currentPrice.promotion_end)
+    : null)
   let justAdded = $state(false)
 
   function handleAdd() {
     if (!product) return
     addToCart({
       ...product,
-      price: latestPrice?.price || null,
-      unit_price: latestPrice?.unit_price || null,
-      chain: latestPrice?.chain || product.chain || product.supermarket,
+      price: currentPrice?.price || null,
+      unit_price: currentPrice?.unit_price || null,
+      chain: currentPrice?.chain || product.chain || product.supermarket,
     })
     justAdded = true
     setTimeout(() => justAdded = false, 800)
@@ -137,6 +142,23 @@
         {/if}
         <div class="hero-info">
           <h1>{product.name}</h1>
+          {#if currentPrice?.price}
+            <div class="hero-price">
+              {#if currentPrice.is_promotion && currentPrice.old_price && Number(currentPrice.old_price) > Number(currentPrice.price)}
+                <span class="hero-old">{Number(currentPrice.old_price).toFixed(2)}€</span>
+              {/if}
+              <span class="hero-now">{Number(currentPrice.price).toFixed(2)}€</span>
+              {#if currentPrice.unit_price && product.unit}
+                <span class="hero-unit">{formatUnitPrice(currentPrice.unit_price, product.unit)}</span>
+              {/if}
+              {#if currentPrice.is_promotion}
+                <span class="badge badge-promo">Oferta</span>
+              {/if}
+            </div>
+            {#if currentPromo}
+              <div class="hero-promo">{currentPromo}</div>
+            {/if}
+          {/if}
           <div class="detail-meta">
             {#if product.brand}
               <div class="meta-line"><span class="label">Marca:</span> {product.brand}</div>
@@ -347,4 +369,9 @@
     justify-content: center;
   }
   .preview-close:hover { background: rgba(0,0,0,0.8); }
+  .hero-price { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 6px 0 2px; }
+  .hero-now { font-size: 1.9rem; font-weight: 800; color: var(--green); }
+  .hero-old { font-size: 1rem; color: var(--text-secondary); text-decoration: line-through; }
+  .hero-unit { font-size: 0.85rem; color: var(--text-secondary); }
+  .hero-promo { font-size: 0.8rem; font-weight: 600; color: #c62828; margin-bottom: 8px; }
 </style>
