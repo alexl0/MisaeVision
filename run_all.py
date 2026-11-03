@@ -35,7 +35,7 @@ SCRAPERS = {
     "eroski":    {"cmd": ["eroski/scraper.py"], "timeout": 21600},
     "familia":   {"cmd": ["familia/scraper.py"], "timeout": 7200},
     "alcampo":   {"cmd": ["alcampo/scraper.py"], "timeout": 1800, "waf": True},
-    "bonpreu":   {"cmd": ["bonpreu/scraper.py"], "timeout": 600},
+    "bonpreu":   {"cmd": ["bonpreu/scraper.py"], "timeout": 600, "waf": True},
     "aldi":      {"cmd": ["aldi/scraper.py"], "timeout": 600},
     "gadisline": {"cmd": ["gadisline/scraper.py"], "timeout": 900},
     "masymas":   {"cmd": ["masymas/scraper.py"], "timeout": 7200},
