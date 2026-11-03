@@ -48,7 +48,8 @@ Priorities: **P1** (bloqueante/usabilidad crítica), **P2** (importante), **P3**
 - [ ] lidl_vision: `OPENROUTER_API_KEY` 401 (usuario; no urgente).
 - [ ] eroski/familia: revisar duplicación de filas y duración.
 - [x] **consum**: API REST (`/api/rest/V1.0/catalog/product`) con cookies de Incapsula; 9.325 productos, 978 ofertas, €/kg-€/l-€/ud. web, ~2,6 min. Añadido a `run_all.py`.
-- [ ] nuevas cadenas: probe de Froiz/SPAR (Consum ya hecho).
+- [x] **froiz**: API EmpathyX (`api.empathy.co/search/v1/query/froiz/search`); 6.387 productos, 587 ofertas, €/kg-€/l-€/ud. calculados (packs incluidos), ~80 s. Añadido a `run_all.py`.
+- [ ] nuevas cadenas: probe de SPAR (Froiz y Consum ya hechos).
 - [ ] Carrefour/DIA: spike de app móvil (requiere al usuario + emulador). Más adelante.
 
 ### Tareas P1 — Auditoría de datos (hecha 2026-11-03)

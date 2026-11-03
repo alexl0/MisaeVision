@@ -15,6 +15,12 @@
 - Scraper `consum/scraper.py` + entrada en `run_all.py` (timeout 900 s).
 - Primera cadena grande no-Mercadona con API limpia; sube la cobertura nacional.
 
+### Froiz añadido (EmpathyX)
+- `supermercado.froiz.com` (Nuxt) usa **EmpathyX**: `api.empathy.co/search/v1/query/froiz/search`, accesible con `requests`.
+- Categorías desde el facet `facetCategory`; query = primera palabra + `filter=filterCategory:<id>`; paginación `start`/`rows`.
+- **6.387 productos, 587 ofertas**, €/kg-€/l-€/ud. calculados (ratio de pack: 4x125 g, pack-3…), en **~80 s**. Cloudflare presente pero sin challenge.
+- Scraper `froiz/scraper.py` + `run_all.py`.
+
 ### Auditoría de datos (dev)
 - BD: **122 MB** (antes 1.088 MB); `prices` 176.442 filas; **0 duplicados de clave completa** (el trigger funciona).
 - Unidades canónicas: kg 42.288, l 26.917, ud. 13.892; vacías 10.688, NULL 3.563.

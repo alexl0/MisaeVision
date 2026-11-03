@@ -27,6 +27,7 @@ Bonpreu 2,5 % (8ª). En Cataluña Bonpreu sube a ~9-14 %.
 | **Carrefour** | 9,2 % | ❌ bloqueado | **Cloudflare Turnstile** (EmpathyX) |
 | **DIA** | 3,7 % | ❌ bloqueado | **Akamai Bot Manager** |
 | **Consum** | 3,5 % | ✅ **API REST** (9.325 productos, 2,6 min) | Incapsula (solo cookies del homepage) |
+| **Froiz** | regional (Galicia) | ✅ **API EmpathyX** (6.387 productos, ~80 s) | Cloudflare (laxo) |
 | Condis | regional | ❌ bloqueado | OAuth2 + EmpathyX |
 | El Corte Inglés | — | ❌ bloqueado | Akamai |
 
@@ -37,6 +38,11 @@ Bonpreu 2,5 % (8ª). En Cataluña Bonpreu sube a ~9-14 %.
 > responde con `requests` tras obtener las cookies de Incapsula del homepage.
 > 9.325 productos, 978 ofertas, €/kg-€/l-€/ud. ya calculados, en ~2,6 min.
 > Scraper: `consum/scraper.py`. Es la primera cadena grande no-Mercadona con API limpia.
+>
+> **Froiz añadido (2026-11-03)**: usa **EmpathyX**
+> (`api.empathy.co/search/v1/query/froiz/search`), accesible con `requests`.
+> Categorías por facet; 6.387 productos, 587 ofertas, €/kg-€/l-€/ud. calculados
+> (incluye packs), en ~80 s. Scraper: `froiz/scraper.py`. Cloudflare presente pero sin challenge.
 
 ---
 
