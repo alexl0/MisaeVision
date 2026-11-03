@@ -804,6 +804,41 @@ def delete_list_item(token: str, product_id: str):
         conn.close()
 
 
+@app.patch("/api/lists/{token}")
+def rename_list(token: str, body: dict = Body(...)):
+    name = (body.get("name") or "").strip()[:120]
+    if not name:
+        raise HTTPException(status_code=400, detail="Nombre inválido")
+    conn = db()
+    try:
+        cur = conn.cursor()
+        cur.execute(
+            "UPDATE lists SET name=%s, updated_at=NOW(), expires_at=NOW() + INTERVAL '90 days' "
+            "WHERE token_hash=%s AND expires_at > NOW()",
+            (name, _hash_token(token)))
+        if cur.rowcount == 0:
+            raise HTTPException(status_code=404, detail="Lista no encontrada")
+        conn.commit()
+        return {"ok": True, "name": name}
+    finally:
+        conn.close()
+
+
+@app.delete("/api/lists/{token}")
+def delete_list(token: str):
+    conn = db()
+    try:
+        cur = conn.cursor()
+        cur.execute("DELETE FROM lists WHERE token_hash=%s AND expires_at > NOW()",
+                    (_hash_token(token),))
+        if cur.rowcount == 0:
+            raise HTTPException(status_code=404, detail="Lista no encontrada")
+        conn.commit()
+        return {"ok": True}
+    finally:
+        conn.close()
+
+
 if os.path.isdir(STATIC_DIR):
     @app.get("/{path:path}")
     def serve_frontend(path: str):

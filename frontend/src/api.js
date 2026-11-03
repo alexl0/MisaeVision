@@ -140,3 +140,19 @@ export async function deleteListItem(token, productId) {
   })
   return r.json()
 }
+
+export async function renameList(token, name) {
+  const r = await fetch(`${BASE}/lists/${encodeURIComponent(token)}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name }),
+  })
+  return r.json()
+}
+
+export async function deleteList(token) {
+  const r = await fetch(`${BASE}/lists/${encodeURIComponent(token)}`, {
+    method: 'DELETE',
+  })
+  return r.json()
+}

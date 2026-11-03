@@ -1,5 +1,5 @@
 <script>
-  import { cart, page, addToCart, removeFromCart, updateQuantity, clearCart, sharedToken, deviceName, replaceCart } from '../stores.js'
+  import { cart, page, addToCart, removeFromCart, updateQuantity, clearCart, sharedToken, deviceName, replaceCart, lists, rememberList, forgetList } from '../stores.js'
   import { createList, getList } from '../api.js'
   import StoreIcon from '../components/StoreIcon.svelte'
 
@@ -40,11 +40,23 @@
     const token = $sharedToken
     if (!token) return
     let cancelled = false
+    let failures = 0
     async function refresh() {
       try {
         const d = await getList(token)
-        if (!cancelled) replaceCart(d.items)
-      } catch {}
+        if (cancelled) return
+        failures = 0
+        rememberList(token, d.name)
+        replaceCart(d.items)
+      } catch {
+        // 404 (lista borrada/caducada) o red caída: se deja de sincronizar
+        // tras varios fallos para no martillear el servidor.
+        failures++
+        if (failures >= 5 && !cancelled) {
+          forgetList(token)
+          sharedToken.set('')
+        }
+      }
     }
     refresh()
     const t = setInterval(() => {
@@ -52,6 +64,8 @@
     }, 10000)
     return () => { cancelled = true; clearInterval(t) }
   })
+
+  let activeList = $derived($lists.find(l => l.token === $sharedToken))
 
   async function shareList() {
     shareError = ''
@@ -66,6 +80,7 @@
         items: $cart.map(i => ({ product_id: i.id, quantity: i.quantity })),
       })
       if (!r.token) throw new Error(r.detail || 'error')
+      rememberList(r.token, r.name)
       sharedToken.set(r.token)
       shareLink = linkFor(r.token)
       shareOpen = true
@@ -91,11 +106,18 @@
 
 <div class="page">
   <h1>Cesta de la compra</h1>
+  {#if $sharedToken}
+    <p class="list-name">
+      Lista: <strong>{activeList?.name || 'Compartida'}</strong>
+      <button class="link-btn" onclick={() => page.set('lists')}>Cambiar de lista</button>
+    </p>
+  {/if}
 
   <div class="share-bar">
     <button class="btn btn-outline btn-sm" onclick={shareList}>
       🔗 {$sharedToken ? 'Ver enlace para compartir' : 'Compartir lista'}
     </button>
+    <button class="btn btn-outline btn-sm" onclick={() => page.set('lists')}>Mis listas</button>
     {#if $sharedToken}<span class="sync">● Sincronizada cada 10 s</span>{/if}
   </div>
 
@@ -214,6 +236,16 @@
 
 <style>
   h1 { margin: 0 0 16px; font-size: 1.4rem; }
+  .list-name { margin: -10px 0 12px; font-size: 0.85rem; color: var(--text-secondary); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .link-btn {
+    background: none;
+    border: none;
+    padding: 0;
+    color: var(--green);
+    font-size: 0.8rem;
+    cursor: pointer;
+    text-decoration: underline;
+  }
   .empty { text-align: center; color: var(--text-secondary); margin: 48px 0 16px; }
 
   .view-toggle {

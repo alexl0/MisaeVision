@@ -19,6 +19,10 @@ function persistedStore(key, initial) {
 export const page = writable('home')
 export const cart = persistedStore(CART_KEY, [])
 export const sharedToken = persistedStore('misaevision_shared_token', '')
+// Colección local de listas compartidas: [{ token, name, updated_at }].
+// El token es la única llave; el nombre es una etiqueta local (también se
+// guarda en el servidor para que otros dispositivos lo vean).
+export const lists = persistedStore('misaevision_lists', [])
 export const deviceName = persistedStore('misaevision_device_name', '')
 export const searchState = writable({ query: '', filters: {} })
 export const navHistory = writable({ from: 'search' })
@@ -74,4 +78,38 @@ export function clearCart() {
 
 export function replaceCart(items) {
   cart.set(items || [])
+}
+
+// ── Mis listas ────────────────────────────────────────────────────────────
+
+const LIST_LIMIT = 30
+
+export function rememberList(token, name) {
+  if (!token) return
+  const now = Date.now()
+  lists.update(ls => {
+    const exists = ls.some(l => l.token === token)
+    if (exists) {
+      return ls.map(l => l.token === token
+        ? { ...l, name: name || l.name, updated_at: now }
+        : l)
+    }
+    return [{ token, name: name || 'Mi lista', updated_at: now }, ...ls].slice(0, LIST_LIMIT)
+  })
+}
+
+export function forgetList(token) {
+  lists.update(ls => ls.filter(l => l.token !== token))
+  if (get(sharedToken) === token) sharedToken.set('')
+}
+
+export function renameListLocal(token, name) {
+  lists.update(ls => ls.map(l => l.token === token ? { ...l, name } : l))
+}
+
+// Cambiar de lista: se vacía la cesta local para no sincronizar por error
+// artículos de la lista anterior en la nueva (la nueva se carga de la API).
+export function activateList(token) {
+  sharedToken.set(token)
+  cart.set([])
 }

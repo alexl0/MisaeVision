@@ -1,10 +1,11 @@
 <script>
   import { onMount } from 'svelte'
-  import { cart, page, searchState, sharedToken } from './stores.js'
+  import { cart, page, searchState, sharedToken, rememberList } from './stores.js'
   import NavBar from './components/NavBar.svelte'
   import Search from './pages/Search.svelte'
   import ProductDetail from './pages/ProductDetail.svelte'
   import ShoppingList from './pages/ShoppingList.svelte'
+  import Lists from './pages/Lists.svelte'
   import Matchings from './pages/Matchings.svelte'
   import Home from './pages/Home.svelte'
   import Stats from './pages/Stats.svelte'
@@ -18,7 +19,10 @@
   onMount(() => {
     const m = window.location.pathname.match(/^\/l\/([^/]+)\/?$/)
     if (m) {
-      sharedToken.set(decodeURIComponent(m[1]))
+      const token = decodeURIComponent(m[1])
+      sharedToken.set(token)
+      // Se guarda en "Mis listas"; el nombre real llega al cargarla.
+      rememberList(token, 'Lista compartida')
       page.set('cart')
     }
   })
@@ -49,6 +53,8 @@
     <ProductDetail productId={detailId} {onBack} {onNavigate} />
   {:else if current === 'cart'}
     <ShoppingList {onNavigate} />
+  {:else if current === 'lists'}
+    <Lists {onNavigate} />
   {:else if current === 'matchings'}
     <Matchings {onNavigate} />
   {:else if current === 'stats'}
