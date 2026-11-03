@@ -13,9 +13,9 @@ Priorities: **P1** (bloqueante/usabilidad crítica), **P2** (importante), **P3**
 - [x] Parser de €/unidad corregido (€/ml, €/g, espacios, miles) + sanity Alimerka.
 - [ ] Alcampo/Bonpreu/Lidl: muchos productos con `last_seen_at` > 30 días (WAF/portada). Esperado; mejorar cobertura.
 - [ ] Alimerka: ~817 productos con `last_seen_at` > 30 días (categorías no re-scrapeadas).
-- [ ] Matchings: 74.998/112.287 productos (67 %); “Recomendados” falta en no emparejados. Futuro run del matcher.
+- [x] Matchings: 54.837/123.826 (44 %) con grupos **precisos** (88 %); run semanal programada.
 - [ ] Banner de inicio grande; reducir resolución/peso.
-- [ ] Stats: primera carga ~4 s (el cache ayuda después); valorar lazy-load de categorías.
+- [x] Stats: precalentado al arrancar y JSON cacheado (85 ms → 2 ms en caché).
 - [ ] Extremos de €/kg en formatos pequeños (especias 11-18 g) son legítimos; no tocar.
 - [x] Enlace compartido `/l/<token>`: `base: '/'` en Vite (rutas absolutas); arreglado el error MIME. Desplegado y probado en prod.
 - [x] Parser de unidades compartido: `resolve_unit_price()` en `lib/unit_price.py` (web vs nombre); Alimerka lo usa.
@@ -36,12 +36,12 @@ Priorities: **P1** (bloqueante/usabilidad crítica), **P2** (importante), **P3**
 
 | # | Objetivo | Prioridad | Estado |
 |---|---|---|---|
-| 1 | **Separar entornos prod/dev** (BD + puertos + DSN env) | P0 | pendiente |
-| 2 | **Historial de precios sostenible** (insertar solo al cambiar) + migración + gráfica | P1 | pendiente |
-| 3 | **Reparar scrapers caídos** (alcampo, bonpreu, aldi, lidl_vision) | P1 | pendiente |
+| 1 | **Separar entornos prod/dev** (BD + puertos + DSN env) | P0 | hecho |
+| 2 | **Historial de precios sostenible** (insertar solo al cambiar) + migración + gráfica | P1 | hecho |
+| 3 | **Reparar scrapers caídos** (alcampo, bonpreu, aldi, lidl_vision) | P1 | hecho (Alcampo/Aldi nuevos, Lidl vision con claves, Bonpreu WAF) |
 | 4 | **Listas de la compra compartidas** (sustituir "carrito") | P2 | hecho (varias listas incluidas) |
 | 5 | Normalización / limpieza de datos | P3 | parcial |
-| 6 | Operación: backups, monitorización, alertas | P3 | pendiente |
+| 6 | Operación: backups, monitorización, alertas | P3 | backups hecho; falta alertas |
 
 ### Diagnóstico rápido (2026-11-02)
 - BD: 96.550 productos, **3.346.999 precios** (988 MB). **98 % de filas idénticas a la anterior.**
