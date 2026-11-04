@@ -4,6 +4,7 @@ Description=MisaeVision weekly matcher (incremental groups for new products)
 [Service]
 Type=oneshot
 EnvironmentFile=%h/.config/misaevision/env
+Environment=MISAE_MATCH_MODEL=glm-5.3-flash
 WorkingDirectory=%h/Projects/MisaeVision-global/MisaeVision-scrapers
 ExecStart=%h/Projects/MisaeVision-global/MisaeVision/venv/bin/python3 matcher/verify.py --incremental --min-jaccard 0.22 --workers 3 --batch 40
 Nice=10
