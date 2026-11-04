@@ -34,7 +34,7 @@ SCRAPERS = {
     "alimerka":  {"cmd": ["alimerka/scraper.py", "--all"], "timeout": 600},
     "lidl":      {"cmd": ["lidl/scraper.py"], "timeout": 600},
     "lidl_flyers": {"cmd": ["lidl/flyers.py", "--daily"], "timeout": 900},
-    "lidl_vision": {"cmd": ["lidl/vision.py", "--daily"], "timeout": 600},
+    "lidl_vision": {"cmd": ["lidl/vision.py", "--daily"], "timeout": 3600},
     "eroski":    {"cmd": ["eroski/scraper.py"], "timeout": 21600},
     "familia":   {"cmd": ["familia/scraper.py"], "timeout": 7200},
     "alcampo":   {"cmd": ["alcampo/scraper.py"], "timeout": 1800, "waf": True},
