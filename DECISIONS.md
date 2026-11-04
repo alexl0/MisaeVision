@@ -13,6 +13,9 @@
   `centUnitAmount` el €/kg·l·ud ya normalizado. Las ofertas traen fechas.
 - **Hiperdino**: el árbol de `categories(filters:{})` solo devuelve una parte;
   se reconstruye por BFS (538 nodos, 460 hojas) escaneando los top-level por id.
+  La caché del árbol (7 días) evita ~650 peticiones diarias. Magento devuelve
+  **500 intermitentes** en ~8 categorías; se reintenta con espera creciente y,
+  si falla, se queda para el día siguiente (los productos ya existen).
 - **Ahorramas**: el tile SSR trae €/kg como “8,85€/KILO”; el parser ahora
   entiende KILO/LITRO/gramos.
 
