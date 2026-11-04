@@ -27,6 +27,15 @@
 - `_backfill/audit_unit_price.py` (dry-run) + `tests/test_unit_price.py` (10 casos).
 - Tras el re-scrape nocturno hay que repetir la auditoría para ver el residual.
 
+### OpenRouter sin saldo → todo a OpenCode Go
+- La 2ª pasada del matcher se cortó con **402 Payment Required** (saldo agotado).
+- El matcher se reanuda con Go + **glm-5.3-flash** (40 pares/9 s, 8/8 en casos
+  difíciles) y el checkpoint evita repetir pares.
+- **Lidl Vision** también pasa a Go con `qwen3.8-flash` (`MISAE_VISION_*`), probado
+  en una página real: 8 productos, 8 con precio. Sin OpenRouter no hay 402.
+- El servicio diario que ya estaba corriendo (00:07) mantiene el env anterior;
+  desde la próxima run usará Go para visión.
+
 ### Automatización
 - `misaevision-matcher.timer`: run **semanal** (domingos 04:00) del matcher
   incremental (solo productos sin grupo) en `product_matchings`.
