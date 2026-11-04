@@ -30,7 +30,7 @@ Priorities: **P1** (bloqueante/usabilidad crítica), **P2** (importante), **P3**
 - [x] **Hiperdino** (Magento GraphQL, Canarias): 9.414 productos, 95 % con unidad, árbol BFS 460 hojas, ~14 min; en `run_all.py`.
 - [x] **Operación diaria**: `EnvironmentFile` con las claves en el servicio systemd (Lidl Vision daba 401); Alcampo y Aldi ya usan el código nuevo; **Bonpreu** pasa al scheduler WAF (AWS challenge 202).
 - [x] **Backups automáticos**: `scripts/backup-db.sh` + `misaevision-backup.timer` (03:30, retención 14 dumps/30 días, verificado: dump de 29 MB).
-- [ ] **Auditoría de `unit_price`**: caso detectado «Espuma de afeitar aloe vera 300 ml» (0,45 €/l en BD; correcto 4,50). Causa: valor de junio (parser antiguo); el código actual ya calcula 4,5. `_backfill/audit_unit_price.py` añadido (dry-run): 7.089 avisos residuales, sobre todo packs ambiguos y filas antiguas. Pendiente: re-scrape nocturno + revisar residuales y aplicar solo casos de alta confianza.
+- [x] **Auditoría de `unit_price`** (parcial): caso «Espuma de afeitar 300 ml» (0,45 vs 4,50) resuelto: era un valor de junio del parser antiguo. Corregidos packs (`4x100 g`), miles (`1.200 g`) y conflicto cápsulas/lavados. Tras el re-scrape nocturno los avisos bajan de **7.089 a 3.187**; quedan packs ambiguos (`pack 6 ud` con tamaño en el nombre) y no se aplican a ciegas. `--apply` solo para revisión manual.
 - [x] **Rendimiento**: search 12→153-282 rps (trigram + lateral), stats 7→266 rps (JSON cacheado), pool de conexiones y 2 workers de uvicorn.
 - [x] **Ofertas en la UI**: precio vigente y vigencia en la ficha; aviso en las filas; las caducadas ya no se marcan (usa `is_promotion` del API).
 
