@@ -1,6 +1,6 @@
 <script>
   import { cart, page, addToCart, removeFromCart, updateQuantity, clearCart, sharedToken, deviceName, replaceCart, lists, rememberList, forgetList } from '../stores.js'
-  import { createList, getList } from '../api.js'
+  import { createList, getList, optimizeCart } from '../api.js'
   import StoreIcon from '../components/StoreIcon.svelte'
 
   let { onNavigate } = $props()
@@ -66,6 +66,34 @@
   })
 
   let activeList = $derived($lists.find(l => l.token === $sharedToken))
+
+  // ── Optimizador: alternativas más baratas entre supermercados ───────────
+  let opt = $state(null)
+  let optimizing = $state(false)
+
+  async function optimize() {
+    if (optimizing || items.length === 0) return
+    optimizing = true
+    opt = null
+    try {
+      const r = await optimizeCart(items.map(i => ({
+        id: i.id, quantity: i.quantity, price: i.price, name: i.name,
+      })))
+      opt = r
+    } catch {
+      opt = { error: true }
+    } finally {
+      optimizing = false
+    }
+  }
+
+  let totalSaving = $derived.by(() => {
+    if (!opt?.results) return 0
+    return opt.results.reduce((s, r) => s +
+      (r.best ? Math.max(0, Number(r.saving_per_item || 0)) * (r.quantity || 1) : 0), 0)
+  })
+  let optRows = $derived((opt?.results || []).filter(
+    r => r.best && Number(r.saving_per_item || 0) > 0.01))
 
   async function shareList() {
     shareError = ''
@@ -227,6 +255,32 @@
       </div>
     {/if}
 
+    <div class="opt-bar">
+      <button class="btn btn-outline btn-sm" onclick={optimize} disabled={optimizing}>
+        {optimizing ? 'Buscando…' : '💡 Buscar más barato'}
+      </button>
+    </div>
+
+    {#if opt?.error}
+      <p class="error">No se pudo buscar alternativas. Inténtalo de nuevo.</p>
+    {:else if opt}
+      <div class="opt-box">
+        {#if totalSaving > 0.01}
+          <p class="opt-title">Podrías ahorrar <strong>{totalSaving.toFixed(2)}€</strong></p>
+          {#each optRows as r (r.original_id)}
+            <div class="opt-row">
+              <span class="opt-name">{r.name || 'Producto'}</span>
+              <span class="opt-best">{Number(r.best.price).toFixed(2)}€ · {r.best.supermarket}</span>
+              <button class="btn btn-outline btn-sm" onclick={() => onNavigate(r.best)}>Ver</button>
+            </div>
+          {/each}
+        {:else}
+          <p class="opt-title">Ya tienes los mejores precios de cada producto 🎉</p>
+        {/if}
+        <p class="opt-note">Solo productos equivalentes (mismo tipo y tamaño). No modifica tu cesta.</p>
+      </div>
+    {/if}
+
     <div class="actions">
       <button class="btn btn-outline btn-sm" onclick={clearCart}>Vaciar cesta</button>
       <button class="btn btn-primary" onclick={() => page.set('search')}>Seguir añadiendo</button>
@@ -345,6 +399,19 @@
   .summary-price { margin-left: auto; font-weight: 600; color: var(--green); }
 
   .actions { display: flex; gap: 8px; margin-top: 12px; justify-content: center; flex-wrap: wrap; }
+  .opt-bar { display: flex; justify-content: center; margin-top: 12px; }
+  .opt-box {
+    margin-top: 10px; padding: 12px 14px; background: var(--card);
+    border: 1px solid var(--border); border-radius: var(--radius);
+  }
+  .opt-title { margin: 0 0 8px; font-size: 0.95rem; }
+  .opt-row {
+    display: flex; align-items: center; gap: 8px; padding: 6px 0;
+    border-top: 1px solid var(--border); font-size: 0.82rem;
+  }
+  .opt-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .opt-best { color: var(--green); font-weight: 600; white-space: nowrap; }
+  .opt-note { margin: 8px 0 0; font-size: 0.72rem; color: var(--text-secondary); }
 
   .share-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
   .sync { font-size: 0.75rem; color: var(--green); }
