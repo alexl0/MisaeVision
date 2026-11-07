@@ -632,7 +632,7 @@ def cart_optimize(items: list[dict] = Body(...)):
                 "supermarket": store,
                 "thumbnail_url": best["thumbnail_url"],
             },
-            "saving_per_item": round(float(best["price"]) - float(item.get("price", 0)), 2) if item.get("price") else 0,
+            "saving_per_item": round(float(item.get("price", 0)) - float(best["price"]), 2) if item.get("price") else 0,
         })
 
     conn.close()
