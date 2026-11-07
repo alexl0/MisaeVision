@@ -7,5 +7,6 @@ EnvironmentFile=%h/.config/misaevision/env
 Environment=MISAE_MATCH_MODEL=glm-5.3-flash
 WorkingDirectory=%h/Projects/MisaeVision-global/MisaeVision-scrapers
 ExecStart=%h/Projects/MisaeVision-global/MisaeVision/venv/bin/python3 matcher/verify.py --incremental --min-jaccard 0.22 --workers 3 --batch 40
+ExecStart=%h/Projects/MisaeVision-global/MisaeVision/venv/bin/python3 matcher/clean_groups.py --apply
 Nice=10
 IOSchedulingClass=idle
