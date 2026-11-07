@@ -70,6 +70,12 @@ DECLARE
     prev RECORD;
     v_unit VARCHAR(20);
 BEGIN
+    -- Invariant: unit_price is positive (some scrapers stored 0 on parse errors).
+    IF NEW.unit_price IS NOT NULL AND NEW.unit_price <= 0 THEN
+        NEW.unit_price := NULL;
+        NEW.unit_price_source := 'none';
+    END IF;
+
     -- Invariant: never store a unit_price when the product has no unit.
     -- Otherwise the UI would display it as €/kg or €/l (misleading).
     IF NEW.unit_price IS NOT NULL THEN
