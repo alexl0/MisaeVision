@@ -32,6 +32,10 @@ Priorities: **P1** (bloqueante/usabilidad crítica), **P2** (importante), **P3**
 - [x] **Backups automáticos**: `scripts/backup-db.sh` + `misaevision-backup.timer` (03:30, retención 14 dumps/30 días, verificado: dump de 29 MB).
 - [x] **Auditoría de `unit_price`** (parcial): caso «Espuma de afeitar 300 ml» (0,45 vs 4,50) resuelto: era un valor de junio del parser antiguo. Corregidos packs (`4x100 g`), miles (`1.200 g`) y conflicto cápsulas/lavados. Tras el re-scrape nocturno los avisos bajan de **7.089 a 3.187**; quedan packs ambiguos (`pack 6 ud` con tamaño en el nombre) y no se aplican a ciegas. `--apply` solo para revisión manual.
 - [x] **Rendimiento**: search 12→153-282 rps (trigram + lateral), stats 7→266 rps (JSON cacheado), pool de conexiones y 2 workers de uvicorn.
+- [x] **Revisión de unidades (2026-11-07)**: BM €/100 ml, SPAR €/ud absurdo, decimal/miles (1.100kg→1,1), packs con palabras (6 sobres 16g→96g), unidad con texto detrás (7,3 KILOS APROX.), Mercadona “Granel” (langostino 1.084→10,95 €/kg), `unit_price=0` (invariante en trigger + 198 filas limpiadas), €/ud rellenado en packs de unidades. 10 tests de parser.
+- [x] **Optimizador de cesta en la UI**: botón “Buscar más barato”, ahorro total y alternativa por producto; signo del ahorro corregido. Probado (Aros de cebolla 3,19→1,99 Lidl).
+- [x] **Matcher**: limpiados 625 miembros sin relación (0,8 %) y limpieza añadida a la run semanal.
+- [ ] Datos: ruido no-food en €/kg (móviles, maquillaje); ~2.159 avisos de auditoría (casi todos packs ambiguos o valores web erróneos); productos descatalogados con precio congelado.
 - [x] **Ofertas en la UI**: precio vigente y vigencia en la ficha; aviso en las filas; las caducadas ya no se marcan (usa `is_promotion` del API).
 
 | # | Objetivo | Prioridad | Estado |
