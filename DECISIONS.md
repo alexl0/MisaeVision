@@ -1,5 +1,29 @@
 # Project Decisions
 
+## 2026-11-07 — Revisión de datos como usuario: bugs de unidades
+
+- **BM** enviaba `unitPriceUnitType: "100 ML"` (€/100 ml) y lo tratábamos como €/l:
+  espuma 250 ml 2,09 € salía a 0,84 €/l (correcto 8,40). Mapeados `100 ML`/`100 G`
+  (×10) y `LAVADO`; si el tipo es desconocido se calcula por nombre.
+- **SPAR** daba “UD sale a 85,45 €” para 25 sobres (dato erróneo de la tienda).
+  Si el nombre indica unidades y el valor web se dispara (>5×), se usa precio/nº.
+- **Punto decimal vs miles**: `1.100kg` se leía como 1100 kg (Colacao) y
+  `1.028 kg` como 1028 kg. Con kg/l el punto es decimal; con g/ml es miles si la
+  lectura decimal sería < 100.
+- **Packs con palabras**: `pack 6 sobres 16 g` → 96 g (antes 16 g);
+  `pack de 12 botellas de 25 cl` → 3 l.
+- **Unidad seguida de texto**: `7,3 KILOS APROX.` ahora se parsea (antes None).
+- **Mercadona “Granel”**: `unit_price` es el total de una cantidad provisional
+  (langostino 1.084,05 €); el precio real es `reference_price` (10,95 €/kg).
+  Se detecta por `packaging == "Granel"`/`selling_method == 1`.
+- **Matcher**: limpiados 625 miembros sin relación con su grupo (p. ej. una
+  gelatina en “Whisky escocés 1 l”), 0,8 %; el servicio semanal ejecuta la
+  limpieza tras la verificación.
+- **Cesta**: el optimizador del API no estaba expuesto; añadido panel
+  “Buscar más barato” y corregido el signo del ahorro (era best − actual).
+- Productos con `last_seen_at` antiguo (p. ej. dentífrico de octubre) son
+  productos que ya no aparecen en el catálogo; su precio queda congelado.
+
 ## 2026-11-04 (noche) — Tres cadenas nuevas, matcher semanal y calidad de unidades
 
 ### Cadenas añadidas (todas en prod y en `run_all.py`)
