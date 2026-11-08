@@ -1,5 +1,29 @@
 # Project Decisions
 
+## 2026-11-08 — Ofertas reales, seguimiento y no-alimentación
+
+- **Ofertas**: vista materializada `product_offers` con descuento real:
+  `1 − precio/mediana(90d)` además de `old_price`. Un `old_price` >1,2× la
+  mediana se considera hinchado y no cuenta; mínimo 8 % / 0,20 €; cap 85 %.
+  Página propia **Ofertas** (filtro supermercado y “solo alimentación”), teaser
+  en la home; el buscador se queda para buscar.
+- **Búsquedas recientes**: localStorage (8), visibles solo con el buscador
+  vacío, con botón de borrar.
+- **Seguimiento**: watchlist local (producto + precio al guardarlo); botón
+  “Seguir precio” en la ficha; sección en “Mis listas” con el precio actual y
+  la diferencia. Sin notificaciones (web no puede despertar al móvil).
+- **No-alimentación**: `products.is_food` por palabras clave (22 % no comida).
+  Se ordena al final por €/kg, se oculta su €/kg y las ofertas son de comida por
+  defecto. Evita que un iPhone a 79.800 €/kg lidere resultados.
+- **Calidad**: `scripts/quality_report.py` deja un informe diario en
+  `logs/quality/` (sin alertas). Invariantes nuevos: `price > 0` (148 filas
+  eliminadas) y limpieza de 542 `unit_price` sin unidad.
+- **Post-proceso**: tras los scrapers se clasifica, se refresca la vista y se
+  genera el informe; timer extra a las 03:30 para que las ofertas estén listas
+  por la mañana aunque Alcampo/Bonpreu sigan con el WAF.
+- **Matcher**: la verificación ya no mantiene una transacción abierta durante
+  las llamadas al LLM (bloqueaba DDL durante horas).
+
 ## 2026-11-07 — Revisión de datos como usuario: bugs de unidades
 
 - **BM** enviaba `unitPriceUnitType: "100 ML"` (€/100 ml) y lo tratábamos como €/l:

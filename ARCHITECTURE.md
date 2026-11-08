@@ -38,11 +38,23 @@ Open-source supermarket price comparison app. User enters a shopping list, app f
 
 ## Data Model (current)
 
-- **Product**: id (UUID), name, category_id, category_name, brand, unit, thumbnail_url, source, external_id
+- **Product**: id (UUID), name, category_id, category_name, brand, unit, thumbnail_url, source, external_id, **is_food** (clasificador por palabras)
 - **Price**: product_id, store_id, price, unit_price, captured_at, is_promotion, promotion_details, source_trust
 - **Store**: id, name, chain, country, region, source_priority
 - **Category**: id, name, parent_id, supermarket (per-supermarket hierarchies)
 - **User**: id, identity_hash, trust_score (not yet used in MVP)
+
+## Offers & data quality
+
+- `product_offers` (materialized view): current price vs `old_price` and vs the
+  90-day median. `old_price` only counts when it is not inflated (>1.2× median).
+  Min 8 % discount / 0.20 € saving, cap 85 %. Refreshed after each scrape run
+  (daily timer 03:30 too).
+- `products.is_food` marks non-food (electronics, cosmetics, cleaning…). Non-food
+  is sorted last by €/kg and its €/kg is hidden in the UI; offers default to food.
+- `scripts/quality_report.py` writes `logs/quality/YYYY-MM-DD.{json,md}` daily.
+- Price invariant: `price > 0` and `unit_price > 0` enforced by the
+  `prices_change_only` trigger.
 
 ## Infrastructure
 
@@ -97,6 +109,8 @@ No Docker for MVP. Direct Python process on Arch.
 | GET | `/api/matchings` | Product matching groups (equivalent products across supermarkets) |
 | GET | `/api/cart/optimize?ids=id1,id2&supermarkets=mercadona,alcampo` | Cheapest combination |
 | GET | `/api/brands?q=danone` | Brand search
+| GET | `/api/offers?limit=40&offset=0&supermarket=&category=&food=true&min_discount=0.08` | Real offers (MV `product_offers`) |
+| GET | `/api/products-batch?ids=id1,id2` | Latest price for several products (watchlist) |
 
 ## Future (post-MVP)
 
