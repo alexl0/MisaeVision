@@ -1,20 +1,6 @@
 <script>
-  import { lists, sharedToken, page, activateList, rememberList, forgetList, renameListLocal, replaceCart, watchlist, removeWatch } from '../stores.js'
-  import { createList, renameList, deleteList, getProductsBatch } from '../api.js'
-  import { formatPrice } from '../lib/utils.js'
-
-  let { onNavigate } = $props()
-  let currentById = $state({})
-
-  $effect(() => {
-    const ids = $watchlist.map(w => w.id)
-    if (ids.length === 0) { currentById = {}; return }
-    getProductsBatch(ids).then(d => {
-      const map = {}
-      for (const p of d.products || []) map[p.id] = p
-      currentById = map
-    }).catch(() => {})
-  })
+  import { lists, sharedToken, page, activateList, rememberList, forgetList, renameListLocal, replaceCart } from '../stores.js'
+  import { createList, renameList, deleteList } from '../api.js'
 
   let editing = $state('')      // token en edición
   let draftName = $state('')
@@ -98,6 +84,7 @@
 </script>
 
 <div class="page">
+  <button class="btn btn-outline btn-sm back" onclick={() => page.set('cart')}>← Mi compra</button>
   <div class="head">
     <h1>Mis listas</h1>
     <button class="btn btn-primary" onclick={newList} disabled={creating}>
@@ -155,35 +142,10 @@
     </div>
   {/if}
 
-  {#if $watchlist.length > 0}
-    <section class="watch">
-      <h2>Productos que sigo</h2>
-      <p class="hint">Cambio desde que los guardaste.</p>
-      {#each $watchlist as w (w.id)}
-        {@const cur = currentById[w.id]}
-        <div class="watch-row"
-             onclick={() => onNavigate?.(cur || w)}
-             onkeydown={(e) => { if (e.key === 'Enter') onNavigate?.(cur || w) }}
-             role="button" tabindex="0">
-          <span class="w-name">{w.name}</span>
-          <span class="w-store">{w.supermarket}</span>
-          <span class="w-now">{cur ? formatPrice(cur.price) + '€' : '—'}</span>
-          {#if cur && w.price}
-            {@const diff = Number(w.price) - Number(cur.price)}
-            <span class="w-diff" class:down={diff > 0.005} class:up={diff < -0.005}>
-              {diff > 0.005 ? '↓ ' + formatPrice(diff) + '€'
-                : diff < -0.005 ? '↑ ' + formatPrice(Math.abs(diff)) + '€' : '='}
-            </span>
-          {/if}
-          <button class="btn btn-outline btn-sm"
-                  onclick={(e) => { e.stopPropagation(); removeWatch(w.id) }}>✕</button>
-        </div>
-      {/each}
-    </section>
-  {/if}
 </div>
 
 <style>
+  .back { margin-bottom: 10px; }
   .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
   h1 { margin: 0; font-size: 1.4rem; }
   .hint { color: var(--text-secondary); font-size: 0.85rem; margin: 0 0 16px; }
@@ -225,18 +187,4 @@
   }
   .link { font-size: 0.72rem; color: var(--text-secondary); word-break: break-all; }
   .actions { display: flex; gap: 6px; flex-wrap: wrap; }
-  .watch { margin-top: 28px; }
-  .watch h2 { font-size: 1.1rem; margin: 0 0 4px; }
-  .watch .hint { margin: 0 0 10px; }
-  .watch-row {
-    display: flex; align-items: center; gap: 8px; padding: 8px 12px;
-    background: var(--card); border: 1px solid var(--border);
-    border-radius: 8px; margin-bottom: 6px; cursor: pointer; font-size: 0.82rem;
-  }
-  .w-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .w-store { color: var(--text-secondary); font-size: 0.72rem; }
-  .w-now { font-weight: 700; color: var(--green); }
-  .w-diff { font-size: 0.72rem; font-weight: 700; color: var(--text-secondary); }
-  .w-diff.down { color: var(--green); }
-  .w-diff.up { color: #c62828; }
 </style>

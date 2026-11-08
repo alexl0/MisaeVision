@@ -133,7 +133,7 @@
 </script>
 
 <div class="page">
-  <h1>Cesta de la compra</h1>
+  <h1>Mi compra</h1>
   {#if $sharedToken}
     <p class="list-name">
       Lista: <strong>{activeList?.name || 'Compartida'}</strong>
@@ -168,7 +168,7 @@
   {#if shareError}<p class="error">{shareError}</p>{/if}
 
   {#if items.length === 0}
-    <p class="empty">La cesta está vacía. Busca productos para añadirlos.</p>
+    <p class="empty">Tu compra está vacía. Busca productos para añadirlos.</p>
     <button class="btn btn-primary" onclick={() => page.set('search')}>
       Buscar productos
     </button>
@@ -277,12 +277,12 @@
         {:else}
           <p class="opt-title">Ya tienes los mejores precios de cada producto 🎉</p>
         {/if}
-        <p class="opt-note">Solo productos equivalentes (mismo tipo y tamaño). No modifica tu cesta.</p>
+        <p class="opt-note">Solo productos equivalentes (mismo tipo y tamaño). No modifica tu compra.</p>
       </div>
     {/if}
 
     <div class="actions">
-      <button class="btn btn-outline btn-sm" onclick={clearCart}>Vaciar cesta</button>
+      <button class="btn btn-outline btn-sm" onclick={clearCart}>Vaciar lista</button>
       <button class="btn btn-primary" onclick={() => page.set('search')}>Seguir añadiendo</button>
     </div>
   {/if}

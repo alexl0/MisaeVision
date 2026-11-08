@@ -36,13 +36,13 @@
     </div>
     <div class="card" onclick={() => page.set('cart')} onkeydown={(e) => { if (e.key === 'Enter') page.set('cart') }} role="button" tabindex="0">
       <span class="card-icon">🛒</span>
-      <h2>Tu cesta</h2>
-      <p>Añade productos y descubre la combinación más barata entre todos los supermercados.</p>
+      <h2>Mi compra</h2>
+      <p>Tu lista de la compra, con el total por supermercado y alternativas más baratas.</p>
     </div>
-    <div class="card" onclick={() => page.set('matchings')} onkeydown={(e) => { if (e.key === 'Enter') page.set('matchings') }} role="button" tabindex="0">
-      <span class="card-icon">🔗</span>
-      <h2>Agrupaciones</h2>
-      <p>Productos equivalentes detectados automáticamente entre diferentes cadenas.</p>
+    <div class="card" onclick={() => page.set('basket')} onkeydown={(e) => { if (e.key === 'Enter') page.set('basket') }} role="button" tabindex="0">
+      <span class="card-icon">🏆</span>
+      <h2>La compra del mes</h2>
+      <p>La misma cesta en todas las cadenas: cuál sale más barata este mes.</p>
     </div>
     <div class="card" onclick={() => page.set('offers')} onkeydown={(e) => { if (e.key === 'Enter') page.set('offers') }} role="button" tabindex="0">
       <span class="card-icon">🏷️</span>

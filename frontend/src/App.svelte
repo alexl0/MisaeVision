@@ -9,7 +9,9 @@
   import Matchings from './pages/Matchings.svelte'
   import Home from './pages/Home.svelte'
   import Offers from './pages/Offers.svelte'
+  import Basket from './pages/Basket.svelte'
   import Stats from './pages/Stats.svelte'
+  import Watchlist from './pages/Watchlist.svelte'
 
   let current = $state('home')
   let detailId = $state(null)
@@ -52,12 +54,16 @@
     <Search {onNavigate} />
   {:else if current === 'offers'}
     <Offers {onNavigate} />
+  {:else if current === 'basket'}
+    <Basket />
   {:else if current === 'detail'}
     <ProductDetail productId={detailId} {onBack} {onNavigate} />
   {:else if current === 'cart'}
     <ShoppingList {onNavigate} />
   {:else if current === 'lists'}
     <Lists {onNavigate} />
+  {:else if current === 'watchlist'}
+    <Watchlist {onNavigate} />
   {:else if current === 'matchings'}
     <Matchings {onNavigate} />
   {:else if current === 'stats'}

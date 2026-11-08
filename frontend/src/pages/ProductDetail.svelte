@@ -185,7 +185,7 @@
           </div>
           <div class="hero-actions">
             <button class="btn btn-primary add-btn" class:added={justAdded} onclick={handleAdd}>
-              {justAdded ? '✓ Añadido' : '+ Añadir a la cesta'}
+              {justAdded ? '✓ Añadido' : '+ Añadir a mi compra'}
             </button>
             <button class="btn btn-outline watch-btn"
                     onclick={() => toggleWatch(product, currentPrice?.price)}>

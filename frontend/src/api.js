@@ -116,6 +116,11 @@ export async function getOffers({ limit = 50, offset = 0, supermarket = '', food
   return r.json()
 }
 
+export async function getBasket() {
+  const r = await fetch(`${BASE}/basket`)
+  return r.json()
+}
+
 export async function getProductsBatch(ids) {
   if (!ids || ids.length === 0) return { products: [] }
   const params = new URLSearchParams({ ids: ids.join(',') })
