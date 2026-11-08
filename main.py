@@ -175,7 +175,9 @@ def search(
         sort_col = "p.name"
     elif sort_by == "unit_price":
         sort_col = """
-                CASE WHEN p.unit IN ('ud.', 'cápsulas', 'lavado', 'm') THEN 1 ELSE 0 END,
+                CASE WHEN p.is_food = false THEN 2
+                     WHEN p.unit IN ('ud.', 'cápsulas', 'lavado', 'm') THEN 1
+                     ELSE 0 END,
             NULLIF(lp.unit_price, 0)
         """
         nulls = "NULLS LAST"
@@ -191,7 +193,7 @@ def search(
 
     query = f"""
     SELECT p.id, p.name, p.brand, p.category_name, p.category_id, p.unit, p.thumbnail_url, p.source_url,
-           p.supermarket, p.source, lp.price, lp.old_price, lp.unit_price, lp.unit_price_source, lp.chain,
+           p.supermarket, p.source, p.is_food, lp.price, lp.old_price, lp.unit_price, lp.unit_price_source, lp.chain,
            lp.is_promotion AND (lp.promotion_end IS NULL OR lp.promotion_end >= CURRENT_DATE) AS is_promotion,
            lp.promotion_start, lp.promotion_end, lp.last_seen_at,
            (SELECT group_name FROM product_matchings pm WHERE pm.product_id = p.id LIMIT 1) as match_group
@@ -575,6 +577,81 @@ def get_stats():
             return Response(_stats_cache["json"], media_type="application/json")
         _compute_stats()
         return Response(_stats_cache["json"], media_type="application/json")
+
+
+@app.get("/api/offers")
+def list_offers(
+    limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
+    supermarket: str = None,
+    category: str = None,
+    food: bool = True,
+    min_discount: float = Query(default=0.08, ge=0, le=1),
+):
+    conn = db()
+    try:
+        cur = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+        where = ["discount >= %s"]
+        params = [min_discount]
+        if supermarket:
+            where.append("supermarket = %s")
+            params.append(supermarket)
+        if category:
+            where.append("category_name ILIKE %s")
+            params.append(f"%{category}%")
+        if food:
+            where.append("is_food = true")
+        w = " AND ".join(where)
+        cur.execute(f"SELECT COUNT(*) FROM product_offers WHERE {w}", params)
+        total = cur.fetchone()["count"]
+        cur.execute(f"""
+            SELECT product_id AS id, name, brand, supermarket, category_name,
+                   thumbnail_url, source_url, price, old_price, unit, unit_price,
+                   is_food, discount, old_discount, hist_discount, reference_price,
+                   reference_kind, saving_eur, median_price, n_obs, span_days,
+                   promotion_end
+            FROM product_offers WHERE {w}
+            ORDER BY discount DESC, saving_eur DESC
+            LIMIT %s OFFSET %s
+        """, params + [limit, offset])
+        return {"offers": cur.fetchall(), "total": total,
+                "limit": limit, "offset": offset}
+    finally:
+        conn.close()
+
+
+@app.get("/api/products/batch")
+def products_batch(ids: str = Query(default="")):
+    """Latest price for a list of ids (used by the local watchlist)."""
+    import uuid as _uuid
+    pids = []
+    for raw in (ids or "").split(","):
+        raw = raw.strip()
+        try:
+            pids.append(str(_uuid.UUID(raw)))
+        except (ValueError, AttributeError):
+            continue
+    if not pids:
+        return {"products": []}
+    conn = db()
+    try:
+        cur = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+        cur.execute(f"""
+            SELECT p.id, p.name, p.brand, p.unit, p.supermarket, p.thumbnail_url,
+                   p.source_url, p.is_food, lp.price, lp.unit_price, lp.old_price,
+                   lp.is_promotion AND (lp.promotion_end IS NULL OR lp.promotion_end >= CURRENT_DATE) AS is_promotion,
+                   lp.promotion_end
+            FROM products p
+            LEFT JOIN LATERAL (
+                SELECT pr.price, pr.unit_price, pr.old_price, pr.is_promotion, pr.promotion_end
+                FROM prices pr WHERE pr.product_id = p.id
+                ORDER BY {CURRENT_PRICE_ORDER} LIMIT 1
+            ) lp ON true
+            WHERE p.id = ANY(%s::uuid[])
+        """, (pids,))
+        return {"products": cur.fetchall()}
+    finally:
+        conn.close()
 
 
 @app.post("/api/cart/optimize")
