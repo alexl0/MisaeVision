@@ -70,6 +70,11 @@ DECLARE
     prev RECORD;
     v_unit VARCHAR(20);
 BEGIN
+    -- A price <= 0 is a parse error or a freebie: do not store it.
+    IF NEW.price IS NULL OR NEW.price <= 0 THEN
+        RETURN NULL;
+    END IF;
+
     -- Invariant: unit_price is positive (some scrapers stored 0 on parse errors).
     IF NEW.unit_price IS NOT NULL AND NEW.unit_price <= 0 THEN
         NEW.unit_price := NULL;

@@ -1,0 +1,12 @@
+[Unit]
+Description=MisaeVision daily offers/quality refresh
+
+[Service]
+Type=oneshot
+EnvironmentFile=%h/.config/misaevision/env
+WorkingDirectory=%h/Projects/MisaeVision-global/MisaeVision
+ExecStart=%h/Projects/MisaeVision-global/MisaeVision/venv/bin/python3 scripts/classify_food.py --apply
+ExecStart=%h/Projects/MisaeVision-global/MisaeVision/venv/bin/python3 scripts/build_offers.py
+ExecStart=%h/Projects/MisaeVision-global/MisaeVision/venv/bin/python3 scripts/quality_report.py
+Nice=10
+IOSchedulingClass=idle

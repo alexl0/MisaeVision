@@ -324,6 +324,18 @@ def main():
     print(f"\nResumen JSON: {json_path}")
     print(f"Ver todo:      cat {json_path}")
 
+    if not args.dry_run:
+        for label, cmd in [
+            ("clasificar comida", [str(VENV_PYTHON), str(REPO / "scripts/classify_food.py"), "--apply"]),
+            ("refrescar ofertas", [str(VENV_PYTHON), str(REPO / "scripts/build_offers.py")]),
+            ("informe calidad", [str(VENV_PYTHON), str(REPO / "scripts/quality_report.py")]),
+        ]:
+            print(f">>> post: {label}")
+            try:
+                subprocess.run(cmd, cwd=str(REPO), timeout=900)
+            except Exception as e:
+                print(f"post {label}: {e}")
+
 
 if __name__ == "__main__":
     main()

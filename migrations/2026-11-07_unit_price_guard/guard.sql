@@ -5,6 +5,11 @@ DECLARE
     prev RECORD;
     v_unit VARCHAR(20);
 BEGIN
+    -- A price <= 0 is a parse error or a freebie: do not store it.
+    IF NEW.price IS NULL OR NEW.price <= 0 THEN
+        RETURN NULL;
+    END IF;
+
     IF NEW.unit_price IS NOT NULL AND NEW.unit_price <= 0 THEN
         NEW.unit_price := NULL;
         NEW.unit_price_source := 'none';
@@ -47,3 +52,12 @@ $$ LANGUAGE plpgsql;
 
 UPDATE prices SET unit_price = NULL, unit_price_source = 'none'
 WHERE unit_price IS NOT NULL AND unit_price <= 0;
+
+-- Unit price without unit (old rows from before the trigger guard).
+UPDATE prices pr SET unit_price = NULL, unit_price_source = 'none'
+FROM products p
+WHERE p.id = pr.product_id AND pr.unit_price IS NOT NULL
+  AND (p.unit IS NULL OR p.unit = '');
+
+-- Non-positive prices (freebies/testers): drop the observation.
+DELETE FROM prices WHERE price IS NULL OR price <= 0;

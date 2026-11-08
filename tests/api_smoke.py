@@ -73,6 +73,16 @@ def main():
         assert d.get("total", 0) > 0
         assert d["groups"][0]["product_count"] >= 2
 
+    def offers():
+        code, d = get("/api/offers?limit=3")
+        assert d.get("total", 0) > 0, "sin ofertas"
+        o = d["offers"][0]
+        assert o.get("discount") and o["price"] > 0, o
+
+    def batch():
+        code, d = get(f"/api/products-batch?ids={pid['id']}")
+        assert d["products"] and d["products"][0]["id"] == pid["id"]
+
     def cart():
         code, d = post("/api/cart/optimize", [{"id": pid["id"], "quantity": 1}])
         assert d["results"][0]["original_id"] == pid["id"]
@@ -89,7 +99,8 @@ def main():
 
     for name, fn in [("health", health), ("supermarkets", supermarkets),
                      ("search", search), ("detail", detail), ("stats", stats),
-                     ("matchings", matchings), ("cart", cart), ("lists", lists)]:
+                     ("matchings", matchings), ("offers", offers),
+                     ("batch", batch), ("cart", cart), ("lists", lists)]:
         failures += 0 if check(name, fn) else 1
 
     print(f"\n{'OK' if not failures else str(failures) + ' fallos'}")
