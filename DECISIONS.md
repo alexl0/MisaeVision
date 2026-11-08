@@ -1,5 +1,36 @@
 # Project Decisions
 
+## 2026-11-08 (2) — Navegación simple y compra del mes
+
+### Modelo mental de la app (menos conceptos)
+- **Mi compra** = la lista activa (antes “Cesta”). Es donde se añaden productos,
+  se comparte y se optimiza.
+- **Mis listas** = gestor (crear/cambiar/compartir), dentro de Mi compra; fuera
+  del menú principal.
+- **Seguimiento** = watchlist de precios, página propia.
+- **Compra del mes** = benchmark entre cadenas.
+- **Más** = Agrupaciones y Estadísticas (páginas técnicas).
+- Resultado: 5 destinos claros + “Más”; se elimina la confusión cesta/listas.
+
+### La compra del mes (`scripts/build_basket.py`)
+- Cesta estándar de 20 productos comunes (leche, huevos, arroz, aceite…).
+- Por cadena se elige el producto **más barato equivalente**, normalizado a una
+  cantidad de referencia con `unit_price` (€/kg, €/l, €/ud): así da igual que el
+  paquete sea 300 g o 350 g.
+- Topes de precio por producto para descartar outliers (café de 200 €/kg, etc.)
+  y sinónimos en catalán para Bonpreu.
+- Cesta comparable: productos presentes en ≥80 % de las cadenas; los que faltan
+  se **imputan con la mediana** para que una cadena no gane por no tener productos.
+- Se guarda en `basket_runs` y se sirve en `/api/basket`; se recalcula a diario
+  (03:30) y tras cada run. El ranking se muestra con desglose por cadena.
+
+### Variación de precios por tienda/provincia
+- Los precios vienen de la **tienda online o almacén por defecto** de cada cadena.
+  Mercadona varía por almacén; otras cadenas pueden variar por provincia.
+- Para comparar y para las estadísticas es una aproximación buena y transparente;
+  se avisa en la propia página de la compra del mes. Multi-localización queda como
+  trabajo futuro (requiere simular códigos postales por cadena).
+
 ## 2026-11-08 — Ofertas reales, seguimiento y no-alimentación
 
 - **Ofertas**: vista materializada `product_offers` con descuento real:

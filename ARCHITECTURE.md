@@ -55,6 +55,10 @@ Open-source supermarket price comparison app. User enters a shopping list, app f
 - `scripts/quality_report.py` writes `logs/quality/YYYY-MM-DD.{json,md}` daily.
 - Price invariant: `price > 0` and `unit_price > 0` enforced by the
   `prices_change_only` trigger.
+- `basket_runs`: monthly benchmark of 20 common products. Per chain, cheapest
+  equivalent product normalized by kg/l/ud; missing items imputed at the median;
+  ranking on the common basket. Prices are online/store-default and may vary by
+  province.
 
 ## Infrastructure
 
@@ -111,6 +115,7 @@ No Docker for MVP. Direct Python process on Arch.
 | GET | `/api/brands?q=danone` | Brand search
 | GET | `/api/offers?limit=40&offset=0&supermarket=&category=&food=true&min_discount=0.08` | Real offers (MV `product_offers`) |
 | GET | `/api/products-batch?ids=id1,id2` | Latest price for several products (watchlist) |
+| GET | `/api/basket` | Monthly standard-basket benchmark (`basket_runs`) |
 
 ## Future (post-MVP)
 

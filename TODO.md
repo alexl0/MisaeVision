@@ -35,8 +35,11 @@ Priorities: **P1** (bloqueante/usabilidad crítica), **P2** (importante), **P3**
 - [x] **Revisión de unidades (2026-11-07)**: BM €/100 ml, SPAR €/ud absurdo, decimal/miles (1.100kg→1,1), packs con palabras (6 sobres 16g→96g), unidad con texto detrás (7,3 KILOS APROX.), Mercadona “Granel” (langostino 1.084→10,95 €/kg), `unit_price=0` (invariante en trigger + 198 filas limpiadas), €/ud rellenado en packs de unidades. 10 tests de parser.
 - [x] **Optimizador de cesta en la UI**: botón “Buscar más barato”, ahorro total y alternativa por producto; signo del ahorro corregido. Probado (Aros de cebolla 3,19→1,99 Lidl).
 - [x] **Matcher**: limpiados 625 miembros sin relación (0,8 %) y limpieza añadida a la run semanal.
+- [x] **Navegación simple**: Mi compra (lista activa), Mis listas (gestor), Seguimiento, Compra del mes y Más; se elimina el lío cesta/listas.
+- [x] **La compra del mes**: cesta estándar de 20 productos, normalizada por €/kg·l·ud, ranking entre 14 cadenas con desglose.
 - [x] **Ofertas** con descuento real (historial 90d), página, teaser, filtros y no-comida al final; **seguimiento** local y **búsquedas recientes**.
 - [x] **Calidad diaria**: informe en `logs/quality/` (sin alertas); invariantes `price > 0` y `unit_price` sin unidad.
+- [ ] Precios por provincia: hoy se usa la tienda online/almacén por defecto; valorar multi-localización.
 - [ ] Datos: ruido no-food en €/kg (móviles, maquillaje); ~2.159 avisos de auditoría (casi todos packs ambiguos o valores web erróneos); productos descatalogados con precio congelado.
 - [x] **Ofertas en la UI**: precio vigente y vigencia en la ficha; aviso en las filas; las caducadas ya no se marcan (usa `is_promotion` del API).
 
