@@ -328,6 +328,7 @@ def main():
         for label, cmd in [
             ("clasificar comida", [str(VENV_PYTHON), str(REPO / "scripts/classify_food.py"), "--apply"]),
             ("refrescar ofertas", [str(VENV_PYTHON), str(REPO / "scripts/build_offers.py")]),
+            ("compra del mes", [str(VENV_PYTHON), str(REPO / "scripts/build_basket.py")]),
             ("informe calidad", [str(VENV_PYTHON), str(REPO / "scripts/quality_report.py")]),
         ]:
             print(f">>> post: {label}")

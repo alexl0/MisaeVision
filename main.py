@@ -620,6 +620,22 @@ def list_offers(
         conn.close()
 
 
+@app.get("/api/basket")
+def get_basket():
+    conn = db()
+    try:
+        cur = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+        cur.execute("SELECT payload, created_at FROM basket_runs ORDER BY created_at DESC LIMIT 1")
+        row = cur.fetchone()
+        if not row:
+            return {"stores": [], "items": [], "total_items": 0}
+        payload = row["payload"]
+        payload["created_at"] = row["created_at"].isoformat()
+        return payload
+    finally:
+        conn.close()
+
+
 @app.get("/api/products-batch")
 def products_batch(ids: str = Query(default="")):
     """Latest price for a list of ids (used by the local watchlist)."""
