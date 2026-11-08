@@ -620,7 +620,7 @@ def list_offers(
         conn.close()
 
 
-@app.get("/api/products/batch")
+@app.get("/api/products-batch")
 def products_batch(ids: str = Query(default="")):
     """Latest price for a list of ids (used by the local watchlist)."""
     import uuid as _uuid
