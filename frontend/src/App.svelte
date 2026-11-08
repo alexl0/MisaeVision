@@ -8,6 +8,7 @@
   import Lists from './pages/Lists.svelte'
   import Matchings from './pages/Matchings.svelte'
   import Home from './pages/Home.svelte'
+  import Offers from './pages/Offers.svelte'
   import Stats from './pages/Stats.svelte'
 
   let current = $state('home')
@@ -46,9 +47,11 @@
 <NavBar {goHome} />
 <main>
   {#if current === 'home'}
-    <Home />
+    <Home {onNavigate} />
   {:else if current === 'search'}
     <Search {onNavigate} />
+  {:else if current === 'offers'}
+    <Offers {onNavigate} />
   {:else if current === 'detail'}
     <ProductDetail productId={detailId} {onBack} {onNavigate} />
   {:else if current === 'cart'}

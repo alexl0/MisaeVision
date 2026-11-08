@@ -23,6 +23,8 @@ export const sharedToken = persistedStore('misaevision_shared_token', '')
 // El token es la única llave; el nombre es una etiqueta local (también se
 // guarda en el servidor para que otros dispositivos lo vean).
 export const lists = persistedStore('misaevision_lists', [])
+export const recentSearches = persistedStore('misaevision_recent_searches', [])
+export const watchlist = persistedStore('misaevision_watchlist', [])
 export const deviceName = persistedStore('misaevision_device_name', '')
 export const searchState = writable({ query: '', filters: {} })
 export const navHistory = writable({ from: 'search' })
@@ -78,6 +80,41 @@ export function clearCart() {
 
 export function replaceCart(items) {
   cart.set(items || [])
+}
+
+// ── Búsquedas recientes y seguimiento (todo local) ───────────────────────
+export function addRecentSearch(q) {
+  const value = (q || '').trim()
+  if (value.length < 2) return
+  recentSearches.update(items => [value,
+    ...items.filter(x => x.toLowerCase() !== value.toLowerCase())].slice(0, 8))
+}
+
+export function clearRecentSearches() {
+  recentSearches.set([])
+}
+
+export function toggleWatch(product, price) {
+  const exists = get(watchlist).some(w => w.id === product.id)
+  if (exists) {
+    watchlist.update(items => items.filter(w => w.id !== product.id))
+    return false
+  }
+  watchlist.update(items => [{
+    id: product.id,
+    name: product.name,
+    brand: product.brand || null,
+    supermarket: product.chain || product.supermarket || null,
+    unit: product.unit || null,
+    thumbnail_url: product.thumbnail_url || null,
+    price: price ?? product.price ?? null,
+    added_at: Date.now(),
+  }, ...items].slice(0, 100))
+  return true
+}
+
+export function removeWatch(id) {
+  watchlist.update(items => items.filter(w => w.id !== id))
 }
 
 // ── Mis listas ────────────────────────────────────────────────────────────

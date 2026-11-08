@@ -2,7 +2,7 @@
   import { onMount } from 'svelte'
   import { get } from 'svelte/store'
   import { search, getSupermarkets, getCategories } from '../api.js'
-  import { addToCart, searchState, searchCache } from '../stores.js'
+  import { addToCart, searchState, searchCache, recentSearches, addRecentSearch, clearRecentSearches, page } from '../stores.js'
   import FilterBar from '../components/FilterBar.svelte'
   import ProductRow from '../components/ProductRow.svelte'
   import CategoryNode from '../components/CategoryNode.svelte'
@@ -84,6 +84,7 @@
         searchCache.update(c => ({ ...c, [key]: { results, total: totalCount } }))
       }
       hasSearched = true
+      if (q && q.trim().length >= 2) addRecentSearch(q)
     } catch (e) {
       results = []
     } finally {
@@ -161,7 +162,23 @@
   {:else if hasSearched && results.length === 0}
     <p class="hint">Sin resultados. Prueba con otro término o cambia los filtros.</p>
   {:else if !hasSearched && !hasActive()}
-    <p class="hint">Selecciona un supermercado, categoría o escribe un producto para empezar.</p>
+    {#if $recentSearches.length > 0}
+      <div class="recent">
+        <div class="recent-head">
+          <h3>Búsquedas recientes</h3>
+          <button class="link-btn" onclick={clearRecentSearches}>Borrar</button>
+        </div>
+        <div class="chips">
+          {#each $recentSearches as q (q)}
+            <button class="chip" onclick={() => doSearch(q)}>{q}</button>
+          {/each}
+        </div>
+      </div>
+    {/if}
+    <p class="hint">Escribe un producto para empezar.</p>
+    <div class="cta">
+      <button class="btn btn-primary" onclick={() => page.set('offers')}>🏷️ Ver ofertas de hoy</button>
+    </div>
   {:else}
     <div class="results">
       {#each results as product (product.id)}
@@ -182,8 +199,19 @@
   .hint {
     text-align: center;
     color: var(--text-secondary);
-    margin-top: 48px;
+    margin-top: 28px;
   }
+  .recent { margin-top: 20px; }
+  .recent-head { display: flex; align-items: center; justify-content: space-between; }
+  .recent-head h3 { font-size: 0.9rem; margin: 0; }
+  .link-btn { background: none; border: none; color: var(--green); cursor: pointer; font-size: 0.8rem; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .chip {
+    padding: 5px 12px; border: 1px solid var(--border); border-radius: 16px;
+    background: var(--card); color: var(--text); cursor: pointer; font-size: 0.82rem;
+  }
+  .chip:hover { border-color: var(--green); }
+  .cta { text-align: center; margin-top: 18px; }
   .summary-inner {
     display: inline-flex;
     align-items: center;

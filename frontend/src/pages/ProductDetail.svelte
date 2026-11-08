@@ -1,7 +1,7 @@
 <script>
   import { formatUnitPrice, promoText } from '../lib/utils.js'
   import { getProduct, getSupermarkets } from '../api.js'
-  import { addToCart } from '../stores.js'
+  import { addToCart, watchlist, toggleWatch } from '../stores.js'
   import FilterBar from '../components/FilterBar.svelte'
   import ProductRow from '../components/ProductRow.svelte'
   import PriceChart from '../components/PriceChart.svelte'
@@ -148,7 +148,7 @@
                 <span class="hero-old">{Number(currentPrice.old_price).toFixed(2)}€</span>
               {/if}
               <span class="hero-now">{Number(currentPrice.price).toFixed(2)}€</span>
-              {#if currentPrice.unit_price && product.unit}
+              {#if currentPrice.unit_price && product.unit && product.is_food !== false}
                 <span class="hero-unit">{formatUnitPrice(currentPrice.unit_price, product.unit)}</span>
               {/if}
               {#if currentPrice.is_promotion}
@@ -183,9 +183,15 @@
               <a class="source-link" href={product.source_url} target="_blank" rel="noopener">🔗 Ver en web</a>
             {/if}
           </div>
-          <button class="btn btn-primary add-btn" class:added={justAdded} onclick={handleAdd}>
-            {justAdded ? '✓ Añadido' : '+ Añadir a la cesta'}
-          </button>
+          <div class="hero-actions">
+            <button class="btn btn-primary add-btn" class:added={justAdded} onclick={handleAdd}>
+              {justAdded ? '✓ Añadido' : '+ Añadir a la cesta'}
+            </button>
+            <button class="btn btn-outline watch-btn"
+                    onclick={() => toggleWatch(product, currentPrice?.price)}>
+              {$watchlist.some(w => w.id === product.id) ? '★ Siguiendo' : '☆ Seguir precio'}
+            </button>
+          </div>
         </div>
       </div>
 
@@ -202,7 +208,7 @@
                   <span class="old-price">{Number(p.old_price).toFixed(2)}€</span>
                 {/if}
                 <span class="price">{Number(p.price).toFixed(2)}€</span>
-                {#if p.unit_price && product?.unit}
+                {#if p.unit_price && product?.unit && product?.is_food !== false}
                   <span class="unit-price">{formatUnitPrice(p.unit_price, product?.unit)}</span>
                   <span class="badge badge-up-source badge-{p.unit_price_source || 'unknown'}">{p.unit_price_source === 'web' ? 'Web' : p.unit_price_source === 'calculated' ? 'Calc' : ''}</span>
                 {/if}
@@ -374,4 +380,6 @@
   .hero-old { font-size: 1rem; color: var(--text-secondary); text-decoration: line-through; }
   .hero-unit { font-size: 0.85rem; color: var(--text-secondary); }
   .hero-promo { font-size: 0.8rem; font-weight: 600; color: #c62828; margin-bottom: 8px; }
+  .hero-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .watch-btn { font-size: 0.85rem; }
 </style>

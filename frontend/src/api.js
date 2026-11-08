@@ -108,6 +108,21 @@ export async function getStats() {
   return r.json()
 }
 
+export async function getOffers({ limit = 50, offset = 0, supermarket = '', food = true } = {}) {
+  const params = new URLSearchParams({ limit: String(limit), offset: String(offset) })
+  if (supermarket) params.set('supermarket', supermarket)
+  if (!food) params.set('food', 'false')
+  const r = await fetch(`${BASE}/offers?${params}`)
+  return r.json()
+}
+
+export async function getProductsBatch(ids) {
+  if (!ids || ids.length === 0) return { products: [] }
+  const params = new URLSearchParams({ ids: ids.join(',') })
+  const r = await fetch(`${BASE}/products-batch?${params}`)
+  return r.json()
+}
+
 // ── Shared lists ─────────────────────────────────────────────────────────
 
 export async function createList(payload) {

@@ -19,6 +19,7 @@
     <button class="btn btn-outline btn-sm" onclick={() => page.set('stats')}>Estadísticas</button>
     <button class="btn btn-outline btn-sm" onclick={() => page.set('matchings')}>Agrupaciones</button>
     <button class="btn btn-outline btn-sm" onclick={() => page.set('search')}>Buscar</button>
+    <button class="btn btn-outline btn-sm" onclick={() => page.set('offers')}>Ofertas</button>
     <button class="btn btn-outline btn-sm" onclick={() => page.set('lists')}>Mis listas</button>
     <button class="btn btn-outline btn-sm" onclick={() => page.set('cart')}>Cesta {cartCount > 0 ? `(${cartCount})` : ''}</button>
   </div>
@@ -35,6 +36,7 @@
     <button class="btn btn-outline btn-sm" onclick={() => navigate('stats')}>Estadísticas</button>
     <button class="btn btn-outline btn-sm" onclick={() => navigate('matchings')}>Agrupaciones</button>
     <button class="btn btn-outline btn-sm" onclick={() => navigate('search')}>Buscar</button>
+    <button class="btn btn-outline btn-sm" onclick={() => navigate('offers')}>Ofertas</button>
     <button class="btn btn-outline btn-sm" onclick={() => navigate('lists')}>Mis listas</button>
     <button class="btn btn-outline btn-sm" onclick={() => navigate('cart')}>Cesta {cartCount > 0 ? `(${cartCount})` : ''}</button>
   </div>

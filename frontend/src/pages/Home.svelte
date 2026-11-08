@@ -1,14 +1,22 @@
 <script>
   import { onMount } from 'svelte'
   import { page } from '../stores.js'
-  import { getStats } from '../api.js'
+  import { getStats, getOffers } from '../api.js'
+  import StoreIcon from '../components/StoreIcon.svelte'
+  import { formatPrice } from '../lib/utils.js'
 
+  let { onNavigate } = $props()
   let totalProducts = $state(null)
+  let offers = $state([])
 
   onMount(async () => {
     try {
       const data = await getStats()
       totalProducts = data.total?.products || null
+    } catch (e) { /* ignore */ }
+    try {
+      const d = await getOffers({ limit: 4, food: true })
+      offers = d.offers || []
     } catch (e) { /* ignore */ }
   })
 </script>
@@ -36,12 +44,32 @@
       <h2>Agrupaciones</h2>
       <p>Productos equivalentes detectados automáticamente entre diferentes cadenas.</p>
     </div>
-    <div class="card" onclick={() => page.set('stats')} onkeydown={(e) => { if (e.key === 'Enter') page.set('stats') }} role="button" tabindex="0">
-      <span class="card-icon">📊</span>
-      <h2>Estadísticas</h2>
-      <p>Visión general de productos, precios, cobertura y calidad de los datos.</p>
+    <div class="card" onclick={() => page.set('offers')} onkeydown={(e) => { if (e.key === 'Enter') page.set('offers') }} role="button" tabindex="0">
+      <span class="card-icon">🏷️</span>
+      <h2>Ofertas</h2>
+      <p>Los mejores descuentos reales de hoy, comparados con el precio habitual.</p>
     </div>
   </div>
+
+  {#if offers.length > 0}
+    <section class="teaser">
+      <div class="teaser-head">
+        <h2>Mejores ofertas de hoy</h2>
+        <button class="btn btn-outline btn-sm" onclick={() => page.set('offers')}>Ver todas</button>
+      </div>
+      {#each offers as o (o.id)}
+        <div class="offer-row"
+             onclick={() => onNavigate?.(o)}
+             onkeydown={(e) => { if (e.key === 'Enter') onNavigate?.(o) }}
+             role="button" tabindex="0">
+          <span class="off-name">{o.name}</span>
+          <span class="off-meta"><StoreIcon name={o.supermarket || ''} /> {o.supermarket}</span>
+          <span class="off-price">{formatPrice(o.price)}€</span>
+          <span class="off-pct">−{Math.round(Number(o.discount) * 100)} %</span>
+        </div>
+      {/each}
+    </section>
+  {/if}
 
   <div class="footer">
     <p><strong>{totalProducts ? totalProducts.toLocaleString() : '…'} productos</strong> · 4+ supermercados · Código abierto</p>
@@ -77,4 +105,19 @@
   .card p { margin: 0; color: var(--text-secondary); font-size: 0.9rem; }
   .footer { margin-top: 40px; color: var(--text-secondary); font-size: 0.9rem; }
   .small { font-size: 0.8rem; }
+  .teaser {
+    margin: 8px 0 28px; text-align: left; display: flex; flex-direction: column; gap: 6px;
+  }
+  .teaser-head { display: flex; align-items: center; justify-content: space-between; }
+  .teaser-head h2 { font-size: 1rem; margin: 0; }
+  .offer-row {
+    display: flex; align-items: center; gap: 8px; padding: 8px 12px;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 8px; cursor: pointer; font-size: 0.8rem;
+  }
+  .offer-row:hover { background: var(--bg-secondary); }
+  .off-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .off-meta { display: flex; align-items: center; gap: 3px; color: var(--text-secondary); font-size: 0.72rem; }
+  .off-price { font-weight: 700; color: var(--green); }
+  .off-pct { background: #c62828; color: #fff; border-radius: 4px; padding: 1px 6px; font-weight: 700; font-size: 0.72rem; }
 </style>
