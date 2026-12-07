@@ -12,6 +12,8 @@ Run daily after the scrapers (cheap: ~20 indexed queries).
 import datetime
 import json
 import os
+import statistics
+import unicodedata
 
 import psycopg2
 
@@ -38,36 +40,48 @@ ITEMS = [
     ("pasta", "Macarrones", "kg", 0.5, 3.0,
      ["macarrones", "macarrons"], ["salsa", "fresca"]),
     ("aceite_oliva", "Aceite de oliva", "l", 1.0, 15.0,
-     ["aceite de oliva", "oli d oliva"], ["girasol", "orujo"]),
+     ["aceite de oliva", "oli d oliva"],
+     ["girasol", "orujo", "salmorejo", "mayonesa", "salsa", "vinagre",
+      "aliño", "conserva", "aceituna"]),
     ("atun", "Atún en conserva", "kg", 0.5, 15.0,
      ["atún", "tonyina"], ["fresco", "ensalada"]),
     ("tomate_frito", "Tomate frito", "kg", 0.4, 3.0,
      ["tomate frito", "tomaquet fregit"], []),
     ("pollo", "Pollo", "kg", 1.0, 10.0,
      ["pollo", "pollastre"],
-     ["asado", "empanado", "nugget", "alita", "burger", "salchicha"]),
+     ["asado", "empanado", "nugget", "alita", "burger", "salchicha",
+      "relleno", "carlote", "carcasa", "higado", "hígado", "corazon",
+      "corazón", "aletas", "muslo", "contramuslo", "delicia"]),
     ("merluza", "Merluza", "kg", 1.0, 20.0,
-     ["merluza", "lluç"], ["empanada", "gratinada", "palito", "surimi"]),
+     ["merluza", "lluç"],
+     ["empanada", "gratinada", "palito", "surimi", "cabeza", "espina",
+      "cola", "raspa", "hueso", "varita"]),
     ("platano", "Plátano", "kg", 1.0, 4.0,
-     ["plátano", "platan"], ["chocolate", "galleta", "batido", "chips"]),
+     ["plátano", "platan"],
+     ["chocolate", "galleta", "batido", "chips", "macho", "deshidratado"]),
     ("manzana", "Manzana", "kg", 1.0, 4.0,
      ["manzana", "poma"], ["sidra", "zumo", "compota", "tarta"]),
     ("tomate", "Tomate fresco", "kg", 1.0, 5.0,
      ["tomate", "tomaquet"],
      ["frito", "triturado", "conserva", "ketchup", "salsa", "pelado",
-      "entero", "seco", "deshidratado"]),
+      "entero", "seco", "deshidratado", "troceado", "tamizado", "bote",
+      "lata", "rallado"]),
     ("patata", "Patata", "kg", 1.0, 4.0,
      ["patata", "patates"], ["chip", "bolsa", "frita", "puré", "congelada"]),
     ("cebolla", "Cebolla", "kg", 1.0, 3.0,
      ["cebolla", "ceba"], ["frita", "polvo", "salsa", "encurtido"]),
     ("yogur", "Yogur natural", "kg", 0.5, 5.0,
-     ["yogur", "iogurt"], ["bebible", "griego"]),
+     ["yogur", "iogurt"],
+     ["bebible", "griego", "para beber", "liquido", "líquido", "batido",
+      "sabor", "sabores", "azucarado", "desnatado"]),
     ("queso", "Queso", "kg", 0.25, 8.0,
      ["queso", "formatge"], ["rallado", "lonchas"]),
     ("galletas", "Galletas", "kg", 0.4, 5.0,
      ["galletas", "galetes"], ["saladas", "helado", "tarta"]),
     ("cafe", "Café molido", "kg", 0.25, 8.0,
-     ["café", "cafe"], ["cápsula", "capsula", "pod", "bebida", "helado"]),
+     ["café", "cafe"],
+     ["cápsula", "capsula", "pod", "bebida", "helado", "flan", "postre",
+      "batido", "tarta", "yogur", "leche", "cappuccino", "expresso liquido"]),
 ]
 
 
@@ -78,6 +92,47 @@ ORDER BY product_id,
          (promotion_end IS NOT NULL AND promotion_end < CURRENT_DATE),
          captured_at DESC
 """
+
+
+DERIVED_PREFIXES = (
+    "salsa ", "crema de ", "crema ", "sopa ", "pure ", "puré ", "tarrito",
+    "potito", "postre ", "flan ", "pizza ", "croqueta", "empanadilla",
+    "tarta ", "gazpacho", "salmorejo", "batido ", "helado ", "yogur ",
+)
+DERIVED_SEPARATORS = (" con ", " sabor a ", " aroma ", " relleno de ",
+                      " bañado ", " rebozado ", " y ")
+# Palabras que delatan un producto preparado o para bebes, esté donde esté.
+DERIVED_ANYWHERE = (
+    "tarrito", "potito", "hero baby", "a partir de", "infantil", "caldo",
+    "sopa", "pure", "puré", "gazpacho", "salmorejo", "salsa", "crema de",
+    "postre", "flan", "pizza", "croqueta", "empanadilla", "tarta", "varita",
+)
+
+
+def is_derived(name, likes):
+    """True when the item word is only an ingredient of a prepared product.
+
+    "Crema de calabacín con queso", "Yogur con sabor a plátano" or "Tarrito de
+    hortalizas con merluza" are not the product we want to price.
+    """
+    n = " ".join(unicodedata.normalize("NFKD", name or "")
+                 .encode("ascii", "ignore").decode().lower().split())
+    pos = -1
+    for key in likes:
+        key_n = " ".join(unicodedata.normalize("NFKD", key)
+                         .encode("ascii", "ignore").decode().lower().split())
+        pos = n.find(key_n)
+        if pos >= 0:
+            break
+    if pos < 0:
+        return True
+    if any(bad in n for bad in DERIVED_ANYWHERE):
+        return True
+    for sep in DERIVED_SEPARATORS:
+        i = n.find(sep)
+        if i >= 0 and pos > i:
+            return True
+    return n.startswith(DERIVED_PREFIXES)
 
 
 def norm(s):
@@ -117,14 +172,34 @@ def main():
             WHERE {' AND '.join(where)}
             ORDER BY cost ASC
         """, [ref] + params)
-        best = {}
+        # Per store: all candidates ordered by cost.
+        by_store = {}
         for sm, pid, name, u, price, unit_price, cost in cur.fetchall():
-            if sm in best:
+            if is_derived(name, likes):
                 continue
-            best[sm] = {"product_id": pid, "product_name": name,
-                        "package_price": float(price),
-                        "unit_price": float(unit_price),
-                        "unit": u, "cost": float(cost)}
+            by_store.setdefault(sm, []).append({
+                "product_id": pid, "product_name": name,
+                "package_price": float(price),
+                "unit_price": float(unit_price),
+                "unit": u, "cost": float(cost)})
+
+        # Reject implausible cheapest options (store data errors: a 2.5 kg
+        # cheese for 1.15 EUR, a roast chicken at 0.80 EUR/kg). The floor is
+        # relative to the median of each chain's best option, so a chain that
+        # is genuinely cheap is kept. Rejected items fall back to the median
+        # (imputed), never to a nonsense price.
+        firsts = [cands[0]["cost"] for cands in by_store.values() if cands]
+        median = statistics.median(firsts) if firsts else None
+        floor = max(0.30 * median, 0.005) if median else 0
+
+        best = {}
+        for sm, cands in by_store.items():
+            chosen = next((c for c in cands if c["cost"] >= floor), None)
+            if chosen:
+                best[sm] = chosen
+        if not best:  # everything looked like an outlier: keep raw cheapest
+            best = {sm: cands[0] for sm, cands in by_store.items() if cands}
+
         for sm, row in best.items():
             per_store.setdefault(sm, {})[code] = row
 
@@ -187,7 +262,7 @@ def main():
     conn.close()
 
     print(f"compra del mes: {len(stores_payload)} cadenas, ganador "
-          f"{payload.get('winner')} ({stores_payload[0]['total']}€)"
+          f"{payload.get('winner')} ({stores_payload[0]['comparable_total']}€)"
           if stores_payload else "sin datos")
 
 
