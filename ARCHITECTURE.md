@@ -55,10 +55,12 @@ Open-source supermarket price comparison app. User enters a shopping list, app f
 - `scripts/quality_report.py` writes `logs/quality/YYYY-MM-DD.{json,md}` daily.
 - Price invariant: `price > 0` and `unit_price > 0` enforced by the
   `prices_change_only` trigger.
-- `basket_runs`: monthly benchmark of 20 common products. Per chain, cheapest
-  equivalent product normalized by kg/l/ud; missing items imputed at the median;
-  ranking on the common basket. Prices are online/store-default and may vary by
-  province.
+- `basket_runs` (kind = `household` | `basic`): two benchmarks. Per chain, the
+  cheapest equivalent product normalized by kg/l/ud with realistic quantities
+  (42 products for a family-month, 17 for a person-week); derived products and
+  implausible prices are rejected; missing items imputed at the median; only
+  chains with >=90 % coverage can win. Prices are online/store-default and may
+  vary by province.
 
 ## Infrastructure
 

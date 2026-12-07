@@ -41,6 +41,9 @@ Priorities: **P1** (bloqueante/usabilidad crítica), **P2** (importante), **P3**
 - [x] **Calidad diaria**: informe en `logs/quality/` (sin alertas); invariantes `price > 0` y `unit_price` sin unidad.
 - [ ] Precios por provincia: hoy se usa la tienda online/almacén por defecto; valorar multi-localización.
 - [x] **Revisión 2026-12-07**: ofertas diversas, buscador en portada, formato español (coma decimal), fecha de comprobación del precio, comida de mascotas excluida, €/kg de productos al peso, y cesta del mes sin derivados ni outliers.
+- [x] **Cesta v2**: compra familiar de 42 productos con cantidades reales y cesta básica semanal de 17; matching con plurales y límites de palabra.
+- [x] **Multiusuario probado**: dos navegadores, sincronización a 10 s, enlace caducado avisado.
+- [x] **Unidades pegadas al número** (`350gr`, `6 X 25GRS`, `1 lt`) y productos al peso.
 - [ ] Datos: ruido no-food en €/kg (móviles, maquillaje); ~2.159 avisos de auditoría (casi todos packs ambiguos o valores web erróneos); productos descatalogados con precio congelado.
 - [x] **Ofertas en la UI**: precio vigente y vigencia en la ficha; aviso en las filas; las caducadas ya no se marcan (usa `is_promotion` del API).
 

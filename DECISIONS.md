@@ -1,5 +1,42 @@
 # Project Decisions
 
+## 2026-12-07 (2) — Consistencia de unidades, multiusuario y cesta real
+
+### Unidades: auditoría y reglas nuevas
+- **Unidades pegadas al número**: `350gr`, `750gr.`, `6 X 25GRS`, `1 lt` no se
+  leían (o se leían a medias). Las barritas Nesquik de SPAR salían a 162 €/kg
+  en vez de 27. Añadidos `gr/grs/lt` al parser y recomputadas las filas
+  calculadas.
+- **Productos al peso**: si el nombre acaba en `kg/kilo/litro`, el precio ya es
+  €/kg o €/l (no hay paquete que dividir). 1.189 filas rellenadas.
+- **Auditoría final**: 0 `unit_price` sin unidad, 0 precios ≤ 0, 0 €/unidad
+  negativos. Los 51 códigos de barras con €/kg distinto entre cadenas son
+  diferencias de precio reales o tamaños distintos, no errores de cálculo
+  (revisados uno a uno).
+- **Búsqueda ordenada por €/kg**: verificado que comida va antes que no-comida
+  y que el €/kg es ascendente dentro del mismo tipo.
+
+### Multiusuario (listas compartidas)
+- Probado con dos contextos de navegador: crear, abrir el enlace, añadir desde
+  el segundo usuario (se ve en el primero a los ~10 s), cambiar cantidades,
+  renombrar y abrir un enlace muerto.
+- **Enlace caducado**: antes se quedaba en una lista vacía sin explicación.
+  Ahora avisa "Esta lista ya no existe o ha caducado" y deja de sincronizar,
+  conservando los productos en local.
+
+### Cesta v2 (dos cestas)
+- **Compra del mes**: 42 productos con cantidades reales para una familia de 4
+  (leche 20 l, huevos 30, pollo 4 kg…) + droguería. Total ~250-330 €/mes.
+- **Cesta básica**: 17 productos para comer sano una semana (1 persona), ~14-22 €.
+- **Matching más estricto**: límites de palabra y plurales (`repollo` ya no es
+  `pollo`, `azúcares` no es `azúcar`, `carcasas` no es `pollo`), rechazo de
+  elaborados (`con/sabor/relleno`, tartas, hummus, pizzas, fideos) y suelo de
+  0,30× la mediana (0,5× en carne y pescado por las piezas "2-3 kg").
+- **Huevos en docenas**: Mercadona y otras los publican por docena; se convierten
+  a €/huevo.
+- Solo puede **ganar** quien cubre ≥90 % de la cesta; el resto se imputa con la
+  mediana y se muestra cuántos productos son estimados.
+
 ## 2026-12-07 — Revisión completa: usabilidad, formato y robustez de la cesta
 
 ### Datos corregidos
