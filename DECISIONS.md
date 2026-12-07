@@ -44,6 +44,9 @@
 - 149 `unit_price` huérfanos limpiados a mano (el trigger solo actúa en INSERT).
 - **Productos sin ningún precio** ocultos del buscador (172 de Lidl creados desde
   enlaces de folleto): no aportan nada y antes salían sin precio.
+- **Hiperdino**: los 500 de Magento dependen del `pageSize` (100 falla, 50 o 10
+  responden). El scraper prueba 100/50/24/10 y recuerda el que funciona:
+  recupera 5 de las 8 categorías que fallaban a diario.
 
 ## 2026-11-08 (2) — Navegación simple y compra del mes
 
