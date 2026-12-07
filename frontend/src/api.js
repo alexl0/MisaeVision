@@ -116,8 +116,8 @@ export async function getOffers({ limit = 50, offset = 0, supermarket = '', food
   return r.json()
 }
 
-export async function getBasket() {
-  const r = await fetch(`${BASE}/basket`)
+export async function getBasket(kind = 'household') {
+  const r = await fetch(`${BASE}/basket?kind=${encodeURIComponent(kind)}`)
   return r.json()
 }
 
@@ -141,7 +141,11 @@ export async function createList(payload) {
 
 export async function getList(token) {
   const r = await fetch(`${BASE}/lists/${encodeURIComponent(token)}`)
-  if (!r.ok) throw new Error('list not found')
+  if (!r.ok) {
+    const err = new Error(r.status === 404 ? 'list not found' : 'list error')
+    err.status = r.status
+    throw err
+  }
   return r.json()
 }
 

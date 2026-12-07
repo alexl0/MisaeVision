@@ -661,14 +661,15 @@ def list_offers(
 
 
 @app.get("/api/basket")
-def get_basket():
+def get_basket(kind: str = Query(default="household", pattern="^(household|basic)$")):
     conn = db()
     try:
         cur = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
-        cur.execute("SELECT payload, created_at FROM basket_runs ORDER BY created_at DESC LIMIT 1")
+        cur.execute("SELECT payload, created_at FROM basket_runs WHERE kind = %s "
+                    "ORDER BY created_at DESC LIMIT 1", (kind,))
         row = cur.fetchone()
         if not row:
-            return {"stores": [], "items": [], "total_items": 0}
+            return {"kind": kind, "stores": [], "items": [], "total_items": 0}
         payload = row["payload"]
         payload["created_at"] = row["created_at"].isoformat()
         return payload

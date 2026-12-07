@@ -80,8 +80,11 @@ def main():
         assert o.get("discount") and o["price"] > 0, o
 
     def basket():
-        code, d = get("/api/basket")
+        code, d = get("/api/basket?kind=household")
         assert d.get("stores"), "sin cesta"
+        assert d.get("winner") and d["common_count"] > 0
+        code, d = get("/api/basket?kind=basic")
+        assert d.get("stores"), "sin cesta basica"
         assert d.get("winner") and d["common_count"] > 0
 
     def batch():

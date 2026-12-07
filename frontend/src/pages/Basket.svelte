@@ -6,61 +6,97 @@
 
   let data = $state(null)
   let loading = $state(true)
+  let kind = $state('household')
 
-  onMount(async () => {
-    try { data = await getBasket() } catch { data = null }
+  async function load() {
+    loading = true
+    data = null
+    try { data = await getBasket(kind) } catch { data = null }
     loading = false
-  })
+  }
+
+  onMount(load)
+
+  function setKind(k) {
+    if (kind === k) return
+    kind = k
+    load()
+  }
 
   let ranked = $derived((data?.stores || []).filter(s => s.ranked))
   let others = $derived((data?.stores || []).filter(s => !s.ranked))
-  let winner = $derived(ranked[0] || null)
+  let winner = $derived(data?.winner
+    ? (data.stores || []).find(s => s.store === data.winner) || null
+    : null)
 
   function labelFor(code) {
     return (data?.items || []).find(i => i.code === code)?.label || code
   }
-  function refFor(code) {
+  function qtyFor(code) {
     const it = (data?.items || []).find(i => i.code === code)
     if (!it) return ''
-    return it.unit === 'ud.' ? `${it.reference} ud.` : `${it.reference} ${it.unit}`
+    const n = Number(it.qty)
+    const q = Number.isInteger(n) ? String(n) : String(n).replace('.', ',')
+    return `${q} ${it.unit === 'ud.' ? 'ud.' : it.unit}`
   }
   function delta(s) {
     if (!winner || s.store === winner.store) return ''
     const d = s.comparable_total - winner.comparable_total
     return `+${formatPrice(d)} €`
   }
+  function unitLabel(u) {
+    return u === 'ud.' ? 'unidades' : u
+  }
 </script>
 
 <div class="page">
   <h1>La compra del mes</h1>
+
+  <div class="tabs">
+    <button class="tab" class:active={kind === 'household'} onclick={() => setKind('household')}>
+      Compra del mes
+    </button>
+    <button class="tab" class:active={kind === 'basic'} onclick={() => setKind('basic')}>
+      Cesta básica
+    </button>
+  </div>
+
   <p class="hint">
-    La misma cesta estándar en todas las cadenas. En cada una elegimos el producto
-    más barato equivalente y lo normalizamos por kg/l/ud, así no importa que el
-    paquete sea de 300 g o 350 g. Si falta un producto, se estima con la mediana.
+    {#if kind === 'household'}
+      Una cesta de la compra real para una familia de 4 durante un mes: despensa,
+      frescos, fruta, verdura y droguería. En cada cadena elegimos el producto más
+      barato equivalente y lo normalizamos por kg/l/ud, así da igual que el paquete
+      sea de 300 g o 350 g. Si falta un producto, se estima con la mediana.
+    {:else}
+      Lo básico para comer sano una semana (una persona): proteína, verdura, fruta,
+      lácteos y despensa. Mismos criterios que la compra del mes, en pequeño.
+    {/if}
   </p>
 
   {#if loading}
     <p class="state">Calculando…</p>
   {:else if !data || !data.stores?.length}
-    <p class="state">Todavía no hay datos de la compra del mes.</p>
+    <p class="state">Todavía no hay datos de esta cesta.</p>
   {:else}
     {#if winner}
       <div class="winner">
         <span class="trophy">🏆</span>
         <div>
-          <strong>{winner.store}</strong> gana este mes con
+          <strong>{winner.store}</strong> gana con
           <strong>{formatPrice(winner.comparable_total)} €</strong>
-          <span class="sub">({data.common_count} productos comparables,
-            {winner.imputed} estimados)</span>
+          <span class="sub">
+            {data.audience} · {data.common_count} productos comparables
+            {#if winner.imputed > 0}· {winner.imputed} estimados{/if}
+          </span>
         </div>
       </div>
     {/if}
 
     <div class="rows">
-      {#each ranked as s}
+      {#each ranked as s, i (s.store)}
         <details class="store" class:first={s.store === winner?.store}>
           <summary>
-            <span class="pos">{ranked.indexOf(s) + 1}</span>
+            <span class="pos">{i + 1}</span>
             <StoreIcon name={s.store} />
             <span class="store-name">{s.store}</span>
             <span class="cov">{s.coverage}% · {s.items_count}/{data.total_items}</span>
@@ -71,9 +107,11 @@
             {#if s.imputed > 0}
               <p class="imputed-note">{s.imputed} producto(s) estimado(s) con la mediana.</p>
             {/if}
-            {#each s.items as it}
+            {#each s.items as it (it.code)}
               <div class="item">
-                <span class="i-label">{labelFor(it.code)} <span class="i-ref">({refFor(it.code)})</span></span>
+                <span class="i-label">
+                  {labelFor(it.code)} <span class="i-ref">({qtyFor(it.code)})</span>
+                </span>
                 <span class="i-product">{it.product_name}</span>
                 <span class="i-unit">{formatPrice(it.unit_price)} €/{it.unit}</span>
                 <span class="i-cost">{formatPrice(it.cost)} €</span>
@@ -87,7 +125,7 @@
     {#if others.length}
       <h2 class="more-title">Sin cobertura suficiente</h2>
       <div class="others">
-        {#each others as s}
+        {#each others as s (s.store)}
           <span class="other"><StoreIcon name={s.store} /> {s.store} ({s.coverage}%)</span>
         {/each}
       </div>
@@ -96,8 +134,10 @@
     <details class="basket-info">
       <summary>Qué lleva la cesta ({data.total_items} productos)</summary>
       <div class="basket-items">
-        {#each data.items as it}
-          <span class="basket-item">{it.label} · {refFor(it.code)}</span>
+        {#each data.items as it (it.code)}
+          <span class="basket-item">
+            {it.label} · {Number.isInteger(Number(it.qty)) ? it.qty : String(it.qty).replace('.', ',')} {unitLabel(it.unit)}
+          </span>
         {/each}
       </div>
     </details>
@@ -110,7 +150,14 @@
 </div>
 
 <style>
-  h1 { margin: 0 0 6px; font-size: 1.4rem; }
+  h1 { margin: 0 0 10px; font-size: 1.4rem; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+  .tab {
+    padding: 7px 14px; border: 1px solid var(--border); border-radius: 18px;
+    background: var(--card); color: var(--text); cursor: pointer; font-size: 0.85rem;
+    font-weight: 600;
+  }
+  .tab.active { background: var(--green); border-color: var(--green); color: #fff; }
   .hint { color: var(--text-secondary); font-size: 0.82rem; margin: 0 0 16px; }
   .state { text-align: center; color: var(--text-secondary); margin: 48px 0; }
 
@@ -134,7 +181,7 @@
     cursor: pointer; list-style: none; font-size: 0.88rem;
   }
   summary::-webkit-details-marker { display: none; }
-  .pos { width: 20px; color: var(--text-secondary); font-size: 0.75rem; }
+  .pos { width: 18px; color: var(--text-secondary); font-size: 0.75rem; }
   .store-name { flex: 1; font-weight: 600; }
   .cov { font-size: 0.72rem; color: var(--text-secondary); }
   .total { font-weight: 800; color: var(--green); font-size: 1rem; }
@@ -150,7 +197,7 @@
   .i-ref { font-weight: 400; color: var(--text-secondary); }
   .i-product { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-secondary); }
   .i-unit { color: var(--text-secondary); font-size: 0.72rem; white-space: nowrap; }
-  .i-cost { font-weight: 700; min-width: 52px; text-align: right; }
+  .i-cost { font-weight: 700; min-width: 56px; text-align: right; }
 
   .more-title { font-size: 0.95rem; margin: 20px 0 6px; }
   .others { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -161,4 +208,10 @@
   .basket-items { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 0; }
   .basket-item { background: var(--bg-secondary); border-radius: 12px; padding: 3px 10px; font-size: 0.72rem; }
   .note { margin-top: 14px; font-size: 0.72rem; color: var(--text-secondary); }
+
+  @media (max-width: 600px) {
+    .i-label { flex: 0 0 110px; }
+    .i-unit { display: none; }
+    .cov { display: none; }
+  }
 </style>
