@@ -1,4 +1,5 @@
 <script>
+  import { formatPrice } from '../lib/utils.js'
   // Step chart del historial de precios. Sin dependencias.
   // Cada fila de `prices` es un cambio: se mantiene desde captured_at hasta last_seen_at.
   let { prices = [], unit = '' } = $props()
@@ -68,7 +69,7 @@
     <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Evolución del precio">
       {#each grid as g, i}
         <line x1={PL} x2={W - PR} y1={y(g)} y2={y(g)} class="grid" />
-        <text x={PL - 8} y={y(g) + 4} class="ylabel" text-anchor="end">{g.toFixed(2)}€</text>
+        <text x={PL - 8} y={y(g) + 4} class="ylabel" text-anchor="end">{formatPrice(g)}€</text>
       {/each}
 
       <path d={path} class="line" />
@@ -76,7 +77,7 @@
       {#each pts as p}
         <circle cx={x(p.t)} cy={y(p.price)} r="4" class="dot" class:promo={p.promo}>
           <title>
-            {fmtDate(p.t)} — {p.price.toFixed(2)}€{p.up != null ? ` · ${p.up.toFixed(2)}€/${unit || 'ud.'}` : ''}{p.promo ? ' · oferta' : ''}
+            {fmtDate(p.t)} — {formatPrice(p.price)}€{p.up != null ? ` · ${formatPrice(p.up)}€/${unit || 'ud.'}` : ''}{p.promo ? ' · oferta' : ''}
           </title>
         </circle>
       {/each}

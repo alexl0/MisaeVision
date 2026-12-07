@@ -1,6 +1,6 @@
 <script>
   import { onMount } from 'svelte'
-  import { page } from '../stores.js'
+  import { page, searchState } from '../stores.js'
   import { getStats, getOffers } from '../api.js'
   import StoreIcon from '../components/StoreIcon.svelte'
   import { formatPrice } from '../lib/utils.js'
@@ -8,6 +8,15 @@
   let { onNavigate } = $props()
   let totalProducts = $state(null)
   let offers = $state([])
+  let heroQuery = $state('')
+
+  function submitSearch(e) {
+    e.preventDefault()
+    const q = heroQuery.trim()
+    if (!q) { page.set('search'); return }
+    searchState.set({ query: q, filters: {} })
+    page.set('search')
+  }
 
   onMount(async () => {
     try {
@@ -26,6 +35,15 @@
     <img class="hero-img" src="/banner.jpg" alt="MisaeVision" />
     <h1>MisaeVision</h1>
     <p class="tagline">Compara precios de supermercados y ahorra</p>
+    <form class="hero-search" onsubmit={submitSearch}>
+      <input
+        type="search"
+        placeholder="Busca un producto… (ej. leche, arroz)"
+        aria-label="Buscar producto"
+        bind:value={heroQuery}
+      />
+      <button class="btn btn-primary" type="submit">Buscar</button>
+    </form>
   </div>
 
   <div class="cards">
@@ -89,6 +107,16 @@
   }
   h1 { font-size: 2rem; margin: 0 0 4px; color: var(--green); }
   .tagline { color: var(--text-secondary); font-size: 1.05rem; margin: 0; }
+  .hero-search {
+    display: flex; gap: 8px; max-width: 460px; margin: 18px auto 0;
+  }
+  .hero-search input {
+    flex: 1; min-width: 0; padding: 10px 14px; font-size: 0.95rem;
+    border: 1px solid var(--border); border-radius: 10px;
+    background: var(--card); color: var(--text);
+  }
+  .hero-search input:focus { outline: 2px solid var(--green); outline-offset: 1px; }
+  .hero-search .btn { white-space: nowrap; }
   .cards { display: flex; flex-direction: column; gap: 12px; max-width: 450px; margin: 0 auto; }
   .card {
     background: var(--card);
@@ -120,4 +148,15 @@
   .off-meta { display: flex; align-items: center; gap: 3px; color: var(--text-secondary); font-size: 0.72rem; }
   .off-price { font-weight: 700; color: var(--green); }
   .off-pct { background: #c62828; color: #fff; border-radius: 4px; padding: 1px 6px; font-weight: 700; font-size: 0.72rem; }
+
+  @media (max-width: 600px) {
+    .welcome { padding: 16px 14px 32px; }
+    .hero { margin-bottom: 24px; }
+    .hero-img { height: 150px; width: 100%; object-fit: cover; }
+    h1 { font-size: 1.6rem; }
+    .tagline { font-size: 0.95rem; }
+    .hero-search { margin-top: 14px; }
+    .card { padding: 16px 18px; }
+    .teaser { margin-bottom: 22px; }
+  }
 </style>

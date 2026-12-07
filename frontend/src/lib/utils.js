@@ -6,11 +6,16 @@ export function pct(v) {
 export function formatPrice(val) {
   if (val == null) return '—'
   const n = Number(val)
+  if (!Number.isFinite(n)) return '—'
   const rounded = Math.round(n * 10000) / 10000
-  const s = String(rounded)
-  const dotIdx = s.indexOf('.')
-  const decimalPlaces = dotIdx === -1 ? 0 : s.length - dotIdx - 1
-  return rounded.toFixed(Math.max(decimalPlaces, 2))
+  const str = String(rounded)
+  const dotIdx = str.indexOf('.')
+  const decimalPlaces = dotIdx === -1 ? 0 : str.length - dotIdx - 1
+  // España: coma decimal y punto de miles (0,79 € · 1.234,56 €).
+  return rounded.toLocaleString('es-ES', {
+    minimumFractionDigits: Math.max(decimalPlaces, 2),
+    maximumFractionDigits: Math.max(decimalPlaces, 2),
+  })
 }
 
 export function formatUnitPrice(val, unit) {

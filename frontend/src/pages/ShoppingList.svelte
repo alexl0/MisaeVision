@@ -1,6 +1,7 @@
 <script>
   import { cart, page, addToCart, removeFromCart, updateQuantity, clearCart, sharedToken, deviceName, replaceCart, lists, rememberList, forgetList } from '../stores.js'
   import { createList, getList, optimizeCart } from '../api.js'
+  import { formatPrice } from '../lib/utils.js'
   import StoreIcon from '../components/StoreIcon.svelte'
 
   let { onNavigate } = $props()
@@ -185,7 +186,7 @@
           <div class="store-header">
             <StoreIcon name={g.store} />
             <span class="store-name">{g.store}</span>
-            <span class="store-subtotal">{g.subtotal.toFixed(2)}€</span>
+            <span class="store-subtotal">{formatPrice(g.subtotal)}€</span>
           </div>
           <div class="store-items">
             {#each g.items as item (item.id)}
@@ -202,7 +203,7 @@
                   <button class="btn btn-outline btn-sm" onclick={(e) => { e.stopPropagation(); updateQuantity(item.id, item.quantity - 1) }}>−</button>
                   <span class="qty">{item.quantity}</span>
                   <button class="btn btn-outline btn-sm" onclick={(e) => { e.stopPropagation(); updateQuantity(item.id, item.quantity + 1) }}>+</button>
-                  <span class="price">{(item.price * item.quantity).toFixed(2)}€</span>
+                  <span class="price">{formatPrice(item.price * item.quantity)}€</span>
                   <button class="btn btn-danger btn-sm" onclick={(e) => { e.stopPropagation(); removeFromCart(item.id) }}>✕</button>
                 </div>
               </div>
@@ -230,7 +231,7 @@
               <button class="btn btn-outline btn-sm" onclick={(e) => { e.stopPropagation(); updateQuantity(item.id, item.quantity - 1) }}>−</button>
               <span class="qty">{item.quantity}</span>
               <button class="btn btn-outline btn-sm" onclick={(e) => { e.stopPropagation(); updateQuantity(item.id, item.quantity + 1) }}>+</button>
-              <span class="price">{(item.price * item.quantity).toFixed(2)}€</span>
+              <span class="price">{formatPrice(item.price * item.quantity)}€</span>
               <button class="btn btn-danger btn-sm" onclick={(e) => { e.stopPropagation(); removeFromCart(item.id) }}>✕</button>
             </div>
           </div>
@@ -240,7 +241,7 @@
 
     <div class="total">
       <strong>Total:</strong>
-      <span class="total-price">{total.toFixed(2)}€</span>
+      <span class="total-price">{formatPrice(total)}€</span>
     </div>
 
     {#if groupByStore}
@@ -249,7 +250,7 @@
           <div class="summary-row">
             <StoreIcon name={g.store} />
             <span>{g.store}</span>
-            <span class="summary-price">{g.subtotal.toFixed(2)}€</span>
+            <span class="summary-price">{formatPrice(g.subtotal)}€</span>
           </div>
         {/each}
       </div>
@@ -266,11 +267,11 @@
     {:else if opt}
       <div class="opt-box">
         {#if totalSaving > 0.01}
-          <p class="opt-title">Podrías ahorrar <strong>{totalSaving.toFixed(2)}€</strong></p>
+          <p class="opt-title">Podrías ahorrar <strong>{formatPrice(totalSaving)}€</strong></p>
           {#each optRows as r (r.original_id)}
             <div class="opt-row">
               <span class="opt-name">{r.name || 'Producto'}</span>
-              <span class="opt-best">{Number(r.best.price).toFixed(2)}€ · {r.best.supermarket}</span>
+              <span class="opt-best">{formatPrice(r.best.price)}€ · {r.best.supermarket}</span>
               <button class="btn btn-outline btn-sm" onclick={() => onNavigate(r.best)}>Ver</button>
             </div>
           {/each}

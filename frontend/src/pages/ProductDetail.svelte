@@ -1,5 +1,5 @@
 <script>
-  import { formatUnitPrice, promoText } from '../lib/utils.js'
+  import { formatPrice, formatUnitPrice, promoText } from '../lib/utils.js'
   import { getProduct, getSupermarkets } from '../api.js'
   import { addToCart, watchlist, toggleWatch } from '../stores.js'
   import FilterBar from '../components/FilterBar.svelte'
@@ -66,6 +66,20 @@
   let currentPromo = $derived(currentPrice?.is_promotion
     ? promoText(currentPrice.promotion_start, currentPrice.promotion_end)
     : null)
+  // "Visto por última vez": el trigger solo inserta filas cuando cambia el
+  // precio, así que last_seen_at es la fecha real de la última comprobación.
+  let updatedDate = $derived.by(() => {
+    const raw = currentPrice?.last_seen_at || currentPrice?.captured_at
+    if (!raw) return null
+    const d = new Date(raw)
+    return isNaN(d) ? null : d
+  })
+  let updatedLabel = $derived(updatedDate
+    ? updatedDate.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' })
+    : null)
+  let staleDays = $derived(updatedDate
+    ? Math.floor((Date.now() - updatedDate.getTime()) / 86400000)
+    : 0)
   let justAdded = $state(false)
 
   function handleAdd() {
@@ -145,9 +159,9 @@
           {#if currentPrice?.price}
             <div class="hero-price">
               {#if currentPrice.is_promotion && currentPrice.old_price && Number(currentPrice.old_price) > Number(currentPrice.price)}
-                <span class="hero-old">{Number(currentPrice.old_price).toFixed(2)}€</span>
+                <span class="hero-old">{formatPrice(currentPrice.old_price)}€</span>
               {/if}
-              <span class="hero-now">{Number(currentPrice.price).toFixed(2)}€</span>
+              <span class="hero-now">{formatPrice(currentPrice.price)}€</span>
               {#if currentPrice.unit_price && product.unit && product.is_food !== false}
                 <span class="hero-unit">{formatUnitPrice(currentPrice.unit_price, product.unit)}</span>
               {/if}
@@ -157,6 +171,14 @@
             </div>
             {#if currentPromo}
               <div class="hero-promo">{currentPromo}</div>
+            {/if}
+            {#if updatedLabel}
+              <div class="hero-updated" class:stale={staleDays > 30}>
+                Precio comprobado el {updatedLabel}
+                {#if staleDays > 30}
+                  · hace {staleDays} días, puede haber cambiado
+                {/if}
+              </div>
             {/if}
           {/if}
           <div class="detail-meta">
@@ -205,9 +227,9 @@
               <div class="price-row">
                 <span class="chain">{p.chain}</span>
                 {#if p.old_price && Number(p.old_price) > Number(p.price)}
-                  <span class="old-price">{Number(p.old_price).toFixed(2)}€</span>
+                  <span class="old-price">{formatPrice(p.old_price)}€</span>
                 {/if}
-                <span class="price">{Number(p.price).toFixed(2)}€</span>
+                <span class="price">{formatPrice(p.price)}€</span>
                 {#if p.unit_price && product?.unit && product?.is_food !== false}
                   <span class="unit-price">{formatUnitPrice(p.unit_price, product?.unit)}</span>
                   <span class="badge badge-up-source badge-{p.unit_price_source || 'unknown'}">{p.unit_price_source === 'web' ? 'Web' : p.unit_price_source === 'calculated' ? 'Calc' : ''}</span>
@@ -380,6 +402,8 @@
   .hero-old { font-size: 1rem; color: var(--text-secondary); text-decoration: line-through; }
   .hero-unit { font-size: 0.85rem; color: var(--text-secondary); }
   .hero-promo { font-size: 0.8rem; font-weight: 600; color: #c62828; margin-bottom: 8px; }
+  .hero-updated { font-size: 0.75rem; color: var(--text-secondary); margin-bottom: 8px; }
+  .hero-updated.stale { color: #b26a00; }
   .hero-actions { display: flex; gap: 8px; flex-wrap: wrap; }
   .watch-btn { font-size: 0.85rem; }
 </style>

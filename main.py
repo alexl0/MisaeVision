@@ -285,7 +285,8 @@ def product_detail(
         cur.execute(
             f"""SELECT pr.price, pr.old_price, pr.unit_price, pr.unit_price_source,
                        pr.is_promotion AND (pr.promotion_end IS NULL OR pr.promotion_end >= CURRENT_DATE) AS is_promotion,
-                       pr.promotion_start, pr.promotion_end, s.chain
+                       pr.promotion_start, pr.promotion_end, pr.captured_at,
+                       pr.last_seen_at, s.chain
                 FROM prices pr JOIN stores s ON pr.store_id = s.id
                 WHERE pr.product_id = %s
                 ORDER BY {CURRENT_PRICE_ORDER} LIMIT 1""",
@@ -597,6 +598,7 @@ def list_offers(
     category: str = None,
     food: bool = True,
     min_discount: float = Query(default=0.08, ge=0, le=1),
+    diverse: bool = True,
 ):
     conn = db()
     try:
@@ -614,16 +616,40 @@ def list_offers(
         w = " AND ".join(where)
         cur.execute(f"SELECT COUNT(*) FROM product_offers WHERE {w}", params)
         total = cur.fetchone()["count"]
-        cur.execute(f"""
-            SELECT product_id AS id, name, brand, supermarket, category_name,
-                   thumbnail_url, source_url, price, old_price, unit, unit_price,
-                   is_food, discount, old_discount, hist_discount, reference_price,
-                   reference_kind, saving_eur, median_price, n_obs, span_days,
-                   promotion_end
-            FROM product_offers WHERE {w}
-            ORDER BY discount DESC, saving_eur DESC
-            LIMIT %s OFFSET %s
-        """, params + [limit, offset])
+        if diverse:
+            # Interleave categories/supermarkets so the top is not four copies
+            # of the same Advent calendar: every category's best offer goes
+            # first, then its second best, and so on.
+            cur.execute(f"""
+                WITH ranked AS (
+                    SELECT o.*,
+                           row_number() OVER (
+                               PARTITION BY o.supermarket, o.category_name
+                               ORDER BY o.discount DESC, o.saving_eur DESC
+                           ) AS cat_rank
+                    FROM product_offers o
+                    WHERE {w}
+                )
+                SELECT product_id AS id, name, brand, supermarket, category_name,
+                       thumbnail_url, source_url, price, old_price, unit, unit_price,
+                       is_food, discount, old_discount, hist_discount, reference_price,
+                       reference_kind, saving_eur, median_price, n_obs, span_days,
+                       promotion_end
+                FROM ranked
+                ORDER BY cat_rank ASC, discount DESC, saving_eur DESC
+                LIMIT %s OFFSET %s
+            """, params + [limit, offset])
+        else:
+            cur.execute(f"""
+                SELECT product_id AS id, name, brand, supermarket, category_name,
+                       thumbnail_url, source_url, price, old_price, unit, unit_price,
+                       is_food, discount, old_discount, hist_discount, reference_price,
+                       reference_kind, saving_eur, median_price, n_obs, span_days,
+                       promotion_end
+                FROM product_offers WHERE {w}
+                ORDER BY discount DESC, saving_eur DESC
+                LIMIT %s OFFSET %s
+            """, params + [limit, offset])
         return {"offers": cur.fetchall(), "total": total,
                 "limit": limit, "offset": offset}
     finally:

@@ -1,5 +1,5 @@
 <script>
-  import { formatUnitPrice, promoText } from '../lib/utils.js'
+  import { formatPrice, formatUnitPrice, promoText } from '../lib/utils.js'
   import StoreIcon from './StoreIcon.svelte'
   const sourceLabels = {
     mercadona_api: 'Mercadona API',
@@ -19,6 +19,14 @@
     ? promoText(product.promotion_start, product.promotion_end)
     : null)
   let sourceLabel = $derived(showSource ? (sourceLabels[product.source] || product.source) : null)
+  // Productos que la tienda ya no muestra: conservamos el último precio, pero
+  // avisamos para que nadie planifique la compra con un dato viejo.
+  let staleMonths = $derived.by(() => {
+    const raw = product.last_seen_at
+    if (!raw) return null
+    const days = Math.floor((Date.now() - new Date(raw).getTime()) / 86400000)
+    return days >= 60 ? Math.round(days / 30) : null
+  })
 
   function handleAdd(e) {
     e.stopPropagation()
@@ -61,6 +69,11 @@
       {#if product.unit && !product.unit_price}
         · {product.unit}
       {/if}
+      {#if staleMonths}
+        <span class="stale" title="La tienda no muestra este producto desde hace tiempo">
+          · hace {staleMonths} {staleMonths === 1 ? 'mes' : 'meses'}
+        </span>
+      {/if}
     </span>
     {#if promoRange}
       <span class="promo-line">{promoRange}</span>
@@ -69,10 +82,10 @@
   <div class="right">
     <div class="prices">
       {#if isPromo}
-        <span class="old-price">{Number(product.old_price).toFixed(2)}€</span>
+        <span class="old-price">{formatPrice(product.old_price)}€</span>
       {/if}
       {#if product.price}
-        <span class="price">{Number(product.price).toFixed(2)}€</span>
+        <span class="price">{formatPrice(product.price)}€</span>
       {/if}
       {#if product.unit_price && product.unit && product.is_food !== false}
         <span class="unit-price">{formatUnitPrice(product.unit_price, product.unit)}</span>
@@ -177,6 +190,7 @@
     font-weight: 600;
     vertical-align: middle;
   }
+  .stale { color: #b26a00; }
   .group-badge {
     display: inline-block;
     font-size: 0.68rem;

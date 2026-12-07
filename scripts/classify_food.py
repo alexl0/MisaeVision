@@ -113,6 +113,22 @@ def norm(s):
 PATTERN = re.compile(r"\b(" + "|".join(
     re.escape(p) for p in sorted(NON_FOOD, key=len, reverse=True)) + r")\b")
 
+# Pet products are not human food. Detect them by category (most reliable:
+# "Gatos", "Snacks perros", "Mascotas"...) and by brand, so a "Snack gato
+# Catisfactions" does not show up in the food offers.
+PET_CATEGORY = re.compile(
+    r"\b(perros?|gatos?|cachorros?|gatitos?|perritos?|mascotas?|felino|canino|"
+    r"animales|aves|pajaros|peces|roedores)\b")
+PET_NAME = re.compile(r"\b(perros?|gatos?|cachorros?|gatitos?|perritos?)\b")
+# Wine/toy names that contain "gato" or "perro" (Gato Negro, Perro Verde, games).
+NOT_PET = re.compile(
+    r"\b(vino|vinos|vi blanc|verdejo|chardonnay|tempranillo|cerveza|tinto|"
+    r"rosado|cava|juego|juguete|playmobil|puzzle|ludilo|cartas|queso)\b")
+PET_BRAND = re.compile(
+    r"\b(catisfactions|frolic|pedigree|whiskas|friskies|purina|sheba|felix|"
+    r"ultima|advance|royal canin|hill s|gosbi|libra|ownat|dibaq|brekkies|"
+    r"dog Chow|cat chow|perfect fit|one pro plan)\b")
+
 
 def main():
     ap = argparse.ArgumentParser()
@@ -127,8 +143,12 @@ def main():
     non_food, samples = 0, []
     updates = []
     for pid, name, cat in rows:
-        text = norm(f"{name} {cat or ''}")
-        if PATTERN.search(text):
+        cat_text = norm(cat or "")
+        name_text = norm(name or "")
+        text = f"{name_text} {cat_text}"
+        pet = (PET_CATEGORY.search(cat_text) or PET_BRAND.search(name_text)
+               or (PET_NAME.search(name_text) and not NOT_PET.search(name_text)))
+        if PATTERN.search(text) or pet:
             non_food += 1
             updates.append(pid)
             if len(samples) < args.show:
