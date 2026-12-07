@@ -73,7 +73,7 @@ ITEMS = [
     ("yogur", "Yogur natural", "kg", 0.5, 5.0,
      ["yogur", "iogurt"],
      ["bebible", "griego", "para beber", "liquido", "líquido", "batido",
-      "sabor", "sabores", "azucarado", "desnatado"]),
+      "sabor", "sabores", "azucarado", "fruta", "frutas"]),
     ("queso", "Queso", "kg", 0.25, 8.0,
      ["queso", "formatge"], ["rallado", "lonchas"]),
     ("galletas", "Galletas", "kg", 0.4, 5.0,
@@ -209,7 +209,7 @@ def main():
     total_items = len(ITEMS)
     codes = [i[0] for i in ITEMS]
     eligible = {sm: rows for sm, rows in per_store.items()
-                if len(rows) / total_items >= 0.8}
+                if len(rows) / total_items >= 0.85}
     # Common basket: items available in at least 80% of the ranked chains.
     # Missing items are imputed at the median of the chains that do have them,
     # so a chain cannot look cheap just because it lacks products.
