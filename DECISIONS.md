@@ -42,6 +42,8 @@
   caducidad; la llamada ya envía `x-opencode-session`).
 - `daily-report.py` ignoraba la carpeta `logs/quality` al buscar el último run.
 - 149 `unit_price` huérfanos limpiados a mano (el trigger solo actúa en INSERT).
+- **Productos sin ningún precio** ocultos del buscador (172 de Lidl creados desde
+  enlaces de folleto): no aportan nada y antes salían sin precio.
 
 ## 2026-11-08 (2) — Navegación simple y compra del mes
 

@@ -165,6 +165,10 @@ def search(
         conn.close()
         return {"query": q, "results": [], "total": 0, "limit": limit, "offset": offset}
 
+    # A product we have never seen a price for is useless in results (Lidl
+    # creates a few from flyer links before the price is read).
+    conditions.append("EXISTS (SELECT 1 FROM prices prx WHERE prx.product_id = p.id)")
+
     where = " AND ".join(conditions)
     dir = "ASC" if order == "asc" else "DESC"
 
