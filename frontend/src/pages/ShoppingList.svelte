@@ -49,11 +49,19 @@
         failures = 0
         rememberList(token, d.name)
         replaceCart(d.items)
-      } catch {
-        // 404 (lista borrada/caducada) o red caída: se deja de sincronizar
-        // tras varios fallos para no martillear el servidor.
+      } catch (e) {
+        if (cancelled) return
+        if (e?.status === 404) {
+          // Enlace borrado o caducado: avisar y dejar de sincronizar. Los
+          // productos se quedan en local para no perder la compra.
+          shareError = 'Esta lista ya no existe o ha caducado. Pide un enlace nuevo.'
+          forgetList(token)
+          sharedToken.set('')
+          return
+        }
+        // Red caída: se deja de sincronizar tras varios fallos seguidos.
         failures++
-        if (failures >= 5 && !cancelled) {
+        if (failures >= 5) {
           forgetList(token)
           sharedToken.set('')
         }
