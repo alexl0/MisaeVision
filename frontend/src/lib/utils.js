@@ -43,7 +43,11 @@ export function promoText(start, end) {
   return `Oferta hasta el ${e}`
 }
 
+const KNOWN_UNITS = new Set(['kg', 'l', 'ud.', 'docena', 'm', 'lavado', 'cápsulas'])
+
 function normalizeUnit(unit) {
   if (!unit) return ''
-  return unit.toLowerCase()
+  const u = String(unit).toLowerCase()
+  // Nunca mostrar "EUR/30 huevos": si no es una unidad canónica, se oculta.
+  return KNOWN_UNITS.has(u) ? u : ''
 }
