@@ -169,12 +169,21 @@ def search(
     dir = "ASC" if order == "asc" else "DESC"
 
     sort_col = sort_by
+    order_params = []
     if sort_by == "supermarket":
         sort_col = "p.supermarket"
     elif sort_by == "name":
         sort_col = "p.name"
     elif sort_by == "unit_price":
-        sort_col = """
+        prefix = ""
+        if q:
+            # Relevance: products whose name starts with the query go first,
+            # then the usual food/unit/price ordering (a juice with milk no
+            # longer leads "leche").
+            prefix = ("CASE WHEN immutable_unaccent(lower(p.name)) "
+                      "LIKE immutable_unaccent(lower(%s)) || '%%' THEN 0 ELSE 1 END,")
+            order_params.append(q)
+        sort_col = prefix + """
                 CASE WHEN p.is_food = false THEN 2
                      WHEN p.unit IN ('ud.', 'cápsulas', 'lavado', 'm') THEN 1
                      ELSE 0 END,
@@ -210,6 +219,7 @@ def search(
     ORDER BY {sort_col} {dir} {nulls}, p.id
     LIMIT %s OFFSET %s
     """
+    params.extend(order_params)
     params.append(str(limit))
     params.append(str(offset))
 

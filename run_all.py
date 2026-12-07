@@ -325,12 +325,18 @@ def main():
     print(f"Ver todo:      cat {json_path}")
 
     if not args.dry_run:
-        for label, cmd in [
+        post_steps = []
+        align = SCRAPERS_DIR / "_backfill" / "align_units.py"
+        if align.exists():
+            post_steps.append(("alinear unidades",
+                               [str(VENV_PYTHON), str(align), "--apply"]))
+        post_steps += [
             ("clasificar comida", [str(VENV_PYTHON), str(REPO / "scripts/classify_food.py"), "--apply"]),
             ("refrescar ofertas", [str(VENV_PYTHON), str(REPO / "scripts/build_offers.py")]),
             ("compra del mes", [str(VENV_PYTHON), str(REPO / "scripts/build_basket.py")]),
             ("informe calidad", [str(VENV_PYTHON), str(REPO / "scripts/quality_report.py")]),
-        ]:
+        ]
+        for label, cmd in post_steps:
             print(f">>> post: {label}")
             try:
                 subprocess.run(cmd, cwd=str(REPO), timeout=900)

@@ -17,7 +17,8 @@ LOGS = ROOT / "logs"
 def latest_run():
     if not LOGS.exists():
         return None
-    runs = sorted((p for p in LOGS.iterdir() if p.is_dir()), reverse=True)
+    runs = sorted((p for p in LOGS.iterdir()
+                   if p.is_dir() and (p / "summary.json").exists()), reverse=True)
     return runs[0] if runs else None
 
 
