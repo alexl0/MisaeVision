@@ -1,5 +1,48 @@
 # Project Decisions
 
+## 2026-12-07 — Revisión completa: usabilidad, formato y robustez de la cesta
+
+### Datos corregidos
+- **Comida de mascotas**: el clasificador marcaba `is_food=true` a "Snack gato
+  Catisfactions" o "Comida perro Pedigree" (salían en las ofertas de comida).
+  Ahora se detecta por categoría (Gatos, Perros, Mascotas…), por marca y por
+  palabras (gato/perro/cachorro), excluyendo vinos "Gato Negro"/"Perro Verde"
+  y juguetes. 24,7 % del catálogo es no-comida.
+- **Vendidos al peso**: "Abadejo kg", "Lima kg" o "CHORIZO … EL KILO" no tenían
+  €/kg porque no hay cantidad que dividir: el precio ya es €/kg. Nueva regla
+  `per_unit_from_name` + backfill (`--fill-missing-kgl`, 1.189 filas).
+- **Unidades kg/l**: 441 productos con unidad incoherente con el nombre se
+  alinearon (aceite de 460 ml guardado como kg).
+
+### Compra del mes (más creíble)
+- Se descartan **productos derivados**: "Crema de calabacín con queso", "Yogur
+  con sabor a plátano", "Tarrito de merluza", "Caldo de pollo" ya no cuentan
+  como el producto (regla del ingrediente tras "con/y/sabor a" + lista de
+  preparados).
+- **Suelo de 0,30× la mediana por producto**: descarta errores de la tienda
+  (queso de 2,5 kg por 1,15 €, pollo al horno a 0,80 €/kg). Si una cadena no
+  tiene ninguna opción plausible, ese producto se imputa con la mediana.
+- Solo pueden ganar cadenas con **≥85 % de la cesta** (Lidl, que es solo
+  folletos, no gana por imputación).
+- Resultado orientativo: 18 productos, 29-33 € por cadena, ganador variable.
+
+### UI
+- **Buscador en la portada** (hero): escribir y Enter lleva a resultados.
+- **Ofertas diversas**: se intercalan categorías (una ventana de 4 calendarios
+  de adviento ya no ocupa el top). `/api/offers?diverse=false` para el orden puro.
+- **Formato español** en toda la UI: coma decimal y punto de miles (0,79 €,
+  1.234,56 €); antes se mostraba 0.79€.
+- **Frescura visible**: la ficha muestra "Precio comprobado el DD/MM"; si el
+  dato tiene >30 días avisa en ámbar. En resultados, "hace N meses" para
+  productos que la tienda ya no publica.
+- Banner más bajo en móvil (150 px) para que el buscador quede a la vista.
+
+### Operación
+- Lidl Vision volvió a funcionar con la suscripción renovada (el 403 era por
+  caducidad; la llamada ya envía `x-opencode-session`).
+- `daily-report.py` ignoraba la carpeta `logs/quality` al buscar el último run.
+- 149 `unit_price` huérfanos limpiados a mano (el trigger solo actúa en INSERT).
+
 ## 2026-11-08 (2) — Navegación simple y compra del mes
 
 ### Modelo mental de la app (menos conceptos)

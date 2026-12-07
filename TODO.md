@@ -40,6 +40,7 @@ Priorities: **P1** (bloqueante/usabilidad crítica), **P2** (importante), **P3**
 - [x] **Ofertas** con descuento real (historial 90d), página, teaser, filtros y no-comida al final; **seguimiento** local y **búsquedas recientes**.
 - [x] **Calidad diaria**: informe en `logs/quality/` (sin alertas); invariantes `price > 0` y `unit_price` sin unidad.
 - [ ] Precios por provincia: hoy se usa la tienda online/almacén por defecto; valorar multi-localización.
+- [x] **Revisión 2026-12-07**: ofertas diversas, buscador en portada, formato español (coma decimal), fecha de comprobación del precio, comida de mascotas excluida, €/kg de productos al peso, y cesta del mes sin derivados ni outliers.
 - [ ] Datos: ruido no-food en €/kg (móviles, maquillaje); ~2.159 avisos de auditoría (casi todos packs ambiguos o valores web erróneos); productos descatalogados con precio congelado.
 - [x] **Ofertas en la UI**: precio vigente y vigencia en la ficha; aviso en las filas; las caducadas ya no se marcan (usa `is_promotion` del API).
 
