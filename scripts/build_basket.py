@@ -35,7 +35,7 @@ DSN = os.environ.get(
 )
 
 LATEST = """
-SELECT DISTINCT ON (product_id) product_id, price, unit_price
+SELECT DISTINCT ON (product_id) product_id, price, unit_price, last_seen_at
 FROM prices
 ORDER BY product_id,
          (promotion_end IS NOT NULL AND promotion_end < CURRENT_DATE),
@@ -352,7 +352,8 @@ def build_one(conn, cur, kind, cfg):
             WITH latest AS ({LATEST})
             SELECT p.supermarket, p.id::text, p.name, p.unit, l.price, l.unit_price
             FROM products p JOIN latest l ON l.product_id = p.id
-            WHERE {' AND '.join(where)}
+            WHERE l.last_seen_at >= NOW() - INTERVAL '45 days'
+              AND {' AND '.join(where)}
             ORDER BY l.unit_price ASC
         """, params)
 

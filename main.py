@@ -166,8 +166,12 @@ def search(
         return {"query": q, "results": [], "total": 0, "limit": limit, "offset": offset}
 
     # A product we have never seen a price for is useless in results (Lidl
-    # creates a few from flyer links before the price is read).
-    conditions.append("EXISTS (SELECT 1 FROM prices prx WHERE prx.product_id = p.id)")
+    # creates a few from flyer links before the price is read). Products not
+    # seen for 4 months are discontinued: hide them instead of showing a
+    # frozen price.
+    conditions.append("""EXISTS (SELECT 1 FROM prices prx
+                          WHERE prx.product_id = p.id
+                            AND prx.last_seen_at >= NOW() - INTERVAL '120 days')""")
 
     where = " AND ".join(conditions)
     dir = "ASC" if order == "asc" else "DESC"

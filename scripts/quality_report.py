@@ -39,6 +39,15 @@ def main():
     q["non_positive_unit_price"] = cur.fetchone()[0]
     cur.execute("SELECT COUNT(*) FROM products WHERE is_food = false")
     q["non_food"] = cur.fetchone()[0]
+    cur.execute("""
+        WITH last AS (
+            SELECT p.id, max(pr.last_seen_at) AS seen
+            FROM products p LEFT JOIN prices pr ON pr.product_id = p.id
+            GROUP BY 1
+        )
+        SELECT count(*) FROM last WHERE seen < NOW() - INTERVAL '120 days'
+    """)
+    q["stale_120d"] = cur.fetchone()[0]
     cur.execute("SELECT COUNT(*) FROM product_offers")
     q["offers"] = cur.fetchone()[0]
     cur.execute("SELECT COUNT(*) FROM product_offers WHERE is_food")
@@ -79,7 +88,8 @@ def main():
           f"- Precios ≤ 0: {q['non_positive_price']} · €/unidad ≤ 0: {q['non_positive_unit_price']}",
           f"- Comida / no comida: {q['products'] - q['non_food']:,} / {q['non_food']:,}",
           f"- Ofertas: **{q['offers']:,}** ({q['offers_food']:,} de alimentación)",
-          f"- Frescura (<30 días): **{q['fresh_pct']} %**", "",
+          f"- Frescura (<30 días): **{q['fresh_pct']} %**",
+          f"- Descatalogados (>120 días sin verse, ocultos en la app): **{q['stale_120d']:,}**", "",
           "| Cadena | Productos | Frescos | % |", "|---|---:|---:|---:|"]
     for c in chains:
         md.append(f"| {c['chain']} | {c['products']:,} | {c['fresh']:,} | {c['fresh_pct']} % |")

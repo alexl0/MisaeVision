@@ -5,7 +5,8 @@ DROP MATERIALIZED VIEW IF EXISTS product_offers;
 CREATE MATERIALIZED VIEW product_offers AS
 WITH latest AS (
     SELECT DISTINCT ON (product_id) product_id, price, old_price, unit_price,
-           is_promotion, promotion_start, promotion_end, captured_at
+           is_promotion, promotion_start, promotion_end, captured_at,
+           last_seen_at
     FROM prices
     ORDER BY product_id,
              (promotion_end IS NOT NULL AND promotion_end < CURRENT_DATE),
@@ -38,6 +39,7 @@ base AS (
                 THEN s.median_price END AS hist_reference
     FROM products p
     JOIN latest l ON l.product_id = p.id
+                  AND l.last_seen_at >= NOW() - INTERVAL '45 days'
     LEFT JOIN stats s ON s.product_id = p.id
     WHERE l.price > 0
       AND (l.promotion_end IS NULL OR l.promotion_end >= CURRENT_DATE)
