@@ -1,0 +1,16 @@
+[Unit]
+Description=Cloudflare Tunnel (misaevision.com)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# http2: en algunas redes QUIC da timeouts ("datagram manager error").
+# El config vive en %h/.cloudflared/config.yml (NO esta en el repo: es secreto).
+ExecStart=/usr/bin/cloudflared --no-autoupdate --protocol http2 tunnel --config %h/.cloudflared/config.yml run
+Restart=always
+RestartSec=5
+TimeoutStopSec=15
+
+[Install]
+WantedBy=default.target

@@ -213,22 +213,35 @@ EOF
 # 5. Run manually to test
 cloudflared tunnel run misaevision
 
-# 6. Install as systemd --user service (runs at login, survives terminal close, no sudo)
-cp systemd/misaevision-cloudflared.service ~/.config/systemd/user/
+# 6. Instalar los servicios (API + tunel) y activar linger
+./scripts/install-services.sh
+
+# Equivalente manual:
+cp systemd/cloudflared.service systemd/misaevision-api.service ~/.config/systemd/user/
 systemctl --user daemon-reload
-systemctl --user enable --now misaevision-cloudflared
-systemctl --user status misaevision-cloudflared
+systemctl --user enable --now misaevision-api.service cloudflared.service
+loginctl enable-linger "$USER"          # arrancar al encender sin iniciar sesion
 
-# Optional: keep running even when no one is logged in (for a headless server)
-loginctl enable-linger al
-
-# 7. To stop later:
-systemctl --user stop misaevision-cloudflared
-systemctl --user disable misaevision-cloudflared
-
-# Comprobar
-systemctl --user list-unit-files --type=service --state=enabled
+# 7. Comprobar
+systemctl --user status misaevision-api.service cloudflared.service
+cloudflared tunnel list                 # CONNECTIONS no debe estar vacio
+curl -s -o /dev/null -w "%{http_code}\n" https://misaevision.com/api/health
 ```
+
+### Error 1033 (`Cloudflare Tunnel error`)
+
+Significa que Cloudflare no ve **ninguna** conexión del túnel con nombre. No es
+el dominio. Comprueba en este orden:
+
+```bash
+cloudflared tunnel list        # si CONNECTIONS esta vacio, el tunel no corre
+systemctl --user status cloudflared.service
+journalctl --user -u cloudflared -n 50 --no-pager
+systemctl --user restart cloudflared.service
+```
+
+Causa habitual: haber arrancado `cloudflared tunnel --url ...` (quick tunnel,
+URL aleatoria de trycloudflare.com) en vez del túnel con nombre.
 
 ### DNS propagation
 
@@ -480,3 +493,86 @@ journalctl --user -u misaevision-{name}.service --no-pager -n 50
 ### DNS not propagating
 After changing nameservers on Njalla, it can take up to 2 hours.
 Check: `dig misaevision.com NS` — should show Cloudflare's nameservers.
+
+## 10. Reinstalar en otro PC (checklist)
+
+### Lo que está en git (no hay que copiar a mano)
+
+- Código de la app, frontend, scrapers, migraciones, scripts, `systemd/*.service`.
+- Documentación (`README`, `SETUP`, `ARCHITECTURE`, `DECISIONS`).
+
+### Lo que NO está en git (secretos y datos) — hay que respaldarlo aparte
+
+| Qué | Dónde | Cómo recuperarlo |
+|---|---|---|
+| Credenciales del túnel | `~/.cloudflared/` (`cert.pem`, `<tunnel-id>.json`, `config.yml`) | Copia de seguridad **cifrada**; o `cloudflared tunnel login` + `cloudflared tunnel create misaevision` + `cloudflared tunnel route dns` (el ID cambiará: actualiza `config.yml`) |
+| Claves de IA | `~/.config/misaevision/env` | Volver a generarlas en OpenCode/OpenRouter |
+| Base de datos | `~/misaevision-backups/*.dump` | `pg_restore` (ver abajo) |
+| Flyers de Lidl | `~/.local/share/misaevision/flyers/` | Se descargan solos en la siguiente run |
+
+> `~/.cloudflared/` es la llave del dominio: si se pierde y no hay copia, hay que
+> crear un túnel nuevo y cambiar el CNAME de `misaevision.com` en Cloudflare.
+> Guárdalo cifrado (por ejemplo en un USB o en un gestor de contraseñas).
+
+### Pasos
+
+```bash
+# 1. Repos (el worktree dev no hace falta en otra maquina)
+git clone git@codeberg.org:lokine/MisaeVision.git        # o el remoto github
+git clone git@codeberg.org:lokine/MisaeVision-scrapers.git
+
+# 2. Entorno Python y Playwright
+python -m venv venv && source venv/bin/activate
+pip install -r requirements.txt
+playwright install chromium
+
+# 3. Frontend
+cd frontend && npm install && npm run build && cd ..
+
+# 4. Base de datos
+createdb -h localhost -U misae misaevision
+pg_restore -h localhost -U misae -d misaevision --no-owner ~/misaevision-backups/<ultimo>.dump
+
+# 5. Secretos
+install -d -m 700 ~/.config/misaevision
+$EDITOR ~/.config/misaevision/env          # claves LLM (ver abajo)
+cp -r <copia-segura>/cloudflared ~/.cloudflared && chmod 700 ~/.cloudflared
+
+# 6. Servicios y timers
+./scripts/install-services.sh
+cp systemd/misaevision-*.service systemd/misaevision-*.timer ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now misaevision-daily.timer misaevision-backup.timer \
+  misaevision-offers.timer misaevision-matcher.timer
+
+# 7. Comprobar
+curl -s https://misaevision.com/api/health
+python3 scripts/daily-report.py
+```
+
+### Variables del archivo `~/.config/misaevision/env`
+
+```
+PGPASSWORD=...
+OPENAI_API_BASE=...
+OPENAI_API_KEY=...
+MISAE_LLM_BASE=...
+MISAE_LLM_KEY=...
+MISAE_LLM_SESSION=...
+MISAE_MATCH_MODEL=glm-5.3-flash
+MISAE_VISION_BASE=...
+MISAE_VISION_KEY=...
+MISAE_VISION_MODEL=qwen3.8-flash
+```
+
+### Ritmo de trabajo con dos worktrees
+
+`MisaeVision/` (main, producción) y `MisaeVision-dev/` (rama
+`feature/price-history`, pruebas) **son el mismo repositorio**: los commits van
+al mismo `.git`. Para respaldar todo, sube ambas ramas a los dos remotos:
+
+```bash
+cd MisaeVision
+git push origin main feature/price-history      # Codeberg
+git push github main feature/price-history      # GitHub
+```

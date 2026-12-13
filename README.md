@@ -48,8 +48,8 @@ En este equipo la app corre como **servicios de usuario de systemd** (arrancan
 al encender el PC, sin necesidad de iniciar sesión, gracias a `linger`):
 
 ```bash
-# Backend + túnel público
-systemctl --user enable --now misaevision-api.service cloudflared.service
+# Backend + túnel público (instalador idempotente)
+./scripts/install-services.sh
 systemctl --user status misaevision-api.service cloudflared.service
 
 # Ver los logs del túnel
