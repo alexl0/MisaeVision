@@ -1,9 +1,14 @@
 <script>
+  import { onMount } from 'svelte'
   import CategoryNode from './CategoryNode.svelte'
 
   let { node, selectedId, onSelect, defaultOpen = false } = $props()
 
-  let localOpen = $state(defaultOpen)
+  // `defaultOpen` es solo el valor inicial; se copia al montar para que el
+  // usuario pueda plegar/desplegar sin que el prop lo pise (y sin el aviso
+  // de Svelte sobre leer estado reactivo en la inicializacion).
+  let localOpen = $state(false)
+  onMount(() => { localOpen = defaultOpen })
 
   function hasActiveChild() {
     if (!selectedId) return false
