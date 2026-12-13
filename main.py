@@ -195,6 +195,7 @@ def search(
                 CASE WHEN p.is_food = false THEN 2
                      WHEN p.unit IN ('ud.', 'cápsulas', 'lavado', 'm') THEN 1
                      ELSE 0 END,
+                CASE WHEN lp.last_seen_at < NOW() - INTERVAL '60 days' THEN 1 ELSE 0 END,
             NULLIF(lp.unit_price, 0)
         """
         nulls = "NULLS LAST"
