@@ -1,5 +1,45 @@
 # Project Decisions
 
+## 2026-12-13 — Operación estable, descatalogados y matcher fiable
+
+### Producción como servicios (y el 1033)
+- `cloudflared` corría como **quick tunnel** (`--url`): servía una URL aleatoria y
+  `misaevision.com` daba **error 1033** (el túnel con nombre no tenía conexiones).
+- Ahora hay dos servicios de usuario: `cloudflared.service` (túnel con nombre,
+  `--protocol http2` porque QUIC daba timeouts) y `misaevision-api.service`.
+  `linger` activo: arrancan al encender el PC. Unidades en `systemd/` e
+  instalador en `scripts/install-services.sh`.
+
+### Runs acotadas
+- **Eroski** devuelve 429 y a veces tardaba 6 h: `--max-runtime 10800` (3 h) con
+  checkpoint, y continúa al día siguiente. **Familia** 80 min. **Visión** 1,5 h.
+  Resultado: la run deja de durar 12 h.
+- **Hiperdino** tiene 2-3 categorías rotas en Magento de forma permanente; ya no
+  marcan la run como fallida (status ok con warnings si fallan ≤10 %).
+
+### Datos: descatalogados y frescura
+- **Productos sin verse en 120 días** se ocultan del buscador: eran 6.670 en
+  Alcampo con el precio congelado, y competían por €/kg como si existieran.
+- **Ofertas y cestas** solo usan precios vistos en los últimos **45 días**.
+- El informe de calidad incluye cuántos descatalogados hay.
+
+### Matcher
+- El semanal llevaba 9 h y 300/3.509 llamadas: **GLM devolvía content vacío**
+  ~2 de cada 3 veces con pares reales (80 s perdidos por lote).
+- Cambiado a **gpt-5.6-luna** (`reasoning_effort: none`), reintento antes de
+  partir el lote y fallback al JSON de `reasoning_content`. 8/8 en los casos
+  difíciles y ~2-11 s por lote.
+- El incremental ya no recalcula la similitud de los 164k productos: solo de los
+  **sin grupo** (84k), que era el 99 % del tiempo de CPU (20 min → 3 min).
+- El servicio semanal va acotado a **1.200 llamadas**: nunca más runs de días.
+
+### Producto
+- Ficha: **precio habitual (mediana 90 d), mínimo y "buen momento"** cuando está
+  ≥5 % por debajo (o por encima). Es la información que de verdad se usa en
+  pescado, carne y fruta.
+- Portada simplificada: buscador como acción principal, dos accesos (Mi compra,
+  Seguimiento), ganador del mes y ofertas de hoy. Fuera las tarjetas grandes.
+
 ## 2026-12-07 (2) — Consistencia de unidades, multiusuario y cesta real
 
 ### Unidades: auditoría y reglas nuevas

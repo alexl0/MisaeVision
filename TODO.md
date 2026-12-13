@@ -44,6 +44,12 @@ Priorities: **P1** (bloqueante/usabilidad crítica), **P2** (importante), **P3**
 - [x] **Cesta v2**: compra familiar de 42 productos con cantidades reales y cesta básica semanal de 17; matching con plurales y límites de palabra.
 - [x] **Multiusuario probado**: dos navegadores, sincronización a 10 s, enlace caducado avisado.
 - [x] **Unidades pegadas al número** (`350gr`, `6 X 25GRS`, `1 lt`) y productos al peso.
+- [x] **Operación**: servicios systemd (API + túnel), linger, instalador; arreglado el 1033 (quick tunnel → túnel con nombre).
+- [x] **Runs acotadas**: Eroski 3 h con checkpoint, Familia 80 min, visión 1,5 h; Hiperdino parcial.
+- [x] **Descatalogados**: ocultos del buscador a los 120 días; ofertas/cesta usan precios ≤45 días.
+- [x] **Matcher**: gpt-5.6-luna, incremental 4× más rápido y tope de 1.200 llamadas.
+- [x] **Ficha**: precio habitual, mínimo 90 d y aviso de buen momento.
+- [x] **Portada** simplificada y ganador del mes dinámico.
 - [ ] Datos: ruido no-food en €/kg (móviles, maquillaje); ~2.159 avisos de auditoría (casi todos packs ambiguos o valores web erróneos); productos descatalogados con precio congelado.
 - [x] **Ofertas en la UI**: precio vigente y vigencia en la ficha; aviso en las filas; las caducadas ya no se marcan (usa `is_promotion` del API).
 
