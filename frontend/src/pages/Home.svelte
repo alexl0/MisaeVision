@@ -1,13 +1,14 @@
 <script>
   import { onMount } from 'svelte'
   import { page, searchState } from '../stores.js'
-  import { getStats, getOffers } from '../api.js'
+  import { getStats, getOffers, getBasket } from '../api.js'
   import StoreIcon from '../components/StoreIcon.svelte'
   import { formatPrice } from '../lib/utils.js'
 
   let { onNavigate } = $props()
   let totalProducts = $state(null)
   let offers = $state([])
+  let basket = $state(null)
   let heroQuery = $state('')
 
   function submitSearch(e) {
@@ -26,6 +27,11 @@
     try {
       const d = await getOffers({ limit: 4, food: true })
       offers = d.offers || []
+    } catch (e) { /* ignore */ }
+    try {
+      const d = await getBasket('household')
+      const win = (d.stores || []).find(x => x.store === d.winner)
+      if (win) basket = { ...d, total: win.comparable_total }
     } catch (e) { /* ignore */ }
   })
 </script>
@@ -47,27 +53,32 @@
   </div>
 
   <div class="cards">
-    <div class="card" onclick={() => page.set('search')} onkeydown={(e) => { if (e.key === 'Enter') page.set('search') }} role="button" tabindex="0">
-      <span class="card-icon">🔍</span>
-      <h2>Buscar productos</h2>
-      <p>Encuentra cualquier producto y compara precios entre supermercados.</p>
-    </div>
     <div class="card" onclick={() => page.set('cart')} onkeydown={(e) => { if (e.key === 'Enter') page.set('cart') }} role="button" tabindex="0">
       <span class="card-icon">🛒</span>
       <h2>Mi compra</h2>
-      <p>Tu lista de la compra, con el total por supermercado y alternativas más baratas.</p>
+      <p>Tu lista, el total por supermercado y alternativas más baratas.</p>
     </div>
-    <div class="card" onclick={() => page.set('basket')} onkeydown={(e) => { if (e.key === 'Enter') page.set('basket') }} role="button" tabindex="0">
-      <span class="card-icon">🏆</span>
-      <h2>La compra del mes</h2>
-      <p>La misma cesta en todas las cadenas: cuál sale más barata este mes.</p>
-    </div>
-    <div class="card" onclick={() => page.set('offers')} onkeydown={(e) => { if (e.key === 'Enter') page.set('offers') }} role="button" tabindex="0">
-      <span class="card-icon">🏷️</span>
-      <h2>Ofertas</h2>
-      <p>Los mejores descuentos reales de hoy, comparados con el precio habitual.</p>
+    <div class="card" onclick={() => page.set('watchlist')} onkeydown={(e) => { if (e.key === 'Enter') page.set('watchlist') }} role="button" tabindex="0">
+      <span class="card-icon">👁️</span>
+      <h2>Seguimiento</h2>
+      <p>Los productos que sigues, con su precio actual y la diferencia.</p>
     </div>
   </div>
+
+  {#if basket}
+    <section class="basket-teaser"
+             onclick={() => page.set('basket')}
+             onkeydown={(e) => { if (e.key === 'Enter') page.set('basket') }}
+             role="button" tabindex="0">
+      <span class="bt-trophy">🏆</span>
+      <div class="bt-text">
+        <strong>La compra del mes</strong>
+        <span><b>{basket.winner}</b> gana con {formatPrice(basket.total)} €</span>
+        <span class="bt-sub">{basket.audience} · {basket.common_count} productos</span>
+      </div>
+      <span class="bt-arrow">→</span>
+    </section>
+  {/if}
 
   {#if offers.length > 0}
     <section class="teaser">
@@ -117,22 +128,39 @@
   }
   .hero-search input:focus { outline: 2px solid var(--green); outline-offset: 1px; }
   .hero-search .btn { white-space: nowrap; }
-  .cards { display: flex; flex-direction: column; gap: 12px; max-width: 450px; margin: 0 auto; }
+  .cards {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+    max-width: 450px; margin: 0 auto 4px;
+  }
   .card {
     background: var(--card);
     border-radius: 12px;
-    padding: 20px 24px;
+    padding: 14px 16px;
     box-shadow: var(--shadow);
     cursor: pointer;
     text-align: left;
     transition: transform 0.1s;
   }
   .card:hover { transform: translateY(-2px); }
-  .card-icon { font-size: 1.5rem; }
-  h2 { margin: 4px 0; font-size: 1.1rem; }
-  .card p { margin: 0; color: var(--text-secondary); font-size: 0.9rem; }
+  .card-icon { font-size: 1.3rem; }
+  h2 { margin: 2px 0; font-size: 1rem; }
+  .card p { margin: 0; color: var(--text-secondary); font-size: 0.78rem; }
   .footer { margin-top: 40px; color: var(--text-secondary); font-size: 0.9rem; }
   .small { font-size: 0.8rem; }
+  .basket-teaser {
+    display: flex; align-items: center; gap: 12px; margin: 4px 0 18px;
+    padding: 12px 16px; background: var(--card); border: 1px solid var(--green);
+    border-radius: var(--radius); cursor: pointer; text-align: left;
+    box-shadow: var(--shadow);
+  }
+  .basket-teaser:hover { background: var(--bg-secondary); }
+  .bt-trophy { font-size: 1.6rem; }
+  .bt-text { display: flex; flex-direction: column; gap: 1px; flex: 1; min-width: 0; }
+  .bt-text strong { font-size: 0.92rem; }
+  .bt-text span { font-size: 0.8rem; color: var(--text-secondary); }
+  .bt-text b { color: var(--green); }
+  .bt-sub { font-size: 0.7rem !important; }
+  .bt-arrow { color: var(--green); font-weight: 800; }
   .teaser {
     margin: 8px 0 28px; text-align: left; display: flex; flex-direction: column; gap: 6px;
   }
@@ -156,7 +184,7 @@
     h1 { font-size: 1.6rem; }
     .tagline { font-size: 0.95rem; }
     .hero-search { margin-top: 14px; }
-    .card { padding: 16px 18px; }
+    .card { padding: 12px 14px; }
     .teaser { margin-bottom: 22px; }
   }
 </style>
