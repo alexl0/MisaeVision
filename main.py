@@ -302,6 +302,29 @@ def product_detail(
         )
         current = cur.fetchone()
 
+        # Historial de 90 días: precio habitual (mediana) y mínimo. Sirve para
+        # saber si hoy es buen momento (pescado, carne, fruta cambian mucho).
+        cur.execute("""
+            SELECT count(*) AS n,
+                   min(price) AS min_price,
+                   percentile_cont(0.5) WITHIN GROUP (ORDER BY price) AS median_price,
+                   max(price) AS max_price,
+                   (max(captured_at)::date - min(captured_at)::date) AS span_days
+            FROM prices
+            WHERE product_id = %s AND price > 0
+              AND captured_at >= NOW() - INTERVAL '90 days'
+        """, (p["id"],))
+        st = cur.fetchone()
+        history = None
+        if st and st["n"] and st["n"] >= 3 and (st["span_days"] or 0) >= 14:
+            history = {
+                "n": st["n"],
+                "min": round(float(st["min_price"]), 4),
+                "median": round(float(st["median_price"]), 4),
+                "max": round(float(st["max_price"]), 4),
+                "span_days": st["span_days"],
+            }
+
         # Build matches query with filters
         match_conditions = [
             "pm.group_name = (SELECT group_name FROM product_matchings WHERE product_id = %s)",
@@ -375,6 +398,7 @@ def product_detail(
         matches = cur.fetchall()
 
         return {"product": p, "prices": prices, "current": current,
+                "history": history,
                 "matches": matches, "match_total": match_total}
     finally:
         conn.close()

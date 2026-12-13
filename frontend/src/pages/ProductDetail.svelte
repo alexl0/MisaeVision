@@ -169,7 +169,7 @@
                 <span class="badge badge-promo">Oferta</span>
               {/if}
             </div>
-            {#if currentPromo}
+            {#if currentPromo && currentPromo !== 'Oferta'}
               <div class="hero-promo">{currentPromo}</div>
             {/if}
             {#if updatedLabel}
@@ -177,6 +177,24 @@
                 Precio comprobado el {updatedLabel}
                 {#if staleDays > 30}
                   · hace {staleDays} días, puede haber cambiado
+                {/if}
+              </div>
+            {/if}
+            {#if data?.history}
+              {@const h = data.history}
+              {@const cur = Number(currentPrice?.price || 0)}
+              <div class="price-history">
+                <span class="ph-item">Habitual <strong>{formatPrice(h.median)}€</strong></span>
+                <span class="ph-item">Mínimo 90 d <strong>{formatPrice(h.min)}€</strong></span>
+                {#if cur > 0 && h.median > 0}
+                  {@const diff = (h.median - cur) / h.median}
+                  {#if diff >= 0.05}
+                    <span class="ph-badge good">Buen momento · {Math.round(diff * 100)} % por debajo</span>
+                  {:else if diff <= -0.05}
+                    <span class="ph-badge bad">{Math.round(-diff * 100)} % por encima de lo habitual</span>
+                  {:else}
+                    <span class="ph-badge neutral">En su precio habitual</span>
+                  {/if}
                 {/if}
               </div>
             {/if}
@@ -404,6 +422,15 @@
   .hero-promo { font-size: 0.8rem; font-weight: 600; color: #c62828; margin-bottom: 8px; }
   .hero-updated { font-size: 0.75rem; color: var(--text-secondary); margin-bottom: 8px; }
   .hero-updated.stale { color: #b26a00; }
+  .price-history {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px;
+    margin: 8px 0 4px; font-size: 0.78rem; color: var(--text-secondary);
+  }
+  .ph-item strong { color: var(--text); }
+  .ph-badge { border-radius: 12px; padding: 2px 9px; font-size: 0.72rem; font-weight: 700; }
+  .ph-badge.good { background: var(--green-light, #e8f5e9); color: var(--green); }
+  .ph-badge.bad { background: #fdecea; color: #c62828; }
+  .ph-badge.neutral { background: var(--bg-secondary); color: var(--text-secondary); }
   .hero-actions { display: flex; gap: 8px; flex-wrap: wrap; }
   .watch-btn { font-size: 0.85rem; }
 </style>
