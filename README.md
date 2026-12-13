@@ -2,9 +2,9 @@
 
 Comparador de precios de supermercados open source. El usuario busca productos y arma una lista de la compra; la app encuentra la combinación más barata entre supermercados.
 
-## Estado actual (Noviembre 2026)
+## Estado actual (Diciembre 2026)
 
-**Funcional y en producción** (`misaevision.com`): **141.357 productos de 16 cadenas**.
+**Funcional y en producción** (`misaevision.com`): **164.483 productos de 16 cadenas**.
 Incluye búsqueda con filtros, ficha con precio vigente e historial, ofertas con
 vigencia, cesta optimizada entre supermercados, listas compartidas por enlace
 (sin cuentas) y agrupación de productos equivalentes con verificación por LLM.
@@ -44,18 +44,47 @@ Scrapers diarios, backups automáticos y matcher semanal programados.
 
 ## Arranque rápido
 
+En este equipo la app corre como **servicios de usuario de systemd** (arrancan
+al encender el PC, sin necesidad de iniciar sesión, gracias a `linger`):
+
+```bash
+# Backend + túnel público
+systemctl --user enable --now misaevision-api.service cloudflared.service
+systemctl --user status misaevision-api.service cloudflared.service
+
+# Ver los logs del túnel
+journalctl --user -u cloudflared -f
+```
+
+Manual (equivalente, para depurar):
+
 ```bash
 # Backend
 source venv/bin/activate && uvicorn main:app --host 0.0.0.0 --port 8000 --workers 2
+
+# Túnel con nombre: es el que sirve misaevision.com
+cloudflared --protocol http2 tunnel --config ~/.cloudflared/config.yml run
 
 # Frontend (desarrollo, hot reload)
 cd frontend && npm run dev
 
 # Build frontend (producción)
 cd frontend && npm run build
+```
 
-# Túnel público
-cloudflared tunnel --url http://localhost:8000
+> **Ojo**: `cloudflared tunnel --url http://localhost:8000` crea un *quick
+> tunnel* con una URL aleatoria de `trycloudflare.com`; **no** sirve
+> `misaevision.com` y da error 1033. Para producción usa el túnel con nombre
+> (`--config ~/.cloudflared/config.yml`) o el servicio `cloudflared.service`.
+
+### Si `misaevision.com` da error 1033
+
+Significa que Cloudflare no tiene ninguna conexión del túnel con nombre:
+
+```bash
+cloudflared tunnel list          # la columna CONNECTIONS debe tener conexiones
+systemctl --user restart cloudflared.service
+curl -s -o /dev/null -w "%{http_code}\n" https://misaevision.com/api/health
 ```
 
 ### Entorno de desarrollo (sin tocar producción)
@@ -68,6 +97,11 @@ scripts/dev-frontend.sh     # Vite en :5173 → proxy a :8001
 
 Ver `SETUP.md` §2b para la tabla completa de entornos.
 
+> `MisaeVision-dev/` **no es otro repositorio**: es un *worktree* de este mismo
+> repo (ver `git worktree list`), por eso su README es el mismo archivo. El repo
+> privado de scrapers (`MisaeVision-scrapers/`) tiene su propio README corto que
+> apunta aquí para la instalación y el arranque.
+
 ## Docs
 
 | Archivo | Propósito |
@@ -78,4 +112,5 @@ Ver `SETUP.md` §2b para la tabla completa de entornos.
 | HISTORY.md | Narrativa del proyecto |
 | TASKS.md | Tareas y backlog |
 | SETUP.md | Guía de instalación completa |
+| REQUESTS.md | Coordinación con la sesión de scrapers |
 | REFERENCE.md | Proyectos relacionados |
