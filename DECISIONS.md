@@ -32,6 +32,14 @@
 - El incremental ya no recalcula la similitud de los 164k productos: solo de los
   **sin grupo** (84k), que era el 99 % del tiempo de CPU (20 min → 3 min).
 - El servicio semanal va acotado a **1.200 llamadas**: nunca más runs de días.
+- Resultado de la pasada: **1.200 llamadas en 26 min** (0,8/s), cobertura
+  **49 % → 55,1 %** (90.705 productos en 30.398 grupos, 99,1 % multi-cadena).
+- Limpieza: el modelo a veces inventa el nombre del grupo ("Pan de molde" con
+  dos baberos). Ahora cada grupo se parte en **componentes conectados por
+  palabras** (ignorando marcas de distribuidor como HiperDino/Hacendado), se
+  queda el mayor y se renombra si el nombre no comparte nada: 1.534 miembros y
+  1.325 nombres corregidos. Precisión muestreada ~72 % (la mayoría de fallos son
+  variantes de marca, no productos distintos).
 
 ### Producto
 - Ficha: **precio habitual (mediana 90 d), mínimo y "buen momento"** cuando está
