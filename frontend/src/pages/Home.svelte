@@ -101,8 +101,11 @@
   {/if}
 
   <div class="footer">
-    <p><strong>{totalProducts ? totalProducts.toLocaleString() : '…'} productos</strong> · 4+ supermercados · Código abierto</p>
-    <p class="small">Los precios se actualizan a diario. Proyecto comunitario y sin ánimo de lucro.</p>
+    <p><strong>{totalProducts ? totalProducts.toLocaleString() : '…'} productos</strong> · 16 cadenas · Código abierto</p>
+    <p class="small">
+      Los precios se actualizan a diario. Proyecto comunitario y sin ánimo de lucro ·
+      <a href="https://github.com/alexl0/MisaeVision" target="_blank" rel="noopener noreferrer">código en GitHub</a>
+    </p>
   </div>
 </div>
 
@@ -147,6 +150,8 @@
   .card p { margin: 0; color: var(--text-secondary); font-size: 0.78rem; }
   .footer { margin-top: 40px; color: var(--text-secondary); font-size: 0.9rem; }
   .small { font-size: 0.8rem; }
+  .footer a { color: var(--green); font-weight: 600; text-decoration: none; }
+  .footer a:hover { text-decoration: underline; }
   .basket-teaser {
     display: flex; align-items: center; gap: 12px; margin: 4px 0 18px;
     padding: 12px 16px; background: var(--card); border: 1px solid var(--green);
