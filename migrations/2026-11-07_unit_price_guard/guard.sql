@@ -62,3 +62,32 @@ WHERE p.id = pr.product_id AND pr.unit_price IS NOT NULL
 
 -- Non-positive prices (freebies/testers): drop the observation.
 DELETE FROM prices WHERE price IS NULL OR price <= 0;
+
+-- Invariante global: si un producto pierde la unidad (o cambia a una no
+-- canonica), sus precios no pueden seguir teniendo unit_price. El trigger de
+-- prices solo cubre INSERT; este cubre UPDATE de products.unit.
+CREATE OR REPLACE FUNCTION products_unit_guard() RETURNS trigger AS $$
+BEGIN
+    IF NEW.unit IS NOT NULL AND NEW.unit <> ''
+       AND NEW.unit NOT IN ('kg', 'l', 'ud.', 'docena', 'm', 'lavado', 'cápsulas') THEN
+        NEW.unit := NULL;
+    END IF;
+    IF (NEW.unit IS NULL OR NEW.unit = '')
+       AND OLD.unit IS DISTINCT FROM NEW.unit THEN
+        UPDATE prices SET unit_price = NULL, unit_price_source = 'none'
+         WHERE product_id = NEW.id AND unit_price IS NOT NULL;
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS trg_products_unit_guard ON products;
+CREATE TRIGGER trg_products_unit_guard
+BEFORE UPDATE OF unit ON products
+FOR EACH ROW EXECUTE FUNCTION products_unit_guard();
+
+-- Limpieza de las filas existentes
+UPDATE prices pr SET unit_price = NULL, unit_price_source = 'none'
+FROM products p
+WHERE p.id = pr.product_id AND pr.unit_price IS NOT NULL
+  AND (p.unit IS NULL OR p.unit = '' OR p.unit NOT IN ('kg','l','ud.','docena','m','lavado','cápsulas'));

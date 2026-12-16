@@ -179,3 +179,26 @@ CREATE INDEX IF NOT EXISTS idx_products_brand_norm_trgm
   ON products USING gin (immutable_unaccent(lower(brand)) gin_trgm_ops);
 CREATE INDEX IF NOT EXISTS idx_products_supermarket_norm_trgm
   ON products USING gin (immutable_unaccent(lower(supermarket)) gin_trgm_ops);
+
+
+-- Invariante: si un producto pierde la unidad, sus precios no pueden conservar
+-- unit_price (el trigger de prices solo cubre INSERT).
+CREATE OR REPLACE FUNCTION products_unit_guard() RETURNS trigger AS $$
+BEGIN
+    IF NEW.unit IS NOT NULL AND NEW.unit <> ''
+       AND NEW.unit NOT IN ('kg', 'l', 'ud.', 'docena', 'm', 'lavado', 'cápsulas') THEN
+        NEW.unit := NULL;
+    END IF;
+    IF (NEW.unit IS NULL OR NEW.unit = '')
+       AND OLD.unit IS DISTINCT FROM NEW.unit THEN
+        UPDATE prices SET unit_price = NULL, unit_price_source = 'none'
+         WHERE product_id = NEW.id AND unit_price IS NOT NULL;
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS trg_products_unit_guard ON products;
+CREATE TRIGGER trg_products_unit_guard
+BEFORE UPDATE OF unit ON products
+FOR EACH ROW EXECUTE FUNCTION products_unit_guard();
