@@ -180,7 +180,9 @@
   @media (max-width: 600px) {
     .welcome { padding: 16px 14px 32px; }
     .hero { margin-bottom: 24px; }
-    .hero-img { height: 150px; width: 100%; object-fit: cover; }
+    /* La imagen es vertical (832x1232): mantener la proporcion para que se
+       vea la cara; nunca recortarla a una franja horizontal. */
+    .hero-img { height: auto; width: auto; max-width: 100%; max-height: 240px; object-fit: contain; }
     h1 { font-size: 1.6rem; }
     .tagline { font-size: 0.95rem; }
     .hero-search { margin-top: 14px; }
